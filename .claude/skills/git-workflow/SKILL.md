@@ -81,7 +81,7 @@ Only for a bug in the released version that cannot wait for the next release:
 - `main`: PR required, CI `ci` green and up to date, no force push, no deletion, applies to admins.
 - `dev`: PR required, CI `ci` green, no force push, no deletion, applies to admins.
 - Default branch is `dev`, so new PRs target it. Rebase merge is disabled.
-- `NPM_TOKEN` is a repository secret: an npm automation token with publish rights on the `@sv5ui` scope.
+- Publishing uses npm trusted publishing, with no secret: npm trusts `ndlabdev/sv5ui-scheduler` and `publish.yml`, set once with `npm trust github @sv5ui/scheduler --repository ndlabdev/sv5ui-scheduler --file publish.yml --allow-publish`. Renaming the repository or the workflow file means setting it again.
 
 ## Commits
 
