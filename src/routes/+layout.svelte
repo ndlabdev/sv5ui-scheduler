@@ -1,12 +1,12 @@
 <script lang="ts">
     import { page } from '$app/state'
-    import { ModeWatcher } from 'mode-watcher'
     import {
         Breadcrumb,
         Button,
         Main,
         Sidebar,
         SidebarTrigger,
+        ThemeMode,
         ThemeModeButton,
         Toaster,
         type BreadcrumbItem,
@@ -43,7 +43,7 @@
     })
 </script>
 
-<ModeWatcher />
+<ThemeMode />
 <Toaster />
 
 <div class="flex h-dvh overflow-hidden bg-surface text-on-surface">

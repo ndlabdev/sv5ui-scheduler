@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
+### Changed
+
+- **Package**: the `sv5ui` peer range is `^2.7.0 || ^3.0.0-0`, so the scheduler installs next to sv5ui 3 and its release candidates without a peer conflict. The scheduler uses neither of the two things sv5ui 3.0.0 is set to remove, the `sv5ui/editor` subpath and the `mode-watcher` dependency.
+- **Docs**: the README sets up dark mode with `<ThemeMode />` from `sv5ui` instead of `<ModeWatcher />` from `mode-watcher`, which sv5ui 3 no longer installs.
+
 ## [0.1.1] - 2026-11-02
 
 ### Changed
