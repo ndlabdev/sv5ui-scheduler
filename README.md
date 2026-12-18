@@ -55,7 +55,7 @@ In the stylesheet your app already imports:
 @import '@sv5ui/scheduler/theme.css';
 ```
 
-The second line lets Tailwind see the classes inside the package; it needs Tailwind imported by the same stylesheet, which `sv5ui/theme.css` does. Add `<ModeWatcher />` from `mode-watcher` to your root layout for dark mode, as sv5ui describes.
+The second line lets Tailwind see the classes inside the package; it needs Tailwind imported by the same stylesheet, which `sv5ui/theme.css` does. Add `<ThemeMode />` from `sv5ui` (2.8.0 or later) to your root layout for dark mode, as sv5ui describes. On sv5ui 2.7, use `<ModeWatcher />` from `mode-watcher` instead; sv5ui 3 no longer installs that package.
 
 ```svelte
 <div class="flex h-dvh flex-col">
@@ -263,11 +263,11 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 
 ## Requirements
 
-| Peer          | Version   |
-| ------------- | --------- |
-| `svelte`      | `^5.34.0` |
-| `tailwindcss` | `^4.0.0`  |
-| `sv5ui`       | `^2.7.0`  |
+| Peer          | Version              |
+| ------------- | -------------------- |
+| `svelte`      | `^5.34.0`            |
+| `tailwindcss` | `^4.0.0`             |
+| `sv5ui`       | `^2.7.0` or `^3.0.0` |
 
 `@internationalized/date`, `tailwind-variants` and `tailwind-merge` come with the package. Add `@internationalized/date` to your own dependencies only if your code builds or types `ZonedDateTime` values; under pnpm a transitive package cannot be imported.
 
