@@ -40,6 +40,13 @@ export const vi: SchedulerLabels = {
         created: (event) => `Đã tạo ${event.title}`,
         moved: (event, start) => `Đã chuyển ${event.title} sang ${start}`,
         resized: (event, end) => `${event.title} nay kết thúc lúc ${end}`,
+        resizedStart: (event, start) => `${event.title} nay bắt đầu lúc ${start}`,
+        moveStarted: (event) =>
+            `Đang di chuyển ${event.title}. Phím mũi tên để thay đổi, Enter để lưu, Escape để huỷ`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Đang đổi giờ bắt đầu của ${event.title}. Phím mũi tên để thay đổi, Enter để lưu, Escape để huỷ`
+                : `Đang đổi giờ kết thúc của ${event.title}. Phím mũi tên để thay đổi, Enter để lưu, Escape để huỷ`,
         deleted: (event) => `Đã xoá ${event.title}`,
         updated: (event) => `Đã cập nhật ${event.title}`,
         selected: (event) => `Đã chọn ${event.title}`,

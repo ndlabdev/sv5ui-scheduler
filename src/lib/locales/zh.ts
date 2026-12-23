@@ -39,6 +39,12 @@ export const zh: SchedulerLabels = {
         created: (event) => `已创建 ${event.title}`,
         moved: (event, start) => `已将 ${event.title} 移至 ${start}`,
         resized: (event, end) => `${event.title} 现在于 ${end} 结束`,
+        resizedStart: (event, start) => `${event.title} 现在于 ${start} 开始`,
+        moveStarted: (event) => `正在移动 ${event.title}。方向键更改，Enter 保存，Escape 取消`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `正在更改 ${event.title} 的开始时间。方向键更改，Enter 保存，Escape 取消`
+                : `正在更改 ${event.title} 的结束时间。方向键更改，Enter 保存，Escape 取消`,
         deleted: (event) => `已删除 ${event.title}`,
         updated: (event) => `已更新 ${event.title}`,
         selected: (event) => `已选择 ${event.title}`,

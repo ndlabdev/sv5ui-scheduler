@@ -40,8 +40,15 @@ export const fr: SchedulerLabels = {
     deleteEvent: "Supprimer l'événement",
     announce: {
         created: (event) => `${event.title} créé`,
-        moved: (event, start) => `${event.title} déplacé à ${start}`,
-        resized: (event, end) => `${event.title} se termine désormais à ${end}`,
+        moved: (event, start) => `${event.title} déplacé : ${start}`,
+        resized: (event, end) => `Nouvelle fin de ${event.title} : ${end}`,
+        resizedStart: (event, start) => `Nouveau début de ${event.title} : ${start}`,
+        moveStarted: (event) =>
+            `Déplacement de ${event.title}. Flèches pour modifier, Entrée pour enregistrer, Échap pour annuler`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Modification du début de ${event.title}. Flèches pour modifier, Entrée pour enregistrer, Échap pour annuler`
+                : `Modification de la fin de ${event.title}. Flèches pour modifier, Entrée pour enregistrer, Échap pour annuler`,
         deleted: (event) => `${event.title} supprimé`,
         updated: (event) => `${event.title} mis à jour`,
         selected: (event) => `${event.title} sélectionné`,

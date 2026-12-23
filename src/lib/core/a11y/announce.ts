@@ -1,7 +1,9 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { SchedulerLabels } from '../../types/labels.types.js'
 import type { Mutation } from '../../types/mutation.types.js'
-import { formatTime } from '../time/format.js'
+import type { ZonedDateTime } from '@internationalized/date'
+import { formatLongDate, formatTime, formatTimeRange } from '../time/format.js'
+import { isSameDay } from '../time/zone.js'
 
 export interface AnnounceContext {
     readonly labels: SchedulerLabels
@@ -16,18 +18,43 @@ const ANNOUNCERS: Record<Mutation['kind'], Announcer> = {
         mutation.after ? labels.announce.created(mutation.after) : null,
     delete: (mutation, { labels }) =>
         mutation.before ? labels.announce.deleted(mutation.before) : null,
-    move: (mutation, context) =>
-        mutation.after
-            ? context.labels.announce.moved(mutation.after, time(mutation.after.start, context))
-            : null,
-    update: (mutation, context) =>
-        mutation.after
-            ? context.labels.announce.moved(mutation.after, time(mutation.after.start, context))
-            : null,
-    resize: (mutation, context) =>
-        mutation.after
-            ? context.labels.announce.resized(mutation.after, time(mutation.after.end, context))
-            : null
+    move: announceMoved,
+    update: announceMoved,
+    resize: ({ before, after }, context) => {
+        if (!after) return null
+        const { announce } = context.labels
+        return before && onlyStartChanged(before, after)
+            ? announce.resizedStart(after, changedTime(after, 'start', { before, context }))
+            : announce.resized(after, changedTime(after, 'end', { before, context }))
+    }
+}
+
+function onlyStartChanged(before: SchedulerEvent, after: SchedulerEvent): boolean {
+    return before.end.compare(after.end) === 0 && before.start.compare(after.start) !== 0
+}
+
+function announceMoved<T>({ before, after }: Mutation<T>, context: AnnounceContext) {
+    if (!after) return null
+    return context.labels.announce.moved(after, changedTime(after, 'start', { before, context }))
+}
+
+interface Change<T> {
+    readonly before: SchedulerEvent<T> | null
+    readonly context: AnnounceContext
+}
+
+function changedTime<T>(
+    after: SchedulerEvent<T>,
+    edge: 'start' | 'end',
+    { before, context }: Change<T>
+): string {
+    if (after.allDay) return formatLongDate(edgeDay(after, edge), context.locale)
+    const sameDay = !before || isSameDay(before[edge], after[edge])
+    return sameDay ? time(after[edge], context) : dateTime(after[edge], context)
+}
+
+function edgeDay(event: SchedulerEvent, edge: 'start' | 'end'): ZonedDateTime {
+    return edge === 'start' ? event.start : event.end.subtract({ milliseconds: 1 })
 }
 
 export function announceMutation<T>(
@@ -49,6 +76,26 @@ export function describeEvent<T>(event: SchedulerEvent<T>, context: AnnounceCont
     return context.labels.event(event, time(event.start, context), time(event.end, context))
 }
 
-function time(date: Parameters<typeof formatTime>[0], context: AnnounceContext): string {
+export function describeTimes(
+    { start, end, allDay }: Pick<SchedulerEvent, 'start' | 'end' | 'allDay'>,
+    context: AnnounceContext
+): string {
+    const { locale, hour12 } = context
+    if (allDay) {
+        const last = end.subtract({ milliseconds: 1 })
+        const first = formatLongDate(start, locale)
+        return isSameDay(start, last) ? first : `${first} \u2013 ${formatLongDate(last, locale)}`
+    }
+    if (isSameDay(start, end)) {
+        return `${formatLongDate(start, locale)}, ${formatTimeRange(start, end, locale, hour12)}`
+    }
+    return `${dateTime(start, context)} \u2013 ${dateTime(end, context)}`
+}
+
+function dateTime(date: ZonedDateTime, context: AnnounceContext): string {
+    return `${formatLongDate(date, context.locale)}, ${time(date, context)}`
+}
+
+function time(date: ZonedDateTime, context: AnnounceContext): string {
     return formatTime(date, context.locale, context.hour12)
 }

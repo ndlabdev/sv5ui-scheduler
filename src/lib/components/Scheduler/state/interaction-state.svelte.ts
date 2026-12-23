@@ -1,5 +1,4 @@
 import type { ZonedDateTime } from '@internationalized/date'
-import type { EventStore } from '../../../core/store/event-store.svelte.js'
 import type { MutationRequest } from '../../../core/store/mutations.svelte.js'
 import { GestureController } from '../../../interactions/engine/controller.svelte.js'
 import {
@@ -34,7 +33,9 @@ export interface InteractionStateOptions<T> {
     readonly proposeCreate: () => boolean
     readonly selectSlot: (point: Pick<HitTarget, 'date' | 'allDay'>) => void
     readonly selectRange: (selection: SlotSelection) => void
-    readonly store: EventStore<T>
+    readonly findEvent: (eventId: string) => SchedulerEvent<T> | undefined
+    readonly isGone: (event: SchedulerEvent) => boolean
+    readonly bookmark: () => () => void
     readonly events: () => readonly SchedulerEvent<T>[]
     readonly commit: (request: MutationRequest<T>) => void
     readonly step: (direction: 1 | -1) => void
@@ -59,7 +60,9 @@ export class InteractionState<T> {
             () => ({
                 defaultMinutes: options.slotMinutes() * 2,
                 creatable: options.creatable(),
-                proposeCreate: options.proposeCreate()
+                proposeCreate: options.proposeCreate(),
+                isGone: options.isGone,
+                bookmark: options.bookmark
             })
         )
         this.context = createInteractionContext(this, options)
@@ -134,7 +137,7 @@ function createInteractionContext<T>(
         newEventId: () => state.nextEventId(),
         hitTest: (clientX, clientY) => state.hitTest(clientX, clientY),
         snap: (value) => snapToSlot(value, options.slotMinutes()),
-        getEvent: (eventId) => options.store.get(eventId),
+        getEvent: (eventId) => options.findEvent(eventId),
         get events() {
             return options.events()
         },

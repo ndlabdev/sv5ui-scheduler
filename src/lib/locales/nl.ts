@@ -41,7 +41,14 @@ export const nl: SchedulerLabels = {
     announce: {
         created: (event) => `${event.title} aangemaakt`,
         moved: (event, start) => `${event.title} verplaatst naar ${start}`,
-        resized: (event, end) => `${event.title} eindigt nu om ${end}`,
+        resized: (event, end) => `Nieuw einde van ${event.title}: ${end}`,
+        resizedStart: (event, start) => `Nieuw begin van ${event.title}: ${start}`,
+        moveStarted: (event) =>
+            `${event.title} verplaatsen. Pijltoetsen om te wijzigen, Enter om op te slaan, Escape om te annuleren`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Begin van ${event.title} wijzigen. Pijltoetsen om te wijzigen, Enter om op te slaan, Escape om te annuleren`
+                : `Einde van ${event.title} wijzigen. Pijltoetsen om te wijzigen, Enter om op te slaan, Escape om te annuleren`,
         deleted: (event) => `${event.title} verwijderd`,
         updated: (event) => `${event.title} bijgewerkt`,
         selected: (event) => `${event.title} geselecteerd`,

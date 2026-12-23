@@ -47,6 +47,13 @@ export class MutationPipeline<T = unknown> {
         return this.#pending.has(eventId)
     }
 
+    find(eventId: string): SchedulerEvent<T> | undefined {
+        return (
+            this.#store.get(eventId) ??
+            this.#store.get(this.#lanes.currentId({ kind: 'update', eventId }))
+        )
+    }
+
     async commit(request: MutationRequest<T>): Promise<MutationOutcome> {
         const eventId = this.#targetOf(request)
         const mutation = rebase({ id: this.#nextId(), ...request }, { eventId, settled: null })

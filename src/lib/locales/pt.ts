@@ -41,7 +41,14 @@ export const pt: SchedulerLabels = {
     announce: {
         created: (event) => `${event.title} criado`,
         moved: (event, start) => `${event.title} movido para ${start}`,
-        resized: (event, end) => `${event.title} agora termina às ${end}`,
+        resized: (event, end) => `Novo fim de ${event.title}: ${end}`,
+        resizedStart: (event, start) => `Novo início de ${event.title}: ${start}`,
+        moveStarted: (event) =>
+            `Movendo ${event.title}. Setas para alterar, Enter para salvar, Escape para cancelar`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Alterando o início de ${event.title}. Setas para alterar, Enter para salvar, Escape para cancelar`
+                : `Alterando o fim de ${event.title}. Setas para alterar, Enter para salvar, Escape para cancelar`,
         deleted: (event) => `${event.title} excluído`,
         updated: (event) => `${event.title} atualizado`,
         selected: (event) => `${event.title} selecionado`,

@@ -60,7 +60,9 @@ function setup(attached = true) {
         slotMinutes: () => 30,
         creatable: () => true,
         proposeCreate: () => false,
-        store,
+        findEvent: (id) => store.get(id),
+        isGone: () => false,
+        bookmark: () => () => undefined,
         events: () => [],
         ...spies
     })

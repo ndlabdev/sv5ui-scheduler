@@ -4,7 +4,13 @@ import type { SchedulerEvent } from '../../types/event.types.js'
 import type { Mutation } from '../../types/mutation.types.js'
 import { defaultLabels } from '../i18n/labels.js'
 import { vi } from '../../locales/vi.js'
-import { announceConflict, announceMutation, announceReverted, describeEvent } from './announce.js'
+import {
+    announceConflict,
+    announceMutation,
+    announceReverted,
+    describeEvent,
+    describeTimes
+} from './announce.js'
 
 const at = (iso: string) => parseZonedDateTime(`${iso}[UTC]`)
 const event: SchedulerEvent = {
@@ -33,6 +39,39 @@ describe('announceMutation', () => {
         expect(announceMutation(mutation('resize'), context)).toBe('Standup now ends at 9:30 AM')
     })
 
+    it('adds the date when the day changed', () => {
+        const start = event.start.add({ days: 1 })
+        const end = event.end.add({ days: 1 })
+        expect(announceMutation(mutation('move', { ...event, start, end }), context)).toBe(
+            'Moved Standup to Thursday, September 10, 2026, 9:00 AM'
+        )
+        expect(announceMutation(mutation('resize', { ...event, end }), context)).toBe(
+            'Standup now ends at Thursday, September 10, 2026, 9:30 AM'
+        )
+    })
+
+    it('names the start when only the start was resized', () => {
+        const start = at('2026-09-09T08:30')
+        expect(announceMutation(mutation('resize', { ...event, start }), context)).toBe(
+            'Standup now starts at 8:30 AM'
+        )
+    })
+
+    it('gives an all-day event dates, up to its last day', () => {
+        const trip = {
+            ...event,
+            allDay: true,
+            start: at('2026-09-09T00:00'),
+            end: at('2026-09-11T00:00')
+        }
+        expect(announceMutation(mutation('move', trip), context)).toBe(
+            'Moved Standup to Wednesday, September 9, 2026'
+        )
+        expect(announceMutation(mutation('resize', trip), context)).toBe(
+            'Standup now ends at Thursday, September 10, 2026'
+        )
+    })
+
     it('follows the locale and the clock setting', () => {
         expect(announceMutation(mutation('move'), { labels: vi, locale: 'vi-VN' })).toBe(
             'Đã chuyển Standup sang 9:00'
@@ -55,5 +94,29 @@ describe('other announcements', () => {
 
     it('describes an event with its times', () => {
         expect(describeEvent(event, context)).toBe('Standup, 9:00 AM to 9:30 AM')
+    })
+})
+
+describe('describeTimes', () => {
+    it('gives the date once when the event stays within a day', () => {
+        expect(describeTimes(event, { ...context, hour12: false })).toMatch(
+            /^Wednesday, September 9, 2026, 09:00.*09:30$/
+        )
+    })
+
+    it('gives both dates when it does not', () => {
+        const night = { start: at('2026-09-09T22:00'), end: at('2026-09-10T00:00') }
+        expect(describeTimes(night, context)).toBe(
+            'Wednesday, September 9, 2026, 10:00 PM \u2013 Thursday, September 10, 2026, 12:00 AM'
+        )
+    })
+
+    it('leaves the time out of an all-day event', () => {
+        const start = at('2026-09-09T00:00')
+        const day = { start, end: at('2026-09-10T00:00'), allDay: true }
+        expect(describeTimes(day, context)).toBe('Wednesday, September 9, 2026')
+        expect(describeTimes({ ...day, end: at('2026-09-11T00:00') }, context)).toBe(
+            'Wednesday, September 9, 2026 \u2013 Thursday, September 10, 2026'
+        )
     })
 })

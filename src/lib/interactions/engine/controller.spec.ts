@@ -165,7 +165,7 @@ describe('move gesture', () => {
         expect(commits[0].before).toBe(original)
         expect(iso(commits[0].after!.start)).toBe('2026-09-10T14:00')
         expect(iso(commits[0].after!.end)).toBe('2026-09-10T15:00')
-        expect(announcements[0]).toBe('Moved a to 2:00 PM')
+        expect(announcements[0]).toBe('Moved a to Thursday, September 10, 2026, 2:00 PM')
     })
 
     it('does not emit a new preview while the pointer stays inside the same slot', () => {
