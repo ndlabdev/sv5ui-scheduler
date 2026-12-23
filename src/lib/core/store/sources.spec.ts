@@ -115,6 +115,24 @@ describe('function source', () => {
         expect(await stale).toEqual({ status: 'superseded' })
     })
 
+    it('aborts the previous request when the new range is already loaded', async () => {
+        const slow = deferred<EventInput[]>()
+        const contexts: LoadContext[] = []
+        const loader = createSourceLoader(
+            (context) => {
+                contexts.push(context)
+                return contexts.length === 1 ? [input('a')] : slow.promise
+            },
+            () => ZONE
+        )
+        await loader.load(week)
+        const stale = loader.load(nextWeek)
+        expect(await loader.load(week)).toMatchObject({ status: 'loaded' })
+        expect(contexts[1].signal.aborted).toBe(true)
+        slow.resolve([])
+        expect(await stale).toEqual({ status: 'superseded' })
+    })
+
     it('reports a superseded request even when it rejects after being aborted', async () => {
         const first = deferred<EventInput[]>()
         let calls = 0
