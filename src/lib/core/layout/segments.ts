@@ -12,11 +12,13 @@ export interface EventSegment<T = unknown> extends DaySegment {
     readonly dayIndex: number
 }
 
-export function isWholeDay(event: SchedulerEvent): boolean {
+type Timing = Pick<SchedulerEvent, 'start' | 'end' | 'allDay'>
+
+export function isWholeDay(event: Timing): boolean {
     return event.allDay === true || durationMs(event) >= DAY_MS
 }
 
-function durationMs(event: SchedulerEvent): number {
+function durationMs(event: Timing): number {
     return event.end.toDate().getTime() - event.start.toDate().getTime()
 }
 
