@@ -7,7 +7,7 @@ import type { InteractionPlugin } from '../../lib/types/interaction.types.js'
 import type { EventSourceFn } from '../../lib/types/source.types.js'
 import BoundScheduler from '../fixtures/BoundScheduler.svelte'
 import SourceScheduler from '../fixtures/SourceScheduler.svelte'
-import { ZONE, anchor, input } from '../fixtures/dom.js'
+import { SLOT_HEIGHT, ZONE, anchor, centre, drag, input, wait } from '../fixtures/dom.js'
 
 const columns = (container: Element) => [
     ...container.querySelectorAll<HTMLElement>('[data-sch-day-index]:not([data-sch-all-day])')
@@ -183,6 +183,28 @@ describe('Scheduler with a bound events array', () => {
         warn.mockRestore()
     })
 
+    it('keeps events it cannot draw in the bound array when another one changes', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        const unreadable = [
+            input('zero', '2026-09-09T12:00', '2026-09-09T12:00'),
+            input('typo', '2026-09-9T12:00', '2026-09-09T13:00')
+        ]
+        const screen = render(BoundScheduler, {
+            initial: [...unreadable, input('good', '2026-09-09T09:00', '2026-09-09T10:00')],
+            date: anchor
+        })
+        await tick()
+        const chip = screen.container.querySelector<HTMLElement>('[data-sch-event="good"]')!
+        const from = centre(chip)
+        await drag(chip, from, { ...from, clientY: from.clientY + 4 * SLOT_HEIGHT })
+        const events = screen.component.getEvents()
+        expect(events.map((event) => event.id).sort()).toEqual(['good', 'typo', 'zero'])
+        const moved = screen.container.querySelector<HTMLElement>('[data-sch-event="good"]')!
+        expect(moved.style.top).toBe(`${22 * SLOT_HEIGHT}px`)
+        expect(events.find((event) => event.id === 'typo')!.start).toBe('2026-09-9T12:00')
+        warn.mockRestore()
+    })
+
     it('writes a committed mutation back into the array and persists it', async () => {
         const onMutate = vi.fn()
         const plugin: InteractionPlugin = {
@@ -328,6 +350,27 @@ describe('Scheduler month view', () => {
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }))
         await new Promise((resolve) => setTimeout(resolve, 150))
         expect(document.body.textContent).toContain('Wednesday, Sep 9')
+    })
+
+    it('opens the details of an event listed behind the more link', async () => {
+        const many = Array.from({ length: 8 }, (_, i) =>
+            input(`e${i}`, `2026-09-09T0${i + 1}:00`, `2026-09-09T0${i + 1}:30`)
+        )
+        const onEventClick = vi.fn()
+        const screen = render(Scheduler, { props: { ...monthProps, events: many, onEventClick } })
+        screen.container.querySelector<HTMLElement>('[data-sch-more="2026-09-09"]')!.click()
+        await wait(150)
+        const listed = () =>
+            document.querySelector<HTMLElement>('[data-sch-more-list] [data-sch-event-id="e7"]')
+        listed()!.click()
+        await wait(150)
+        const details = document.querySelector<HTMLElement>('[data-sch-detail="e7"]')!
+        expect(details).not.toBeNull()
+        expect(onEventClick).toHaveBeenCalledTimes(1)
+        details.querySelector<HTMLElement>('[aria-label="Delete event"]')!.click()
+        await wait(150)
+        expect(listed()).toBeNull()
+        expect(document.querySelector('[data-sch-more-list]')).not.toBeNull()
     })
 })
 
@@ -540,6 +583,23 @@ describe('Scheduler with an async source', () => {
         await settle()
         expect(calls).toHaveLength(2)
         expect(chips(screen.container)).toHaveLength(1)
+    })
+
+    it('keeps a loaded week on screen when the week left behind answers late', async () => {
+        let answer!: (events: EventInput[]) => void
+        const source: EventSourceFn = ({ range }) =>
+            range.start.day === 7
+                ? [input('a', '2026-09-09T09:00', '2026-09-09T10:00')]
+                : new Promise((resolve) => (answer = resolve))
+        const screen = render(SourceScheduler, { source, date: anchor })
+        await settle()
+        screen.component.next()
+        await settle()
+        screen.component.previous()
+        await settle()
+        answer([input('b', '2026-09-16T09:00', '2026-09-16T10:00')])
+        await settle()
+        expect(chips(screen.container).map((chip) => chip.dataset.schEventId)).toEqual(['a'])
     })
 
     it('aborts a request still in flight when it is unmounted', async () => {
