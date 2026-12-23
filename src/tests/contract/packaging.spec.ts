@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { compile, preprocess } from 'svelte/compiler'
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { describe, expect, it } from 'vitest'
 import config from '../../../svelte.config.js'
 
@@ -37,5 +39,19 @@ describe('the svelte peer range', () => {
         const [neededMajor, neededMinor] = floor(bits.peerDependencies.svelte)
         expect(major).toBe(neededMajor)
         expect(minor).toBeGreaterThanOrEqual(neededMinor)
+    })
+})
+
+describe('development warnings', () => {
+    it('stay silent where the bundler defines no import.meta.env', () => {
+        const { outputText } = transpileModule(readFileSync('src/lib/core/utils/dev.ts', 'utf8'), {
+            compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ESNext }
+        })
+        const script = `${outputText}\nwarnOnce('key', 'message')\nconsole.log('done')`
+        const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+            encoding: 'utf8',
+            stdio: 'pipe'
+        })
+        expect(output.trim()).toBe('done')
     })
 })
