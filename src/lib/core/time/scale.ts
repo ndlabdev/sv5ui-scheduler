@@ -1,5 +1,6 @@
 import type { TimeScale } from '../../types/layout.types.js'
 import { warnOnce } from '../utils/dev.js'
+import { atClockMinutes } from './zone.js'
 
 export interface TimeScaleOptions {
     slotMinutes?: number
@@ -10,7 +11,6 @@ export interface TimeScaleOptions {
 
 const MINUTES_PER_HOUR = 60
 const HOURS_PER_DAY = 24
-const MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR
 
 function visibleHours(startHour: number, endHour: number) {
     const valid =
@@ -54,12 +54,7 @@ export function createTimeScale({
                 Math.max(firstMinute + slots * slotMinutes, firstMinute),
                 lastMinute
             )
-            if (minutes === MINUTES_PER_DAY)
-                return dayStart.add({ days: 1 }).set({ hour: 0, minute: 0 })
-            return dayStart.set({
-                hour: Math.floor(minutes / MINUTES_PER_HOUR),
-                minute: minutes % MINUTES_PER_HOUR
-            })
+            return atClockMinutes(dayStart, minutes)
         }
     }
 }

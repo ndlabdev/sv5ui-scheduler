@@ -13,7 +13,7 @@ import {
 } from '../../core/a11y/grid-navigation.js'
 import { isInteractiveTarget, isTextField } from '../../dom/targets.js'
 import { formatLongDate, formatTime } from '../../core/time/format.js'
-import { isAfter, isBefore, isSameDay } from '../../core/time/zone.js'
+import { atClockMinutes, isAfter, isBefore, isSameDay } from '../../core/time/zone.js'
 import { isWholeDay } from '../../core/layout/segments.js'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import { isEditable } from '../../core/store/normalize.js'
@@ -125,8 +125,8 @@ function eventsAt<T>(focus: GridFocus, context: InteractionContext<T>): Schedule
         (event) => isBefore(event.start, dayEnd) && isAfter(event.end, day)
     )
     if (focus.minutes === null) return onDay
-    const slotStart = day.add({ minutes: focus.minutes })
-    const slotEnd = slotStart.add({ minutes: context.scale.slotMinutes })
+    const slotStart = atClockMinutes(day, focus.minutes)
+    const slotEnd = atClockMinutes(day, focus.minutes + context.scale.slotMinutes)
     return onDay.filter(
         (event) =>
             !isWholeDay(event) && isBefore(event.start, slotEnd) && isAfter(event.end, slotStart)
@@ -158,7 +158,7 @@ function currentFocus<T>(context: InteractionContext<T>, node: HTMLElement): Gri
 function pointFor<T>(focus: GridFocus, context: InteractionContext<T>): GesturePoint {
     const day = context.days[focus.dayIndex] ?? context.days[0]
     if (focus.minutes === null) return { date: day, allDay: true }
-    return { date: day.add({ minutes: focus.minutes }), allDay: false }
+    return { date: atClockMinutes(day, focus.minutes), allDay: false }
 }
 
 function describeFocus<T>(focus: GridFocus, context: InteractionContext<T>): string {

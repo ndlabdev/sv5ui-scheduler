@@ -15,6 +15,8 @@ const OFFSET_SUFFIX = /(Z|[+-]\d{2}:?\d{2})$/
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const MIDNIGHT = { hour: 0, minute: 0, second: 0, millisecond: 0 }
 const MS_PER_MINUTE = 60000
+const MINUTES_PER_HOUR = 60
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
 export function toZoned(input: DateInput, timeZone: TimeZoneId): ZonedDateTime {
     if (typeof input !== 'string') {
@@ -36,6 +38,14 @@ export function startOfDay(date: ZonedDateTime): ZonedDateTime {
 
 export function endOfDay(date: ZonedDateTime): ZonedDateTime {
     return startOfDay(date.add({ days: 1 }))
+}
+
+export function atClockMinutes(dayStart: ZonedDateTime, minutes: number): ZonedDateTime {
+    if (minutes >= MINUTES_PER_DAY) return endOfDay(dayStart)
+    return dayStart.set({
+        hour: Math.floor(minutes / MINUTES_PER_HOUR),
+        minute: minutes % MINUTES_PER_HOUR
+    })
 }
 
 export function minutesBetween(from: ZonedDateTime, to: ZonedDateTime): number {
