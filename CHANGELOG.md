@@ -9,18 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **WeekView**, **DayView**: an event that ends at midnight is drawn down to the bottom of its day instead of being left out.
-- **Scheduler**: returning to a loaded range aborts the `source` request of the range left behind, so its late answer no longer clears the calendar.
-- **Scheduler**: a change made while a create waits for its server id keeps the event on screen and is saved, or rolled back, under that id.
-- **Scheduler**: `data` returned by `onMutate` is kept when nothing else differs, so a version or etag stored there stays current. It does not count as a conflict.
-- **Scheduler**: a late answer to an earlier save no longer replaces a newer change of the same event. If the newer change fails, the event returns to what the server last answered.
-- **Scheduler**: events that cannot be read, such as one with an `end` equal to its `start`, stay in the bound `events` array when another event changes.
-- **Scheduler**: a timed event of a day or longer keeps its times when it is moved along the all-day row, and a timed event ending at midnight covers one day, not two, when dropped there.
-- **Scheduler**: Enter and Space act on the clock time of the focused slot on days the clocks change.
-- **Scheduler**: `byDay` limits daily recurrence and repeats monthly and yearly recurrence on every listed weekday. It was ignored outside weekly rules.
-- **Scheduler**: a recurring event with a `count` above 1000 shows all of its occurrences.
-- **MonthView**: an event in the list behind the +N link opens its details popover.
-- **Package**: development warnings no longer throw in apps bundled without `import.meta.env`.
+- **WeekView**, **DayView**: an event that ends at midnight is drawn down to the bottom of its day instead of being left out. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: returning to a loaded range aborts the `source` request of the range left behind, so its late answer no longer clears the calendar. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: a change made while a create waits for its server id keeps the event on screen and is saved, or rolled back, under that id. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: `data` returned by `onMutate` is kept when nothing else differs, so a version or etag stored there stays current. It does not count as a conflict. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: a late answer to an earlier save no longer replaces a newer change of the same event. If the newer change fails, the event returns to what the server last answered. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: events that cannot be read, such as one with an `end` equal to its `start`, stay in the bound `events` array when another event changes. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: a timed event of a day or longer keeps its times when it is moved along the all-day row, and a timed event ending at midnight covers one day, not two, when dropped there. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: Enter and Space act on the clock time of the focused slot on days the clocks change. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: `byDay` limits daily recurrence and repeats monthly and yearly recurrence on every listed weekday. It was ignored outside weekly rules. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Scheduler**: a recurring event with a `count` above 1000 shows all of its occurrences. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **MonthView**: an event in the list behind the +N link opens its details popover. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
+- **Package**: development warnings no longer throw in apps bundled without `import.meta.env`. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
 
 ## [0.1.2] - 2026-12-18
 
