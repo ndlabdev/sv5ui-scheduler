@@ -11,7 +11,7 @@ export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly'
  * `BYDAY` with an ordinal such as `-1MO` for the last Monday.
  *
  * The built-in engine does not evaluate ordinals. It warns once in development
- * and treats the entry as the plain weekday.
+ * and ignores the entry.
  */
 export interface OrdinalWeekDay {
     day: WeekDay
@@ -38,8 +38,10 @@ export interface RecurrenceRule {
     interval?: number
 
     /**
-     * Weekdays the rule applies to. Plain weekdays are evaluated by the
-     * built-in engine; ordinal entries are not.
+     * Weekdays the rule applies to, as in RFC 5545 `BYDAY`. A `daily` rule is
+     * limited to them; `weekly`, `monthly` and `yearly` rules repeat on every
+     * one of them in the period. Plain weekdays are evaluated by the built-in
+     * engine; ordinal entries are not.
      */
     byDay?: Array<WeekDay | OrdinalWeekDay>
 
