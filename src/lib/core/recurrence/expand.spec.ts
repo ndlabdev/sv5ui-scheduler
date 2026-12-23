@@ -192,6 +192,74 @@ describe('series that began long ago', () => {
     })
 })
 
+describe('plain weekdays', () => {
+    const month = range('2026-09-01T00:00', '2026-10-01T00:00')
+
+    it('limit a daily rule', () => {
+        const out = expandSeries(
+            series({ freq: 'daily', byDay: [1, 2, 3, 4, 5] }),
+            range('2026-09-07T00:00', '2026-09-16T00:00'),
+            options
+        )
+        expect(startsOf(out).map((start) => start.slice(8, 10))).toEqual([
+            '07',
+            '08',
+            '09',
+            '10',
+            '11',
+            '14',
+            '15'
+        ])
+    })
+
+    it('end a daily rule whose interval never lands on them', () => {
+        const out = expandSeries(series({ freq: 'daily', interval: 7, byDay: [2] }), month, options)
+        expect(out).toEqual([])
+    })
+
+    it('repeat a monthly rule on each of them', () => {
+        const out = expandSeries(
+            series({ freq: 'monthly', interval: 2, byDay: [2, 4] }),
+            range('2026-09-01T00:00', '2026-11-06T00:00'),
+            options
+        )
+        expect(startsOf(out).map((start) => start.slice(5, 10))).toEqual([
+            '09-08',
+            '09-10',
+            '09-15',
+            '09-17',
+            '09-22',
+            '09-24',
+            '09-29',
+            '11-03',
+            '11-05'
+        ])
+    })
+
+    it('repeat a yearly rule on each of them', () => {
+        const out = expandSeries(
+            series({ freq: 'yearly', byDay: [1] }),
+            range('2027-01-01T00:00', '2027-01-20T00:00'),
+            options
+        )
+        expect(startsOf(out)).toEqual(['2027-01-04T09:00', '2027-01-11T09:00', '2027-01-18T09:00'])
+    })
+
+    it('are counted once each', () => {
+        const out = expandSeries(series({ freq: 'monthly', count: 3, byDay: [2] }), month, options)
+        expect(startsOf(out)).toEqual(['2026-09-08T09:00', '2026-09-15T09:00', '2026-09-22T09:00'])
+    })
+})
+
+describe('a long count', () => {
+    it('reaches occurrences past the first thousand and stops at the last', () => {
+        const long = series({ freq: 'daily', count: 1200 }, '2023-06-01T09:00', '2023-06-01T10:00')
+        const last = '2026-09-12T09:00'
+        const out = expandSeries(long, range('2026-09-11T00:00', '2026-09-20T00:00'), options)
+        expect(startsOf(out)).toEqual(['2026-09-11T09:00', last])
+    })
+})
+
 describe('weekly', () => {
     it('repeats on the start weekday when byDay is omitted', () => {
         const out = expandSeries(

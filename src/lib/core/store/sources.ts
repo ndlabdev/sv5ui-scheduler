@@ -96,15 +96,22 @@ function createFunctionLoader<T>(
         zoned.clear()
     }
 
+    function abandon(): void {
+        inflight?.controller.abort()
+        inflight = null
+    }
+
     return {
         load(range) {
             const gaps = uncovered(coverage, range)
-            if (gaps.length === 0)
+            if (gaps.length === 0) {
+                abandon()
                 return Promise.resolve({ status: 'loaded', events: cached(range) })
+            }
             const key = rangeKey(range)
             if (inflight?.key === key) return inflight.promise
 
-            inflight?.controller.abort()
+            abandon()
             const controller = new AbortController()
             const requests = gaps.map(
                 (gap) =>
@@ -142,8 +149,7 @@ function createFunctionLoader<T>(
             inputs.clear()
             zoned.clear()
             coverage = EMPTY_COVERAGE
-            inflight?.controller.abort()
-            inflight = null
+            abandon()
         }
     }
 }

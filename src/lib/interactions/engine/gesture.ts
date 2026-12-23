@@ -1,6 +1,7 @@
 import { toCalendarDate, type ZonedDateTime } from '@internationalized/date'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { SlotSelection } from '../../types/interaction.types.js'
+import { isWholeDay } from '../../core/layout/segments.js'
 import { endOfDay, startOfDay } from '../../core/time/zone.js'
 import { snapToSlot } from './snap.js'
 
@@ -85,7 +86,10 @@ export function moveDraft(
             options.defaultMinutes ?? DEFAULT_DURATION_MINUTES
         )
     }
-    if (current.allDay && current.keepsTime) return moveByDays(event, anchor, current)
+    const alongAllDayRow = anchor.allDay && isWholeDay(event)
+    if (current.allDay && (current.keepsTime || alongAllDayRow)) {
+        return moveByDays(event, anchor, current)
+    }
     if (current.allDay) return dropIntoAllDay(event, anchor, current)
     return moveTimed(event, anchor, current, options.slotMinutes)
 }
@@ -132,7 +136,8 @@ function dropIntoAllDay(
 ): DraftRange {
     const days = wallOffset(anchor.date, current.date).days
     const start = startOfDay(shiftWall(event.start, { days, minutes: 0 }))
-    const coveredDays = Math.max(wallOffset(startOfDay(event.start), endOfDay(event.end)).days, 1)
+    const lastInstant = event.end.subtract({ milliseconds: 1 })
+    const coveredDays = wallOffset(startOfDay(event.start), endOfDay(lastInstant)).days
     return { start, end: startOfDay(start.add({ days: coveredDays })), allDay: true }
 }
 

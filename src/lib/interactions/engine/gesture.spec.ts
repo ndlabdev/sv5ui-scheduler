@@ -184,6 +184,29 @@ describe('moveDraft', () => {
         expect(iso(draft.end)).toBe('2026-09-12T00:00')
     })
 
+    it('moves a timed event of a day or longer along the all-day row by whole days', () => {
+        const draft = moveDraft(
+            event('2026-09-09T09:00', '2026-09-11T09:00'),
+            point('2026-09-10T00:00', true),
+            point('2026-09-11T00:00', true),
+            { slotMinutes: slot }
+        )
+        expect(iso(draft.start)).toBe('2026-09-10T09:00')
+        expect(iso(draft.end)).toBe('2026-09-12T09:00')
+        expect(draft.allDay).toBe(false)
+    })
+
+    it('does not count the day a timed event ends at the start of', () => {
+        const draft = moveDraft(
+            event('2026-09-09T22:00', '2026-09-10T00:00'),
+            point('2026-09-09T22:00'),
+            point('2026-09-09T00:00', true),
+            { slotMinutes: slot }
+        )
+        expect(iso(draft.start)).toBe('2026-09-09T00:00')
+        expect(iso(draft.end)).toBe('2026-09-10T00:00')
+    })
+
     it('turns an all-day event into a timed one at the drop time', () => {
         const draft = moveDraft(
             event('2026-09-09T00:00', '2026-09-11T00:00', true),

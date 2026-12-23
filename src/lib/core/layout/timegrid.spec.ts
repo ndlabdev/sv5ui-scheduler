@@ -107,6 +107,16 @@ describe('layoutTimeGrid', () => {
         expect(positions[0].top + positions[0].height).toBe(context.scale.dayHeight)
     })
 
+    it('draws an event ending at midnight down to the bottom of its own column only', () => {
+        const positions = layoutTimeGrid(
+            [event('a', '2026-09-09T22:00', '2026-09-10T00:00')],
+            range,
+            context
+        )
+        expect(positions).toHaveLength(1)
+        expect(positions[0]).toMatchObject({ dayIndex: 2, top: 44 * 20, height: 4 * 20 })
+    })
+
     it('clips to the range and keeps the clipped segment times', () => {
         const [p] = layoutTimeGrid(
             [event('a', '2026-09-06T23:00', '2026-09-07T01:00')],

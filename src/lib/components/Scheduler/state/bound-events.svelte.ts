@@ -1,26 +1,28 @@
 import { untrack } from 'svelte'
 import type { EventStore } from '../../../core/store/event-store.svelte.js'
-import { normalizeEvents, sameEventList } from '../../../core/store/normalize.js'
-import type { EventInput, SchedulerEvent } from '../../../types/event.types.js'
+import { readEvents, sameEventList } from '../../../core/store/normalize.js'
+import type { EventInput } from '../../../types/event.types.js'
 import type { TimeZoneId } from '../../../types/range.types.js'
 
 export interface BoundEventsOptions<T> {
     readonly store: EventStore<T>
     readonly events: () => EventInput<T>[] | undefined
-    readonly write: (events: SchedulerEvent<T>[]) => void
+    readonly write: (events: EventInput<T>[]) => void
     readonly timeZone: () => TimeZoneId
     readonly enabled: () => boolean
 }
 
 export function syncBoundEvents<T>(options: BoundEventsOptions<T>): void {
     let mirroredZone = untrack(options.timeZone)
-    let mirrored = normalizeEvents(untrack(options.events) ?? [], mirroredZone)
+    let { events: mirrored, unreadable } = readEvents(untrack(options.events) ?? [], mirroredZone)
     options.store.apply({ type: 'reset', events: mirrored })
 
     $effect(() => {
         if (!options.enabled()) return
         const zone = options.timeZone()
-        const normalized = normalizeEvents(options.events() ?? [], zone)
+        const reading = readEvents(options.events() ?? [], zone)
+        const normalized = reading.events
+        unreadable = reading.unreadable
         untrack(() => {
             if (zone === mirroredZone && sameEventList(normalized, mirrored)) return
             mirroredZone = zone
@@ -36,7 +38,7 @@ export function syncBoundEvents<T>(options: BoundEventsOptions<T>): void {
             const all = options.store.all()
             if (sameEventList(all, mirrored)) return
             mirrored = all
-            options.write(all)
+            options.write([...all, ...unreadable])
         })
     })
 }

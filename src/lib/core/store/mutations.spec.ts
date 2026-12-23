@@ -1,6 +1,6 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
-import type { SchedulerEvent } from '../../types/event.types.js'
+import type { EventInput, SchedulerEvent } from '../../types/event.types.js'
 import type { Mutation, MutationHandlers } from '../../types/mutation.types.js'
 import { EventStore } from './event-store.svelte.js'
 import { MutationPipeline, type MutationRequest } from './mutations.svelte.js'
@@ -446,5 +446,207 @@ describe('answers from the server', () => {
         second.resolve()
         await m2
         expect(store.get('a')?.start.hour).toBe(13)
+    })
+})
+
+describe('a change queued behind a save that has not answered yet', () => {
+    const s0 = event('a')
+    const s1 = event('a', '11:00', '12:00')
+    const s2 = event('a', '13:00', '14:00')
+
+    function twoSaves() {
+        const gates = [deferred<EventInput | void>(), deferred<EventInput | void>()]
+        const seen: Mutation[] = []
+        const onConflict = vi.fn(() => 'keep-server' as const)
+        const bench = setup({
+            onMutate: (mutation) => {
+                seen.push(mutation)
+                return gates[seen.length - 1].promise
+            },
+            onConflict
+        })
+        return { ...bench, gates, seen, onConflict }
+    }
+
+    it('follows the event to the id the server assigns', async () => {
+        const { store, pipeline, gates, seen } = twoSaves()
+        const m1 = pipeline.commit(create(s0))
+        const m2 = pipeline.commit(move(s0, s1))
+        await tick()
+        gates[0].resolve({ ...s0, id: 'srv-1' })
+        await m1
+        expect(store.all().map((item) => [item.id, item.start.hour])).toEqual([['srv-1', 11]])
+        expect([...pipeline.pending]).toEqual(['srv-1'])
+        await tick()
+        expect(seen[1]).toMatchObject({
+            eventId: 'srv-1',
+            before: { id: 'srv-1' },
+            after: { id: 'srv-1' }
+        })
+        gates[1].resolve()
+        await m2
+        expect(store.all().map((item) => [item.id, item.start.hour])).toEqual([['srv-1', 11]])
+        expect(pipeline.pending.size).toBe(0)
+    })
+
+    it('rolls back to the event under its new id', async () => {
+        const { store, pipeline, gates } = twoSaves()
+        const m1 = pipeline.commit(create(s0))
+        const m2 = pipeline.commit(move(s0, s1))
+        await tick()
+        gates[0].resolve({ ...s0, id: 'srv-1' })
+        await m1
+        gates[1].reject(new Error('409'))
+        expect(await m2).toBe('reverted')
+        expect(store.all().map((item) => [item.id, item.start.hour])).toEqual([['srv-1', 9]])
+    })
+
+    it('keeps its order when it is made under the new id', async () => {
+        const { store, pipeline, gates, seen } = twoSaves()
+        gates.push(deferred<EventInput | void>())
+        const m1 = pipeline.commit(create(s0))
+        const m2 = pipeline.commit(move(s0, s1))
+        await tick()
+        gates[0].resolve({ ...s0, id: 'srv-1' })
+        await m1
+        const current = store.get('srv-1')!
+        const m3 = pipeline.commit(move(current, { ...s2, id: 'srv-1' }))
+        await tick()
+        expect(seen).toHaveLength(2)
+        gates[1].resolve()
+        await m2
+        gates[2].resolve()
+        await m3
+        expect(seen.map((mutation) => mutation.eventId)).toEqual(['a', 'srv-1', 'srv-1'])
+        expect(store.get('srv-1')?.start.hour).toBe(13)
+    })
+
+    it('stays on screen when the earlier answer differs from what was sent', async () => {
+        const { store, pipeline, gates, onConflict, willKeepServer } = twoSaves()
+        store.apply({ type: 'upsert', event: s0 })
+        const m1 = pipeline.commit(move(s0, s1))
+        const m2 = pipeline.commit(move(s1, s2))
+        await tick()
+        gates[0].resolve({ ...s1, title: 'server title' })
+        await m1
+        expect(store.get('a')?.start.hour).toBe(13)
+        expect(onConflict).not.toHaveBeenCalled()
+        expect(willKeepServer).not.toHaveBeenCalled()
+        gates[1].resolve()
+        await m2
+        expect(store.get('a')?.start.hour).toBe(13)
+    })
+
+    it('rolls back to what the server last answered', async () => {
+        const { store, pipeline, gates } = twoSaves()
+        store.apply({ type: 'upsert', event: s0 })
+        const m1 = pipeline.commit(move(s0, s1))
+        const m2 = pipeline.commit(move(s1, s2))
+        await tick()
+        gates[0].resolve({ ...s1, title: 'server title' })
+        await m1
+        gates[1].reject(new Error('500'))
+        await m2
+        expect(store.get('a')).toMatchObject({ title: 'server title' })
+        expect(store.get('a')?.start.hour).toBe(11)
+    })
+})
+
+describe('an id the server replaced', () => {
+    it('still reaches the event when a later change names the client id', async () => {
+        const seen: string[] = []
+        const { store, pipeline } = setup({
+            onMutate: async (mutation) => {
+                seen.push(mutation.eventId)
+                return mutation.kind === 'create' ? { ...mutation.after!, id: 'srv-1' } : undefined
+            }
+        })
+        const draft = event('tmp')
+        await pipeline.commit(create(draft))
+        await pipeline.commit(move(draft, event('tmp', '11:00', '12:00')))
+        expect(seen).toEqual(['tmp', 'srv-1'])
+        expect(store.all().map((item) => [item.id, item.start.hour])).toEqual([['srv-1', 11]])
+    })
+
+    it('is free for another event', async () => {
+        const ids = ['srv-1', 'srv-2']
+        const { store, pipeline } = setup({
+            onMutate: async (mutation) => ({ ...mutation.after!, id: ids.shift()! })
+        })
+        await pipeline.commit(create(event('tmp')))
+        await pipeline.commit(create(event('tmp', '11:00', '12:00')))
+        expect(store.all().map((item) => item.id)).toEqual(['srv-1', 'srv-2'])
+    })
+
+    it('belongs to the event that carries it now', async () => {
+        const seen: string[] = []
+        const { store, pipeline } = setup({
+            onMutate: async (mutation) => {
+                seen.push(mutation.eventId)
+                return mutation.kind === 'create' ? { ...mutation.after!, id: 'srv-1' } : undefined
+            }
+        })
+        const reused = event('tmp', '15:00', '16:00')
+        await pipeline.commit(create(event('tmp')))
+        store.apply({ type: 'upsert', event: reused })
+        await pipeline.commit(move(reused, event('tmp', '17:00', '18:00')))
+        expect(seen).toEqual(['tmp', 'tmp'])
+        expect(store.all().map((item) => [item.id, item.start.hour])).toEqual([
+            ['srv-1', 9],
+            ['tmp', 17]
+        ])
+    })
+})
+
+describe('a payload the server returns', () => {
+    const payload = (version: number) => ({ version })
+    const saved = (start: string, end: string, version: number) => ({
+        ...event('a', start, end),
+        data: payload(version)
+    })
+
+    it('replaces the local one without counting as a conflict', async () => {
+        const onConflict = vi.fn(() => 'keep-server' as const)
+        const { store, pipeline } = setup({
+            onMutate: (mutation) => ({ ...mutation.after!, data: payload(2) }),
+            onConflict
+        })
+        const outcome = await pipeline.commit(create(saved('09:00', '10:00', 1)))
+        expect(outcome).toBe('committed')
+        expect(onConflict).not.toHaveBeenCalled()
+        expect(store.get('a')?.data).toEqual({ version: 2 })
+    })
+
+    it('leaves the local one alone when the answer carries none', async () => {
+        const { store, pipeline } = setup({
+            onMutate: () => ({
+                id: 'a',
+                title: 'a',
+                start: '2026-09-12T09:00',
+                end: '2026-09-12T10:00'
+            })
+        })
+        await pipeline.commit(create(saved('09:00', '10:00', 1)))
+        expect(store.get('a')?.data).toEqual({ version: 1 })
+    })
+
+    it('travels with the change queued behind it, unless that change set its own', async () => {
+        const seen: unknown[] = []
+        const { store, pipeline } = setup({
+            onMutate: async (mutation) => {
+                seen.push(mutation.after?.data)
+                return { ...mutation.after!, data: payload(seen.length + 1) }
+            }
+        })
+        const s0 = saved('09:00', '10:00', 1)
+        const s1 = { ...s0, start: at('11:00'), end: at('12:00') }
+        const s2 = { ...s1, data: payload(50) }
+        await Promise.all([
+            pipeline.commit(create(s0)),
+            pipeline.commit(move(s0, s1)),
+            pipeline.commit(move(s1, s2))
+        ])
+        expect(seen).toEqual([payload(1), payload(2), payload(50)])
+        expect(store.get('a')?.data).toEqual(payload(4))
     })
 })

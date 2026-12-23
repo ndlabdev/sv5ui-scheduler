@@ -1,6 +1,7 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { LayoutContext, TimePosition, TimeScale } from '../../types/layout.types.js'
 import type { DateRange } from '../../types/range.types.js'
+import { isSameDay } from '../time/zone.js'
 import { assignColumns, type ColumnPlacement } from './overlap.js'
 import { isWholeDay, segmentsInRange, type EventSegment } from './segments.js'
 
@@ -38,10 +39,14 @@ function groupByDay<T>(segments: EventSegment<T>[], dayCount: number): EventSegm
     return groups
 }
 
+function reachesDayEnd<T>(segment: EventSegment<T>): boolean {
+    return segment.continuesAfter || !isSameDay(segment.end, segment.dayStart)
+}
+
 function verticalSpan<T>(segment: EventSegment<T>, scale: TimeScale) {
     return {
         top: scale.toPixel(segment.start),
-        bottom: segment.continuesAfter ? scale.dayHeight : scale.toPixel(segment.end)
+        bottom: reachesDayEnd(segment) ? scale.dayHeight : scale.toPixel(segment.end)
     }
 }
 

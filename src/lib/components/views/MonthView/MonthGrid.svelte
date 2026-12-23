@@ -247,33 +247,41 @@
                                                 data-sch-more-list={isoDate(day)}
                                             >
                                                 {#each spansOn(dayIndex) as span (span.event.id)}
-                                                    {#if snippets.event}
-                                                        <EventTrigger
-                                                            snippet={snippets.event}
-                                                            props={eventProps(span)}
-                                                            trigger={{
-                                                                onclick: () =>
-                                                                    onSelectEvent(span.event.id)
-                                                            }}
-                                                        />
-                                                    {:else}
-                                                        <EventChip
-                                                            event={span.event}
-                                                            color={eventColor(
-                                                                span.event,
-                                                                scheduler.calendars
-                                                            )}
-                                                            position={span}
-                                                            variant="solid"
-                                                            size="sm"
-                                                            locale={scheduler.locale}
-                                                            hour12={scheduler.hour12}
-                                                            selected={selectedEventId ===
-                                                                span.event.id}
-                                                            onclick={() =>
-                                                                onSelectEvent(span.event.id)}
-                                                        />
-                                                    {/if}
+                                                    <EventPopover
+                                                        event={span.event}
+                                                        {scheduler}
+                                                        enabled={detailPopover}
+                                                        detail={snippets.detail}
+                                                        onDelete={onDeleteEvent}
+                                                        onOpen={onOpenEvent}
+                                                        onSelect={onSelectEvent}
+                                                    >
+                                                        {#snippet children(details)}
+                                                            {#if snippets.event}
+                                                                <EventTrigger
+                                                                    snippet={snippets.event}
+                                                                    props={eventProps(span)}
+                                                                    trigger={details}
+                                                                />
+                                                            {:else}
+                                                                <EventChip
+                                                                    {...details}
+                                                                    event={span.event}
+                                                                    color={eventColor(
+                                                                        span.event,
+                                                                        scheduler.calendars
+                                                                    )}
+                                                                    position={span}
+                                                                    variant="solid"
+                                                                    size="sm"
+                                                                    locale={scheduler.locale}
+                                                                    hour12={scheduler.hour12}
+                                                                    selected={selectedEventId ===
+                                                                        span.event.id}
+                                                                />
+                                                            {/if}
+                                                        {/snippet}
+                                                    </EventPopover>
                                                 {/each}
                                             </div>
                                         {/snippet}

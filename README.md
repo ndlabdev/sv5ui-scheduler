@@ -92,7 +92,7 @@ The scheduler fills the height its layout gives it and scrolls inside. Without a
 
 A change to any field, `recurrence` included, reaches the calendar. `data` is compared by reference, so assign a new object rather than editing it in place. Events the scheduler hands back carry `ZonedDateTime` values: send `event.start.toAbsoluteString()` to an API that stores UTC.
 
-Recurring series are expanded for the visible range only. A series given as a `ZonedDateTime` repeats in its own zone, and `until` and `exDates` written as strings are read in that zone. Occurrences are read only; edit the series. Other RFC 5545 fields are accepted, reported once in development and ignored.
+Recurring series are expanded for the visible range only. `byDay` limits a daily rule, and weekly, monthly and yearly rules repeat on every listed weekday. A series given as a `ZonedDateTime` repeats in its own zone, and `until` and `exDates` written as strings are read in that zone. Occurrences are read only; edit the series. Other RFC 5545 fields are accepted, reported once in development and ignored.
 
 ## Saving changes
 
@@ -106,9 +106,9 @@ Recurring series are expanded for the visible range only. A series given as a `Z
 ```
 
 - `mutation.kind` is `create`, `update`, `move`, `resize` or `delete`, with `before` and `after`.
-- Return nothing to confirm, or return the server's version. When it differs from `after`, `onConflict` picks `'keep-server'` or `'keep-local'`. A new `id` from the server is adopted. An answer that cannot be read rolls back like a rejection.
+- Return nothing to confirm, or return the server's version. When it differs from `after`, `onConflict` picks `'keep-server'` or `'keep-local'`. A new `id` or new `data` from the server is adopted without a conflict. An answer that cannot be read rolls back like a rejection.
 - Changes to different events run in parallel; changes to the same event run in order. A confirmed save survives a refetch of `events` that lands while it is in flight.
-- Limit: when the server assigns a new id on create and the user moves that event again before the answer arrives, the second change carries the client id.
+- A change made while an earlier save of the same event is in flight stays on screen, and is sent with the `id` and `data` the server answered with.
 
 ### Your own editor
 

@@ -15,7 +15,7 @@ export interface IsoWeek {
     year: number
 }
 
-export function weekDayOf(date: ZonedDateTime): WeekDay {
+export function weekDayOf(date: CalendarDate | ZonedDateTime): WeekDay {
     return getDayOfWeek(date, 'en-US') as WeekDay
 }
 
