@@ -9,19 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Scheduler**: events can be moved and resized from the keyboard in the week, day and month views. M moves the selected or focused event, R changes its end and Shift + R its start; the arrow keys and Page Up, Page Down change it, Enter saves one change and Escape puts it back. Each step is announced.
-- **Labels**: `announce` has `moveStarted`, `resizeStarted` and `resizedStart`, translated in every label pack. A complete label object written by hand has to add them.
+- **Scheduler**: events can be moved and resized from the keyboard in the week, day and month views. M moves the selected or focused event, R changes its end and Shift + R its start; the arrow keys and Page Up, Page Down change it, Enter saves one change and Escape puts it back. Each step is announced. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **Labels**: `announce` has `moveStarted`, `resizeStarted` and `resizedStart`, translated in every label pack. A complete label object written by hand has to add them. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 
 ### Changed
 
-- **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours.
+- **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 
 ### Fixed
 
-- **Scheduler**: on a day the clocks change, a timed event dropped on the other side of the change lands on the slot under the pointer instead of an hour away.
-- **MonthView**: resizing the end of a timed event that ends at midnight starts from the last day it covers, so it no longer shrinks as soon as it is grabbed.
-- **Scheduler**: a drag keeps the details of an event that was refreshed meanwhile, and saves nothing when the event was deleted or locked.
-- **Scheduler**: changing `view` while the grid has the focus no longer throws `state_unsafe_mutation`.
+- **Scheduler**: on a day the clocks change, a timed event dropped on the other side of the change lands on the slot under the pointer instead of an hour away. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **MonthView**: resizing the end of a timed event that ends at midnight starts from the last day it covers, so it no longer shrinks as soon as it is grabbed. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **Scheduler**: a drag keeps the details of an event that was refreshed meanwhile, and saves nothing when the event was deleted or locked. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **Scheduler**: changing `view` while the grid has the focus no longer throws `state_unsafe_mutation`. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **WeekView**, **DayView**: an event that ends at midnight is drawn down to the bottom of its day instead of being left out. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
 - **Scheduler**: returning to a loaded range aborts the `source` request of the range left behind, so its late answer no longer clears the calendar. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
 - **Scheduler**: a change made while a create waits for its server id keeps the event on screen and is saved, or rolled back, under that id. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
