@@ -1,6 +1,7 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { DateRange } from '../../types/range.types.js'
 import { expandSeries, type ExpandOptions } from '../recurrence/expand.js'
+import type { ExpandSeries } from '../recurrence/expander.js'
 
 export interface IndexedEvent<T = unknown> {
     readonly event: SchedulerEvent<T>
@@ -58,23 +59,22 @@ export function removeFromIndex<T>(index: EventIndex<T>, eventId: string): Event
 export function queryIndex<T>(
     index: EventIndex<T>,
     range: DateRange,
-    expansion: ExpandOptions
+    expansion: ExpandOptions,
+    expand: ExpandSeries<T> = expandSeries
 ): SchedulerEvent<T>[] {
     const rangeStartMs = range.start.toDate().getTime()
     const rangeEndMs = range.end.toDate().getTime()
     const { sorted } = index
-    const results: SchedulerEvent<T>[] = []
+    const results: IndexedEvent<T>[] = []
     for (let i = lowerBound(sorted, rangeStartMs - index.maxDurationMs); i < sorted.length; i++) {
         const item = sorted[i]
         if (item.startMs >= rangeEndMs) break
-        if (item.endMs > rangeStartMs) results.push(item.event)
+        if (item.endMs > rangeStartMs) results.push(item)
     }
-    for (const series of index.series) results.push(...expandSeries(series, range, expansion))
-    return results.sort(compareEvents)
-}
-
-function compareEvents(a: SchedulerEvent, b: SchedulerEvent): number {
-    return a.start.compare(b.start) || a.id.localeCompare(b.id)
+    for (const series of index.series) {
+        results.push(...expand(series, range, expansion))
+    }
+    return results.sort(compareIndexed).map((item) => item.event)
 }
 
 function toIndexed<T>(event: SchedulerEvent<T>): IndexedEvent<T> {
