@@ -22,18 +22,34 @@ export function normalizeEvent<T>(input: EventInput<T>, timeZone: TimeZoneId): S
     return event
 }
 
+export interface EventReading<T = unknown> {
+    readonly events: SchedulerEvent<T>[]
+    readonly unreadable: EventInput<T>[]
+}
+
 export function normalizeEvents<T>(
     inputs: readonly EventInput<T>[],
     timeZone: TimeZoneId
 ): SchedulerEvent<T>[] {
+    return readEvents(inputs, timeZone).events
+}
+
+export function readEvents<T>(
+    inputs: readonly EventInput<T>[],
+    timeZone: TimeZoneId
+): EventReading<T> {
     const byId = new Map<string, SchedulerEvent<T>>()
+    const unreadable: EventInput<T>[] = []
     for (const input of inputs) {
         const event = readEvent(input, timeZone)
-        if (!event) continue
+        if (!event) {
+            unreadable.push(input)
+            continue
+        }
         if (byId.has(event.id)) warnDuplicateId(event.id)
         byId.set(event.id, event)
     }
-    return [...byId.values()]
+    return { events: [...byId.values()], unreadable }
 }
 
 export function warnDuplicateId(id: string): void {
