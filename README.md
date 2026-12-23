@@ -258,8 +258,12 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 | Page Up, Page Down | Previous or next period                                             |
 | Enter              | Create an event at the focused slot, or report it to `onSelectSlot` |
 | Space              | Select the event at the focused slot; again for the next one        |
-| Escape             | Cancel a drag, or clear the selection                               |
+| M                  | Move the selected event, or the event that has the focus            |
+| R, Shift + R       | Change its end, or its start                                        |
+| Escape             | Cancel a drag, a move or a resize, or clear the selection           |
 | Delete             | Delete the selected event; a locked one announces why it stays      |
+
+After M or R, the arrow keys, Home, End, Page Up and Page Down change the event, Enter saves it as one change and Escape puts it back. In the month view the arrow keys go by day and week and the event keeps its time. A click or Tab also cancels.
 
 ## Requirements
 
