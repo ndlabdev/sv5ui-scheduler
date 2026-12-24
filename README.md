@@ -77,18 +77,19 @@ The scheduler fills the height its layout gives it and scrolls inside. Without a
 
 ## Events
 
-| Field          | Type                                                                                                 | Notes                                                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | `string`                                                                                             | Unique and stable                                                                                                          |
-| `title`        | `string`                                                                                             |                                                                                                                            |
-| `start`, `end` | `string` or `ZonedDateTime`                                                                          | Naive ISO strings are read in `timeZone`, `Z` or an offset are instants, date-only strings are all-day. `end` is exclusive |
-| `allDay`       | `boolean`                                                                                            | Shown in the all-day row and month cells                                                                                   |
-| `calendarId`   | `string`                                                                                             | Groups the event under one of `calendars`                                                                                  |
-| `color`        | `'primary'`, `'secondary'`, `'tertiary'`, `'success'`, `'warning'`, `'error'`, `'info'`, `'surface'` | Overrides the calendar colour                                                                                              |
-| `background`   | `boolean`                                                                                            | Drawn behind other events, never editable                                                                                  |
-| `editable`     | `boolean`                                                                                            | `false` locks this event                                                                                                   |
-| `recurrence`   | `RecurrenceRuleInput`                                                                                | See [Recurring events](#recurring-events)                                                                                  |
-| `data`         | `T`                                                                                                  | Your own payload, typed through `EventInput<T>`, handed to every snippet                                                   |
+| Field           | Type                                                                                                 | Notes                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | `string`                                                                                             | Unique and stable                                                                                                          |
+| `title`         | `string`                                                                                             |                                                                                                                            |
+| `start`, `end`  | `string` or `ZonedDateTime`                                                                          | Naive ISO strings are read in `timeZone`, `Z` or an offset are instants, date-only strings are all-day. `end` is exclusive |
+| `allDay`        | `boolean`                                                                                            | Shown in the all-day row and month cells                                                                                   |
+| `calendarId`    | `string`                                                                                             | Groups the event under one of `calendars`                                                                                  |
+| `color`         | `'primary'`, `'secondary'`, `'tertiary'`, `'success'`, `'warning'`, `'error'`, `'info'`, `'surface'` | Overrides the calendar colour                                                                                              |
+| `background`    | `boolean`                                                                                            | Drawn behind other events, never editable                                                                                  |
+| `editable`      | `boolean`                                                                                            | `false` locks this event                                                                                                   |
+| `recurrence`    | `RecurrenceRuleInput`                                                                                | See [Recurring events](#recurring-events)                                                                                  |
+| `originalStart` | `string` or `ZonedDateTime`                                                                          | With `seriesId`, replaces one occurrence. See [Changing one occurrence](#changing-one-occurrence)                          |
+| `data`          | `T`                                                                                                  | Your own payload, typed through `EventInput<T>`, handed to every snippet                                                   |
 
 A change to any field, `recurrence` included, reaches the calendar. `data` is compared by reference, so assign a new object rather than editing it in place. Events the scheduler hands back carry `ZonedDateTime` values: send `event.start.toAbsoluteString()` to an API that stores UTC.
 
@@ -118,7 +119,30 @@ A change to any field, `recurrence` included, reaches the calendar. `data` is co
 | `byMonth`, `bySetPos`                 | Limit the months, or pick the nth date of each period                                     |
 | `rDates`, `exDates`                   | Extra and removed occurrences                                                             |
 
-A date has to match every `by*` field. Days a month does not have are skipped, and an event whose own start does not match its rule is not shown there. A field its frequency does not allow is reported once in development and ignored. A series given as a `ZonedDateTime` repeats in its own zone, and `until`, `exDates` and `rDates` written as strings are read in that zone. Occurrences are read only; edit the series.
+A date has to match every `by*` field. Days a month does not have are skipped, and an event whose own start does not match its rule is not shown there. A field its frequency does not allow is reported once in development and ignored. A series given as a `ZonedDateTime` repeats in its own zone, and `until`, `exDates` and `rDates` written as strings are read in that zone.
+
+### Changing one occurrence
+
+Moving, resizing, editing or deleting an occurrence asks what the change applies to: this event, this and following events, or all events. `occurrenceEdit` sets a fixed answer, takes a function that decides per change, or keeps occurrences read only with `false`.
+
+```svelte
+<Scheduler
+    bind:events
+    occurrenceEdit={({ series }) => (series.calendarId === 'shifts' ? 'occurrence' : 'ask')}
+/>
+```
+
+Each answer reaches `onMutate` as one mutation. Other events it changes are in `mutation.related`, and all of them have to be saved together; a failure restores all of them.
+
+| Choice             | Editing                                                  | Deleting                                           |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------- |
+| This event         | `create` of an event with `seriesId` and `originalStart` | `update` of the series, with the date in `exDates` |
+| This and following | `create` of a new series; `related` ends the old one     | `update` of the series, which now ends earlier     |
+| All events         | `update`, `move` or `resize` of the series               | `delete` of the series                             |
+
+- An event with `seriesId` and `originalStart` replaces the occurrence that would start at `originalStart`. Store both fields and return them with the event. It can then be changed like any other event; deleting it also excludes its date from the series.
+- When a series moves, ends or is deleted, the events that replace its occurrences are in `related` as well. If the server gives a new series its own id, return the series with that id and store the same id as the `seriesId` of the related events.
+- "All events" and "this and following" are offered only when the rule can follow the change. The second Tuesday can move to another time, but not to a Wednesday.
 
 ## Saving changes
 
@@ -190,7 +214,7 @@ Pass `createPanel` and a panel opens inside the calendar after a drag over empty
 
 ## Loading on demand
 
-Pass `source` instead of `events` and the scheduler asks only for the range on screen. Held ranges are not requested again, stale requests are aborted, a slow request shows a thin progress bar, and `onLoadError` reports failures. To fetch again, pass a new function.
+Pass `source` instead of `events` and the scheduler asks only for the range on screen. Held ranges are not requested again, stale requests are aborted, a slow request shows a thin progress bar, and `onLoadError` reports failures. To fetch again, pass a new function. Besides the events in the range, return every series that reaches it and every event whose `originalStart` is in it, wherever that event is now.
 
 ```svelte
 <Scheduler
@@ -220,6 +244,7 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 | `locale`, `hour12`, `labels`, `dir`                |                 | BCP 47 locale, 12 or 24 hour clock, a label pack, `rtl`                                                                                     |
 | `creatable`                                        | `true`          | Create by dragging over empty slots or pressing Enter                                                                                       |
 | `editable`                                         | `true`          | Move, resize and delete. `false` locks every event                                                                                          |
+| `occurrenceEdit`                                   | `'ask'`         | What a change to one occurrence applies to, see [Changing one occurrence](#changing-one-occurrence)                                         |
 | `allowOverlap`, `withinBusinessHours`, `canPlace`  | `true`, `false` | Where events may be placed, see [Placement rules](#placement-rules)                                                                         |
 | `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
 | `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |

@@ -172,7 +172,7 @@
 
     <DemoCard
         title="Repeating events"
-        description="Switch between month, week and agenda to follow each series. Occurrences are read only; edit the series to change them all."
+        description="Switch between month, week and agenda to follow each series. Drag, resize or delete one occurrence and choose whether the change applies to it, to every later one, or to the whole series."
         {code}
         height="h-[760px]"
     >

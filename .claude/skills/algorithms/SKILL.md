@@ -97,6 +97,13 @@ Each rule is a sequence of periods (a day, week, month, year, or week-based year
 
 Complexity: O(p * d) for p periods walked and d days in each, with week days tested on integers before a date is built.
 
+## Editing a recurring series
+
+- **A replaced occurrence** is a stored event with `seriesId` and `originalStart`. The index keeps them in a list and leaves their starts out after expansion, so the cached expansion of a series never depends on them. O(k + r) per query for k occurrences and r replacements.
+- **Splitting** counts the occurrences before the split by walking the rule from its start, O(n) once per question. The first part keeps that count, or an `until` one second before the split; the second gets the rest.
+- **Moving** is a shift of the wall clock in the zone of the series, applied to the start, `until`, `exDates`, `rDates` and every `originalStart`. A date is mapped through the nominal clock time of the series, so a start pushed by a clock change comes back to it.
+- A choice is offered only when the changed rule produces an occurrence exactly where the user put it. That one check covers the cases a list of rules would miss.
+
 ## Choosing and proving
 
 - Prefer sorted arrays and binary search over trees until a measurement says otherwise. Fewer allocations, simpler tests.
