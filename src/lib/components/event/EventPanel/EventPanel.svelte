@@ -24,7 +24,7 @@
         panel?: Snippet<[EventPanelSnippetProps<T>]>
         onClose: () => void
         onDelete: (eventId: string) => void
-        onUpdate: (eventId: string, changes: EventChanges<T>) => void
+        onUpdate: (eventId: string, changes: EventChanges<T>) => boolean
     }
 
     let {
@@ -55,9 +55,8 @@
         onClose()
     }
 
-    function update(changes: EventChanges<T>) {
-        if (!deletable) return
-        onUpdate(event.id, changes)
+    function update(changes: EventChanges<T>): boolean {
+        return deletable && onUpdate(event.id, changes)
     }
 </script>
 

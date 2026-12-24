@@ -78,6 +78,7 @@
         (preview?.positioned ?? []).filter((p): p is SpanPosition<T> => p.kind === 'span')
     )
     const draggingId = $derived(preview?.kind === 'create' ? null : (preview?.event.id ?? null))
+    const refused = $derived(preview?.valid === false)
     const inserted = $derived(
         preview
             ? insertSpans(laidOut, previewSpans, draggingId, maxLanes)
@@ -133,7 +134,12 @@
     }
 </script>
 
-<div class={classes.root()} data-sch-month-grid data-sch-gesture={preview?.kind}>
+<div
+    class={classes.root()}
+    data-sch-month-grid
+    data-sch-gesture={preview?.kind}
+    data-sch-refused={refused || undefined}
+>
     <div class={classes.header()} style:grid-template-columns={columnTemplate}>
         {#each days.slice(0, columnsPerRow) as day (isoDate(day))}
             <div class={classes.weekday()}>
@@ -304,11 +310,11 @@
             >
                 <EventChip
                     event={span.event}
-                    color={eventColor(span.event, scheduler.calendars)}
+                    color={refused ? 'error' : eventColor(span.event, scheduler.calendars)}
                     position={span}
                     variant="solid"
                     size="sm"
-                    class={classes.ghostChip()}
+                    class={classes.ghostChip({ refused })}
                     locale={scheduler.locale}
                     hour12={scheduler.hour12}
                 />

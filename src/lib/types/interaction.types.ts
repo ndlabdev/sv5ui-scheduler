@@ -4,6 +4,7 @@ import type { SchedulerContext } from './context.types.js'
 import type { EventInput, SchedulerEvent } from './event.types.js'
 import type { PositionedEvent, TimeScale } from './layout.types.js'
 import type { Mutation } from './mutation.types.js'
+import type { PlacementRefusal } from './placement.types.js'
 import type { DateRange } from './range.types.js'
 
 /**
@@ -140,9 +141,18 @@ export interface InteractionContext<T = unknown> {
 
     /**
      * Send a change through the mutation pipeline. Optimistic application,
-     * queueing and rollback happen behind this call.
+     * queueing and rollback happen behind this call. Returns `false` when
+     * the placement rules refuse it: nothing changes and the reason is
+     * announced.
      */
-    commit: (mutation: Omit<Mutation<T>, 'id'>) => void
+    commit: (mutation: Omit<Mutation<T>, 'id'>) => boolean
+
+    /**
+     * Ask the placement rules (`allowOverlap`, `withinBusinessHours` and
+     * `canPlace`) about a change without making it. `null` means it is
+     * allowed.
+     */
+    checkPlacement: (mutation: Omit<Mutation<T>, 'id'>) => PlacementRefusal | null
 
     /**
      * Preview state read by views while a gesture is in progress. Set to
@@ -191,6 +201,13 @@ export interface InteractionPreview<T = unknown> {
      * @default false
      */
     external?: boolean
+
+    /**
+     * `false` while the event is held over a place the placement rules
+     * refuse. The built-in views draw the ghost in the error colour.
+     * @default true
+     */
+    valid?: boolean
 }
 
 /**

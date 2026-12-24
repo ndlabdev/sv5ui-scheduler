@@ -15,7 +15,7 @@
         contentClass: string
         panel: Snippet<[CreatePanelSnippetProps<T>]>
         onClose: () => void
-        onCreate: (input: NewEventInput<T>) => void
+        onCreate: (input: NewEventInput<T>) => boolean
     }
 
     let { draft, scheduler, side, overlayClass, contentClass, panel, onClose, onCreate }: Props =
@@ -32,9 +32,10 @@
         if (!value) onClose()
     }
 
-    function create(input: NewEventInput<T>) {
-        onCreate(input)
-        onClose()
+    function create(input: NewEventInput<T>): boolean {
+        const created = onCreate(input)
+        if (created) onClose()
+        return created
     }
 </script>
 

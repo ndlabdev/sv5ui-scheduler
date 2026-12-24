@@ -31,12 +31,17 @@ export function dragSource<T>(data: () => DragSourceData<T>): Attachment<HTMLEle
         if (cursor === 'auto' || cursor === 'default') node.style.cursor = 'grab'
         const detail = () => data() as DragSourceData
 
+        const restingCursor = node.style.cursor
+
         const send = (target: HTMLElement | null, phase: Phase, x: number, y: number) => {
-            target?.dispatchEvent(
-                new CustomEvent<ExternalDetail>(EVENT_NAME, {
-                    detail: { phase, clientX: x, clientY: y, data: detail }
-                })
-            )
+            const accepted =
+                target?.dispatchEvent(
+                    new CustomEvent<ExternalDetail>(EVENT_NAME, {
+                        cancelable: true,
+                        detail: { phase, clientX: x, clientY: y, data: detail }
+                    })
+                ) ?? true
+            node.style.cursor = accepted ? restingCursor : 'not-allowed'
         }
         const track = (x: number, y: number) => {
             const target = dropTargetAt(node.ownerDocument, x, y)
@@ -47,6 +52,7 @@ export function dragSource<T>(data: () => DragSourceData<T>): Attachment<HTMLEle
         const finish = (phase: Phase, x: number, y: number) => {
             send(over, phase, x, y)
             over = null
+            node.style.cursor = restingCursor
             delete node.dataset.schDragging
         }
 
@@ -90,6 +96,7 @@ export function externalInteraction<T>(controller: GestureController<T>): Intera
                 } else {
                     controller.update(hit)
                 }
+                if (controller.session?.refusal) event.preventDefault()
                 if (phase === 'drop') controller.commit()
             })
             return () => node.removeAttribute(DROP_TARGET)

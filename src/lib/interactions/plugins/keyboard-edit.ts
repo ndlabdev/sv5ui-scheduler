@@ -1,4 +1,4 @@
-import { describeTimes } from '../../core/a11y/announce.js'
+import { announceRefused, describeTimes } from '../../core/a11y/announce.js'
 import {
     clampFocus,
     isNavigationKey,
@@ -134,12 +134,23 @@ export class KeyboardEdit<T> {
             this.#controller.update(point)
             this.#moveTo(run, trip.focus)
         } else trip.undo()
-        const draft = this.#controller.session?.draft
-        if (draft) run.context.announce(describeDraft(draft, run.context))
+        const session = this.#controller.session
+        if (!session) return
+        const times = describeDraft(session.draft, run.context)
+        const { event, refusal } = session
+        const { labels } = run.context.scheduler
+        run.context.announce(
+            refusal ? `${times}. ${announceRefused(event, refusal, labels)}` : times
+        )
     }
 
     #save(run: Run<T>): void {
         const { context, node } = run
+        const refusal = this.#controller.refusal()
+        if (refusal) {
+            context.announce(announceRefused(run.event, refusal, context.scheduler.labels))
+            return
+        }
         this.#run = null
         if (!this.#controller.commit()) {
             context.announce(context.scheduler.labels.announce.cancelled)

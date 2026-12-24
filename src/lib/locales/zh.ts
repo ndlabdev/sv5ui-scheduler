@@ -1,4 +1,11 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: '该时间已有其他活动',
+    closed: '不在营业时间内',
+    rule: '此位置不允许'
+}
 
 export const zh: SchedulerLabels = {
     today: '今天',
@@ -49,6 +56,7 @@ export const zh: SchedulerLabels = {
         updated: (event) => `已更新 ${event.title}`,
         selected: (event) => `已选择 ${event.title}`,
         notEditable: (event) => `无法编辑 ${event.title}`,
+        refused: (event, reason) => `无法将 ${event.title} 放在此处：${REFUSED[reason]}`,
         cancelled: '已取消',
         reverted: (event) => `无法保存 ${event.title}，已撤销更改`,
         conflict: (event) => `${event.title} 已在其他地方更新`

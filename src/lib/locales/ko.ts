@@ -1,4 +1,11 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: '같은 시간에 다른 일정이 있습니다',
+    closed: '업무 시간이 아닙니다',
+    rule: '허용되지 않는 위치입니다'
+}
 
 export const ko: SchedulerLabels = {
     today: '오늘',
@@ -50,6 +57,8 @@ export const ko: SchedulerLabels = {
         updated: (event) => `${event.title} 일정을 수정했습니다`,
         selected: (event) => `${event.title} 일정을 선택했습니다`,
         notEditable: (event) => `${event.title} 일정은 수정할 수 없습니다`,
+        refused: (event, reason) =>
+            `${event.title} 일정은 여기에 놓을 수 없습니다: ${REFUSED[reason]}`,
         cancelled: '취소됨',
         reverted: (event) => `${event.title} 일정을 저장하지 못해 변경을 되돌렸습니다`,
         conflict: (event) => `${event.title} 일정이 다른 곳에서 변경되었습니다`

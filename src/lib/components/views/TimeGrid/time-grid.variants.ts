@@ -4,7 +4,8 @@ export const timeGridVariants = tv({
     slots: {
         root: [
             'bg-surface text-on-surface @container flex h-full min-h-0 flex-col overflow-hidden',
-            'data-[sch-gesture=move]:**:cursor-grabbing data-[sch-gesture=move]:cursor-grabbing'
+            'data-[sch-gesture=move]:**:cursor-grabbing data-[sch-gesture=move]:cursor-grabbing',
+            'data-sch-refused:cursor-not-allowed! data-sch-refused:**:cursor-not-allowed!'
         ],
         dayTitle:
             'border-outline-variant/60 flex shrink-0 flex-col gap-0.5 border-b px-4 py-3 sm:px-6',
@@ -87,6 +88,13 @@ export const timeGridVariants = tv({
             'pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4 ps-20',
         empty: 'bg-surface-container-high text-on-surface-variant rounded-full px-3 py-1 text-xs whitespace-nowrap',
         emptyCustom: 'max-h-full max-w-full'
+    },
+    variants: {
+        refused: {
+            true: {
+                ghostChip: 'outline-error outline-2 outline-offset-1 outline-dashed ring-0'
+            }
+        }
     }
 })
 
