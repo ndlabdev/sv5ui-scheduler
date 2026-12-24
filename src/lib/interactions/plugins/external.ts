@@ -8,7 +8,7 @@ import type {
     InteractionPlugin
 } from '../../types/interaction.types.js'
 import type { GestureController } from '../engine/controller.svelte.js'
-import { pointerDrag } from '../engine/pointer.js'
+import { pointerDrag } from '../engine/pointer.svelte.js'
 
 const DROP_TARGET = 'data-sch-drop-target'
 const SCHEDULER = 'data-sch-scheduler'
@@ -56,23 +56,22 @@ export function dragSource<T>(data: () => DragSourceData<T>): Attachment<HTMLEle
             delete node.dataset.schDragging
         }
 
-        const stop = pointerDrag(node, {
+        const drag = pointerDrag(node, {
             onStart: ({ event }) => {
                 if (event.button !== 0) return false
                 node.dataset.schDragging = ''
                 return true
             },
             onMove: ({ x, y }) => track(x, y),
-            onEnd: ({ x, y }) => finish('drop', x, y)
+            onEnd: ({ x, y }) => finish('drop', x, y),
+            onCancel: () => finish('leave', 0, 0)
         })
         useEventListener(node.ownerDocument, 'keydown', (event) => {
-            if (event.key !== 'Escape' || !over) return
-            finish('leave', 0, 0)
-            stop()
+            if (event.key === 'Escape' && over) drag.cancel()
         })
         return () => {
-            finish('leave', 0, 0)
-            stop()
+            drag.cancel()
+            drag.release()
         }
     }
 }
