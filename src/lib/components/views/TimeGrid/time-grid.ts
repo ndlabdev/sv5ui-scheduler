@@ -1,6 +1,6 @@
 import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
 import { insertSpans, overflowByCell } from '../../../core/layout/spans.js'
-import { isBusinessDay, isoDate, parseClock } from '../../../core/time/day-flags.js'
+import { openMinutes, parseClock } from '../../../core/time/day-flags.js'
 import { formatHourParts } from '../../../core/time/format.js'
 import type {
     PositionedEvent,
@@ -153,9 +153,10 @@ export function offHoursBlocks(
     hours: BusinessHours | undefined,
     holidays: ReadonlyMap<string, Holiday>
 ): PixelBlock[] {
-    if (!hours || holidays.has(isoDate(day)) || !isBusinessDay(day, hours)) return []
-    const open = clampPixel(scale.toPixel(day.set(parseClock(hours.start))), scale)
-    const close = clampPixel(scale.toPixel(day.set(parseClock(hours.end))), scale)
+    const minutes = hours && openMinutes(day, hours, holidays)
+    if (!minutes) return []
+    const open = clampPixel(slotTop(minutes.open, scale), scale)
+    const close = clampPixel(slotTop(minutes.close, scale), scale)
     return [
         { top: 0, height: open },
         { top: close, height: scale.dayHeight - close }
