@@ -19,7 +19,8 @@
         {
             icon: 'lucide:calendar-range',
             title: 'Five views',
-            description: 'Month, week, day, year and agenda, plus any number of days in a row.'
+            description:
+                'Month, week, day, year, agenda and resource timelines, plus any number of days in a row.'
         },
         {
             icon: 'lucide:mouse-pointer-click',

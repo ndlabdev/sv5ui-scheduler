@@ -4,6 +4,7 @@ import type { DateRange } from '../../types/range.types.js'
 import { isWholeDay } from './segments.js'
 import { layoutSpans } from './spans.js'
 import { layoutTimeGrid } from './timegrid.js'
+import { layoutTimeline } from './timeline.js'
 
 function layoutTimeGridView<T>(
     events: SchedulerEvent<T>[],
@@ -26,6 +27,16 @@ export const monthGridLayout: LayoutStrategy = {
         layoutSpans(events, range, { ...context, columns: undefined })
 }
 
+export const timelineLayout: LayoutStrategy = {
+    name: 'timeline',
+    layout: (events, _range, context) => layoutTimeline(events, context, 'slot')
+}
+
+export const timelineDaysLayout: LayoutStrategy = {
+    name: 'timeline-days',
+    layout: (events, _range, context) => layoutTimeline(events, context, 'day')
+}
+
 export const listLayout: LayoutStrategy = {
     name: 'list',
     layout() {
@@ -36,5 +47,7 @@ export const listLayout: LayoutStrategy = {
 export const builtinLayouts: readonly LayoutStrategy[] = [
     timeGridLayout,
     monthGridLayout,
+    timelineLayout,
+    timelineDaysLayout,
     listLayout
 ]

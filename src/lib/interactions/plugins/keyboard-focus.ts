@@ -6,16 +6,23 @@ import {
     type NavigationKey,
     type NavigationResult
 } from '../../core/a11y/grid-navigation.js'
+import {
+    navigateTimeline,
+    type TimelineFocus,
+    type TimelineMove
+} from '../../core/a11y/timeline-navigation.js'
 import { columnIndexOf, columnResourceId } from '../../core/layout/columns.js'
+import { rowIndexOf, rowResourceId } from '../../core/layout/resources.js'
 import { atClockMinutes, isAfter, isSameDay } from '../../core/time/zone.js'
 import type { GridFocus, InteractionContext } from '../../types/interaction.types.js'
+import type { GridRow } from '../../types/layout.types.js'
 import { minutesOfDay, type GesturePoint } from '../engine/gesture.js'
 
 const MINUTES_PER_HOUR = 60
 const DEFAULT_MINUTES = 540
-const TIMED_CELL = '[data-sch-day-index]:not([data-sch-all-day])'
+const TIMED_CELL = '[data-sch-day-index]:not([data-sch-all-day]), [data-sch-timeline="slot"]'
 const ALL_DAY_CELL = '[data-sch-day-index][data-sch-all-day]'
-const DAY_CELL = '[data-sch-day-cell]'
+const DAY_CELL = '[data-sch-day-cell], [data-sch-timeline="day"]'
 
 export function focusTarget(node: HTMLElement): HTMLElement {
     return node.querySelector<HTMLElement>('[data-sch-focus-target]') ?? node
@@ -65,7 +72,14 @@ export function clampToGrid<T>(
     context: InteractionContext<T>,
     node: HTMLElement
 ): GridFocus {
-    return onColumn(focus, context, (column) => clampFocus(column, shapeOf(context, node)))
+    const shape = shapeOf(context, node)
+    if (context.rows) return clampToRows(focus, context.rows, shape)
+    return onColumn(focus, context, (column) => clampFocus(column, shape))
+}
+
+function clampToRows(focus: GridFocus, rows: readonly GridRow[], shape: GridShape): GridFocus {
+    const row = rows[rowIndexOf(focus.resourceId, rows)]
+    return { ...clampFocus(focus, shape), resourceId: row && rowResourceId(row) }
 }
 
 export interface FocusMove<T> {
@@ -78,6 +92,14 @@ export function navigateGrid<T>(
     focus: GridFocus,
     { context, shape, key }: FocusMove<T>
 ): NavigationResult {
+    if (context.rows) {
+        return moveInRows(focus, context.rows, (place) =>
+            navigateTimeline(place, key, {
+                ...shape,
+                rows: context.rows?.length ?? 0
+            })
+        )
+    }
     let step: NavigationResult['step'] = 0
     const next = onColumn(focus, context, (column) => {
         const result = navigate(column, key, shape)
@@ -85,6 +107,28 @@ export function navigateGrid<T>(
         return result.focus
     })
     return { focus: next, step }
+}
+
+function moveInRows(
+    focus: GridFocus,
+    rows: readonly GridRow[],
+    change: (focus: TimelineFocus) => TimelineMove
+): NavigationResult {
+    const { dayIndex, minutes, resourceId } = focus
+    const { focus: next, step } = change({
+        dayIndex,
+        minutes,
+        rowIndex: rowIndexOf(resourceId, rows)
+    })
+    const row = rows[next.rowIndex]
+    return {
+        focus: {
+            dayIndex: next.dayIndex,
+            minutes: next.minutes,
+            resourceId: row && rowResourceId(row)
+        },
+        step
+    }
 }
 
 export function currentFocus<T>(context: InteractionContext<T>, node: HTMLElement): GridFocus {

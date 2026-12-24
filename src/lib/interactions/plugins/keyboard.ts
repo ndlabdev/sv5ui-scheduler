@@ -10,8 +10,10 @@ import { isInteractiveTarget, isTextField } from '../../dom/targets.js'
 import { formatLongDate, formatTime } from '../../core/time/format.js'
 import { atClockMinutes, isAfter, isBefore } from '../../core/time/zone.js'
 import { columnIndexOf, columnLookup } from '../../core/layout/columns.js'
+import { rowIndexOf } from '../../core/layout/resources.js'
 import { isWholeDay } from '../../core/layout/segments.js'
 import type { SchedulerEvent } from '../../types/event.types.js'
+import type { GridRow } from '../../types/layout.types.js'
 import { isEditable } from '../../core/store/normalize.js'
 import type { GestureController } from '../engine/controller.svelte.js'
 import { announceContextOf } from '../engine/describe.js'
@@ -37,7 +39,7 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
         attach: (context) => (node) => {
             const target = focusTarget(node)
             if (!target.hasAttribute('tabindex')) target.tabIndex = 0
-            target.setAttribute('role', 'application')
+            if (!target.hasAttribute('role')) target.setAttribute('role', 'application')
             target.setAttribute('aria-label', context.scheduler.labels.grid(context.viewLabel))
 
             useEventListener(node, 'keydown', (event) => {
@@ -208,7 +210,9 @@ function eventsAt<T>(
     const slotEnd = atClockMinutes(day, focus.minutes + context.scale.slotMinutes)
     return onDay.filter(
         (event) =>
-            !isWholeDay(event) && isBefore(event.start, slotEnd) && isAfter(event.end, slotStart)
+            (context.rows !== undefined || !isWholeDay(event)) &&
+            isBefore(event.start, slotEnd) &&
+            isAfter(event.end, slotStart)
     )
 }
 
@@ -217,10 +221,22 @@ function isInColumn<T>(
     focus: GridFocus,
     context: InteractionContext<T>
 ): boolean {
+    const { rows } = context
+    if (rows) return isInRow(event, focus, rows)
     if (!context.columns) return true
     const { dayIndex } = focus
     const shown = columnLookup(context.columns)(dayIndex, event.resourceId)
     return shown === columnIndexOf(focus, context.columns)
+}
+
+function isInRow(
+    { resourceId }: SchedulerEvent,
+    focus: GridFocus,
+    rows: readonly GridRow[]
+): boolean {
+    const row = rows[rowIndexOf(resourceId ?? null, rows)]
+    const isHidden = row?.hiddenIds.some((id) => id === resourceId)
+    return !isHidden && row === rows[rowIndexOf(focus.resourceId, rows)]
 }
 
 function describeFocus<T>(focus: GridFocus, context: InteractionContext<T>): string {

@@ -19,6 +19,21 @@ export interface SchedulerLabels {
      * Name of the `resource-day` view.
      */
     resourceDay: string
+
+    /**
+     * Name of the `timeline-day` view.
+     */
+    timelineDay: string
+
+    /**
+     * Name of the `timeline-week` view.
+     */
+    timelineWeek: string
+
+    /**
+     * Name of the `timeline-month` view.
+     */
+    timelineMonth: string
     allDay: string
 
     /**
@@ -58,7 +73,8 @@ export interface SchedulerLabels {
     unscheduled: string
 
     /**
-     * Heading of the column for events that belong to none of the resources.
+     * Heading of the column or row for events that belong to none of the
+     * resources.
      */
     unassigned: string
     newEvent: string

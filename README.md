@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>The scheduler and calendar component for Svelte 5.</strong><br/>
-  Month, week, day, year and agenda views, drag and drop, recurring events and an optimistic save pipeline, built on <a href="https://github.com/ndlabdev/sv5ui">sv5ui</a> and Tailwind CSS 4.
+  Month, week, day, year, agenda and resource timeline views, drag and drop, recurring events and an optimistic save pipeline, built on <a href="https://github.com/ndlabdev/sv5ui">sv5ui</a> and Tailwind CSS 4.
 </p>
 
 <p align="center">
@@ -165,7 +165,22 @@ Each answer reaches `onMutate` as one mutation. Other events it changes are in `
 - Events drawn in a column are created with its `resourceId`; `onSelectSlot` and `createPanel` receive it too.
 - Events that name none of the resources share a last column while there are any. `unassigned={false}` leaves them out.
 - A resource others name as `parentId` is a header above its children. `order` sorts siblings.
-- The view switcher offers the view only while `resources` is set. A view of your own that uses the `time-grid` layout is split the same way with `byResource: true`.
+- The view switcher offers the view only while `resources` is set. A view of your own that uses the `time-grid` layout is split the same way with `byResource: 'columns'`.
+
+#### Timelines
+
+`timeline-day`, `timeline-week` and `timeline-month` turn the grid on its side: time runs along the top and every resource has a row, which grows with the events that share its time.
+
+```svelte
+<Scheduler bind:events bind:collapsedResources view="timeline-week" height={600} {resources} />
+```
+
+- Dragging along a row changes the time, dragging to another row changes `resourceId`. The keyboard does the same with M and the arrow keys.
+- `timelineSlotMinutes` sets the slot of the day and week timelines, an hour by default. The month timeline moves and creates in whole days, keeps the clock times of the events, and draws the full day whatever `dayStartHour` and `dayEndHour` are.
+- A resource with children has a row of its own and a button that collapses it. A collapsed row shows when its children are busy. `collapsedResources` holds the ids of the collapsed resources and is bindable.
+- An event dropped on the row of a parent is assigned to the parent.
+- Only the rows near the visible ones are in the page, so hundreds of resources stay fast. This needs a height: set `height`, or give the scheduler a parent that has one.
+- A view of your own gets the rows with `byResource: 'rows'` and the `timeline` or `timeline-days` layout.
 
 ## Saving changes
 
@@ -252,12 +267,12 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 
 | Prop                                               | Default         |                                                                                                                                             |
 | -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `view`                                             | `'week'`        | `month`, `week`, `day`, `resource-day`, `year`, `agenda` or a registered view. Bindable                                                     |
+| `view`                                             | `'week'`        | `month`, `week`, `day`, `resource-day`, `year`, `agenda`, `timeline-day`, `timeline-week`, `timeline-month` or a registered view. Bindable  |
 | `date`                                             | today           | Date the visible range is computed from. Bindable                                                                                           |
 | `days`                                             |                 | Number of days the week view shows, for example `3` or `14`                                                                                 |
 | `weekStartsOn`                                     | `1`             | `0` is Sunday                                                                                                                               |
 | `hiddenDays`                                       | `[]`            | Week days left out of the week and month views, for example `[0, 6]`                                                                        |
-| `dayStartHour`, `dayEndHour`                       | `0`, `24`       | Hours the week and day views draw                                                                                                           |
+| `dayStartHour`, `dayEndHour`                       | `0`, `24`       | Hours the week and day views and their timelines draw                                                                                       |
 | `allDayRow`, `allDayMaxRows`                       | `'always'`, `3` | `'auto'` shows the row above the time slots only while it holds something, `false` hides it. More rows collapse behind +N; `null` shows all |
 | `slotMinutes`, `slotHeight`                        | `30`, `24`      | Size of a time slot                                                                                                                         |
 | `weekNumbers`                                      | `false`         | ISO 8601 week numbers                                                                                                                       |
@@ -271,7 +286,8 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 | `allowOverlap`, `withinBusinessHours`, `canPlace`  | `true`, `false` | Where events may be placed, see [Placement rules](#placement-rules)                                                                         |
 | `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
 | `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |
-| `resources`, `unassigned`                          | none, `true`    | Columns of the `resource-day` view, see [Resources](#resources)                                                                             |
+| `resources`, `unassigned`                          | none, `true`    | Columns of the `resource-day` view and rows of the timelines, see [Resources](#resources)                                                   |
+| `collapsedResources`, `timelineSlotMinutes`        | `[]`, `60`      | Collapsed resources and slot size of the [timelines](#timelines). `collapsedResources` is bindable                                          |
 | `sidebar`                                          | `false`         | Date navigator, search, calendar list and drag list; a slide-over below `sidebarBreakpoint`                                                 |
 | `dragSources`                                      | `[]`            | Items the sidebar lists; dropping one on the grid creates an event                                                                          |
 | `toolbar`                                          | `true`          | `false` hides it; a snippet replaces it                                                                                                     |
@@ -297,6 +313,7 @@ Any element can be a drag source:
 | `cell`           | `{ date, view, isToday, isAnchor, isWeekend, isHoliday, isBusinessHours, isOutside, resource }`, timed columns and month cells |
 | `header`         | `{ date, view, label, isToday, isAnchor, holiday }`, week headers and the day title                                            |
 | `resourceHeader` | `{ resource, date }`, above each column of the `resource-day` view                                                             |
+| `resourceLabel`  | `{ resource, depth, expanded, toggle }`, at the start of each row of a timeline                                                |
 | `eventDetail`    | `{ event, close }`, under the default details in the popover or slide-over                                                     |
 | `eventPanel`     | `{ event, close, remove, update, deletable }`, the body of the details slide-over                                              |
 | `createPanel`    | `{ start, end, allDay, resourceId, close, create }`, the panel that creates an event                                           |

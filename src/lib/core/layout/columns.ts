@@ -1,10 +1,8 @@
 import type { ZonedDateTime } from '@internationalized/date'
-import type { SchedulerResource } from '../../types/event.types.js'
 import type { GridFocus } from '../../types/interaction.types.js'
 import type { GridColumn, LayoutContext, TimePosition } from '../../types/layout.types.js'
+import type { ResourceNode } from './resources.js'
 import type { EventSegment } from './segments.js'
-
-export type ResourceLeaf = Pick<GridColumn, 'parents'> & { readonly resource: SchedulerResource }
 
 export type ColumnLookup = (dayIndex: number, resourceId: string | null | undefined) => number
 
@@ -14,54 +12,8 @@ export interface ColumnSegment<T = unknown> extends EventSegment<T> {
 
 export interface ColumnInput {
     readonly days: readonly ZonedDateTime[]
-    readonly leaves: readonly ResourceLeaf[]
+    readonly leaves: readonly Pick<ResourceNode, 'resource' | 'parents'>[]
     readonly unassigned: boolean
-}
-
-export function resourceLeaves(resources: readonly SchedulerResource[]): ResourceLeaf[] {
-    const known = uniqueById(resources)
-    const childrenOf = groupByParent(known)
-    const visited = new Set<string>()
-    const leaves: ResourceLeaf[] = []
-
-    const visit = (resource: SchedulerResource, parents: SchedulerResource[]) => {
-        if (visited.has(resource.id)) return
-        visited.add(resource.id)
-        const children = (childrenOf.get(resource.id) ?? []).filter(({ id }) => !visited.has(id))
-        if (children.length === 0) leaves.push({ resource, parents })
-        for (const child of children) visit(child, [...parents, resource])
-    }
-
-    for (const root of childrenOf.get(null) ?? []) visit(root, [])
-    for (const looped of known.values()) visit(looped, [])
-    return leaves
-}
-
-function uniqueById(resources: readonly SchedulerResource[]): Map<string, SchedulerResource> {
-    const known = new Map<string, SchedulerResource>()
-    for (const resource of resources) {
-        if (!known.has(resource.id)) known.set(resource.id, resource)
-    }
-    return known
-}
-
-function groupByParent(
-    known: ReadonlyMap<string, SchedulerResource>
-): Map<string | null, SchedulerResource[]> {
-    const groups = new Map<string | null, SchedulerResource[]>()
-    for (const resource of [...known.values()].sort(byOrder)) {
-        const { parentId } = resource
-        const parent = parentId !== undefined && known.has(parentId) ? parentId : null
-        const siblings = groups.get(parent) ?? []
-        siblings.push(resource)
-        groups.set(parent, siblings)
-    }
-    return groups
-}
-
-function byOrder(a: SchedulerResource, b: SchedulerResource): number {
-    if (a.order === b.order) return 0
-    return (a.order ?? Infinity) - (b.order ?? Infinity)
 }
 
 export function resourceColumns({ days, leaves, unassigned }: ColumnInput): GridColumn[] {

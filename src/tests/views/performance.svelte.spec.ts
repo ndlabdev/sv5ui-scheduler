@@ -1,3 +1,4 @@
+import { tick } from 'svelte'
 import { describe, expect, inject, it } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
@@ -5,7 +6,7 @@ import type { EventInput } from '../../lib/types/event.types.js'
 import type { InteractionContext, InteractionPlugin } from '../../lib/types/interaction.types.js'
 import BoundScheduler from '../fixtures/BoundScheduler.svelte'
 import SearchScheduler from '../fixtures/SearchScheduler.svelte'
-import { ZONE, anchor, frame, settle } from '../fixtures/dom.js'
+import { ZONE, anchor, centre, frame, pointer, settle } from '../fixtures/dom.js'
 
 const EVENTS = 500
 const RESOURCES = 20
@@ -14,6 +15,10 @@ const NAVIGATE_BUDGET_MS = 400
 const SERIES = 200
 const YEAR_BUDGET_MS = 600
 const CHECK_BUDGET_MS = 8
+const TEAM = 200
+const TEAM_EVENTS = 2000
+const TEAM_BUDGET_MS = 800
+const DRAG_BUDGET_MS = 16
 const scale = inject('performanceScale')
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -77,6 +82,101 @@ describe(`a day of ${EVENTS} events in ${RESOURCES} resources`, () => {
             return took
         })
         expect(elapsed).toBeLessThan(MOUNT_BUDGET_MS * scale)
+    })
+})
+
+describe(`a month of ${TEAM_EVENTS} events for ${TEAM} resources`, () => {
+    const resources = Array.from({ length: TEAM }, (_, i) => ({ id: `r${i}`, title: `R${i}` }))
+    const events: EventInput[] = Array.from({ length: TEAM_EVENTS }, (_, i) => {
+        const day = 1 + ((i * 7 + Math.floor(i / TEAM) * 3) % 28)
+        const hour = (i * 5) % 20
+        return {
+            id: `e${i}`,
+            title: `Event ${i}`,
+            start: `2026-09-${pad(day)}T${pad(hour)}:00`,
+            end: `2026-09-${pad(day + (i % 3))}T${pad(hour + 3)}:00`,
+            resourceId: `r${(i * 37) % TEAM}`
+        }
+    })
+    const mount = () => {
+        const screen = render(Scheduler, {
+            props: {
+                timeZone: ZONE,
+                date: anchor,
+                view: 'timeline-month',
+                resources,
+                events,
+                height: 720
+            }
+        })
+        screen.container.style.width = '1800px'
+        return screen
+    }
+
+    it(`mounts within ${TEAM_BUDGET_MS}ms and draws only the rows in view`, async () => {
+        const elapsed = await best(async () => {
+            let screen: ReturnType<typeof mount> | undefined
+            const took = await timed(() => void (screen = mount()))
+            const rows = screen!.container.querySelectorAll('[data-sch-row]')
+            expect(rows.length).toBeGreaterThan(5)
+            expect(rows.length).toBeLessThan(30)
+            screen!.unmount()
+            return took
+        })
+        expect(elapsed).toBeLessThan(TEAM_BUDGET_MS * scale)
+    })
+
+    it(`follows a drag within ${DRAG_BUDGET_MS}ms for each day it reaches`, async () => {
+        const { container } = mount()
+        await settle()
+        const chip = container.querySelector<HTMLElement>('[data-sch-event]')!
+        const from = centre(chip)
+        const day = container.querySelector<HTMLElement>('[data-sch-timeline-axis] > *')!
+        const steps = Array.from({ length: 12 }, (_, i) => ({
+            clientX: 260 + i * day.offsetWidth * 2,
+            clientY: from.clientY + (i % 4) * 45
+        }))
+        const elapsed = await best(async () => {
+            chip.dispatchEvent(pointer('pointerdown', from))
+            const start = performance.now()
+            for (const step of steps) {
+                chip.dispatchEvent(pointer('pointermove', step))
+                await tick()
+                expect(container.querySelector('[data-sch-ghost]')).not.toBeNull()
+            }
+            const took = (performance.now() - start) / steps.length
+            chip.dispatchEvent(pointer('pointercancel', from))
+            await settle()
+            return took
+        })
+        expect(elapsed).toBeLessThan(DRAG_BUDGET_MS * scale)
+    })
+
+    it('leaves the chips alone while one of them is dragged', async () => {
+        const { container } = mount()
+        await settle()
+        const chip = container.querySelector<HTMLElement>('[data-sch-event]')!
+        const from = centre(chip)
+        chip.dispatchEvent(pointer('pointerdown', from))
+        chip.dispatchEvent(pointer('pointermove', { ...from, clientX: from.clientX + 60 }))
+        await settle()
+        const changed: string[] = []
+        const observer = new MutationObserver((records) => {
+            for (const { target } of records) {
+                const node = target instanceof Element ? target : target.parentElement
+                const id = node?.closest('[data-sch-event]')?.getAttribute('data-sch-event')
+                if (id) changed.push(id)
+            }
+        })
+        observer.observe(container, { subtree: true, childList: true, attributes: true })
+        for (const by of [120, 240, 360]) {
+            chip.dispatchEvent(pointer('pointermove', { ...from, clientX: from.clientX + by }))
+            await frame()
+        }
+        observer.disconnect()
+        chip.dispatchEvent(pointer('pointercancel', from))
+        await settle()
+        expect(changed).toEqual([])
     })
 })
 

@@ -3,6 +3,7 @@ import type { HitTarget, InteractionPlugin } from '../../types/interaction.types
 import { isEditable } from '../../core/store/normalize.js'
 import type { ResizeEdge } from '../engine/gesture.js'
 import type { GestureController } from '../engine/controller.svelte.js'
+import { forEvent } from '../engine/timeline-hit.js'
 import {
     edgeAt,
     edgeAxis,
@@ -35,12 +36,13 @@ export function resizeInteraction<T>(controller: GestureController<T>): Interact
                 },
                 onMove: ({ x, y }) => {
                     if (pending && !controller.active) {
-                        controller.beginResize(position.event, pending.edge, pending.hit)
+                        const hit = forEvent(pending.hit, position.event, context)
+                        controller.beginResize(position.event, pending.edge, hit)
                     }
                     pending = null
                     if (!controller.active) return
                     const hit = context.hitTest(x, y)
-                    if (hit) controller.update(hit)
+                    if (hit) controller.update(forEvent(hit, position.event, context))
                 },
                 onEnd: () => {
                     pending = null

@@ -7,6 +7,11 @@ import {
     resolveHit,
     type ColumnRect
 } from '../../../interactions/engine/hit-test.js'
+import {
+    collectTimelineRects,
+    resolveTimelineHit,
+    type TimelineRects
+} from '../../../interactions/engine/timeline-hit.js'
 import { isWholeDay } from '../../../core/layout/segments.js'
 import { snapToSlot } from '../../../interactions/engine/snap.js'
 import type {
@@ -19,7 +24,7 @@ import type {
 import type { SchedulerContext } from '../../../types/context.types.js'
 import type { SchedulerEvent } from '../../../types/event.types.js'
 import type { PlacementRefusal } from '../../../types/placement.types.js'
-import type { GridColumn, TimeScale } from '../../../types/layout.types.js'
+import type { GridColumn, GridRow, TimeScale } from '../../../types/layout.types.js'
 import type { DateRange } from '../../../types/range.types.js'
 
 export interface InteractionStateOptions<T> {
@@ -29,6 +34,7 @@ export interface InteractionStateOptions<T> {
     readonly range: () => DateRange
     readonly days: () => ZonedDateTime[]
     readonly columns?: () => GridColumn[] | undefined
+    readonly rows?: () => GridRow[] | undefined
     readonly columnsPerRow: () => number
     readonly scale: () => TimeScale
     readonly scheduler: () => SchedulerContext
@@ -56,6 +62,7 @@ export class InteractionState<T> {
     readonly context: InteractionContext<T>
     readonly #options: InteractionStateOptions<T>
     #columns: ColumnRect[] | null = null
+    #timeline: TimelineRects | null = null
     #created = 0
 
     constructor(options: InteractionStateOptions<T>) {
@@ -76,6 +83,7 @@ export class InteractionState<T> {
     hitTest(clientX: number, clientY: number): HitTarget | null {
         const root = this.#options.root()
         if (!root) return null
+        if (this.#options.rows?.()) return this.#hitTimeline(root, clientX, clientY)
         if (!this.gesture.active || !this.#columns) this.#columns = collectColumnRects(root)
         return resolveHit({
             clientX,
@@ -86,16 +94,30 @@ export class InteractionState<T> {
         })
     }
 
+    #hitTimeline(root: HTMLElement, clientX: number, clientY: number): HitTarget | null {
+        if (!this.gesture.active || !this.#timeline) this.#timeline = collectTimelineRects(root)
+        const rects = this.#timeline
+        const { days, scale } = this.#options
+        return (
+            rects && resolveTimelineHit({ clientX, clientY, rects, days: days(), scale: scale() })
+        )
+    }
+
     setPreview(next: InteractionPreview<T> | null): void {
-        const mayResizeRow = !next || !this.preview || [next, this.preview].some(isAcrossDays)
+        const mayResizeRow =
+            this.#options.rows?.() !== undefined ||
+            !next ||
+            !this.preview ||
+            [next, this.preview].some(isAcrossDays)
         this.preview = next
         if (!mayResizeRow) return
-        this.#columns = null
+        this.invalidateColumns()
         void tick().then(() => this.invalidateColumns())
     }
 
     invalidateColumns(): void {
         this.#columns = null
+        this.#timeline = null
     }
 
     nextEventId(): string {
@@ -127,6 +149,9 @@ function createInteractionContext<T>(
         },
         get columns() {
             return options.columns?.()
+        },
+        get rows() {
+            return options.rows?.()
         },
         get columnsPerRow() {
             return options.columnsPerRow()

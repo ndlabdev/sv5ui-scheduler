@@ -9,6 +9,7 @@
     import { isWholeDay } from '../../../core/layout/segments.js'
     import { formatTime, formatTimeRange } from '../../../core/time/format.js'
     import { isSameDay } from '../../../core/time/zone.js'
+    import type { SpanPosition, TimelinePosition } from '../../../types/layout.types.js'
     import { eventChipDefaults, eventChipVariants } from './event-chip.variants.js'
 
     const config = getComponentConfig('eventChip', eventChipDefaults)
@@ -31,9 +32,9 @@
         ...restProps
     }: Props<T> = $props()
 
-    const shape = $derived(position?.kind === 'span' ? 'pill' : 'block')
-    const continuesBefore = $derived(position?.kind === 'span' && position.continuesBefore)
-    const continuesAfter = $derived(position?.kind === 'span' && position.continuesAfter)
+    const shape = $derived(runsSideways(position) ? 'pill' : 'block')
+    const continuesBefore = $derived(runsSideways(position) && position.continuesBefore)
+    const continuesAfter = $derived(runsSideways(position) && position.continuesAfter)
     const timed = $derived(!isWholeDay(event))
     const prefix = $derived(
         shape === 'pill' && showTime && timed && !continuesBefore
@@ -47,6 +48,12 @@
         }
         return `${formatTime(event.start, locale, hour12)} \u2013 ${formatTime(event.end, locale, hour12)}`
     })
+
+    function runsSideways(
+        placed: Props<T>['position']
+    ): placed is SpanPosition<T> | TimelinePosition<T> {
+        return placed !== undefined && placed.kind !== 'time'
+    }
 
     const classes = $derived.by(() => {
         const slots = eventChipVariants({

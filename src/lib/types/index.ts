@@ -50,6 +50,7 @@ export type {
     EventSnippetProps,
     HeaderSnippetProps,
     ResourceHeaderSnippetProps,
+    ResourceLabelSnippetProps,
     SidebarSnippetProps,
     ToolbarSnippetProps
 } from './snippet.types.js'
@@ -65,10 +66,12 @@ export type {
 } from './interaction.types.js'
 export type {
     GridColumn,
+    GridRow,
     LayoutContext,
     LayoutStrategy,
     PositionedEvent,
     SpanPosition,
+    TimelinePosition,
     TimePosition,
     TimeScale
 } from './layout.types.js'

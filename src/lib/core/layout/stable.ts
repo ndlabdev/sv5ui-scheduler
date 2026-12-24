@@ -1,4 +1,9 @@
-import type { PositionedEvent, SpanPosition, TimePosition } from '../../types/layout.types.js'
+import type {
+    PositionedEvent,
+    SpanPosition,
+    TimelinePosition,
+    TimePosition
+} from '../../types/layout.types.js'
 import { sameZonedValue } from '../time/zone.js'
 
 export type PositionMemo<T> = (next: PositionedEvent<T>[]) => PositionedEvent<T>[]
@@ -20,9 +25,9 @@ export function createPositionMemo<T>(): PositionMemo<T> {
 }
 
 function positionKey<T>(position: PositionedEvent<T>): string {
-    return position.kind === 'time'
-        ? `time:${position.event.id}:${position.dayIndex}`
-        : `span:${position.event.id}:${position.row}`
+    if (position.kind === 'time') return `time:${position.event.id}:${position.dayIndex}`
+    if (position.kind === 'span') return `span:${position.event.id}:${position.row}`
+    return `timeline:${position.event.id}`
 }
 
 function uniqueKey(base: string, taken: ReadonlyMap<string, unknown>): string {
@@ -35,6 +40,7 @@ function samePosition<T>(a: PositionedEvent<T>, b: PositionedEvent<T>): boolean 
     if (a.event !== b.event) return false
     if (a.kind === 'time' && b.kind === 'time') return sameTime(a, b)
     if (a.kind === 'span' && b.kind === 'span') return sameSpan(a, b)
+    if (a.kind === 'timeline' && b.kind === 'timeline') return sameTimeline(a, b)
     return false
 }
 
@@ -59,6 +65,18 @@ function sameSpan<T>(a: SpanPosition<T>, b: SpanPosition<T>): boolean {
         a.lane === b.lane &&
         a.startColumn === b.startColumn &&
         a.endColumn === b.endColumn &&
+        a.continuesBefore === b.continuesBefore &&
+        a.continuesAfter === b.continuesAfter
+    )
+}
+
+function sameTimeline<T>(a: TimelinePosition<T>, b: TimelinePosition<T>): boolean {
+    return (
+        a.rowIndex === b.rowIndex &&
+        a.resourceId === b.resourceId &&
+        a.lane === b.lane &&
+        a.left === b.left &&
+        a.width === b.width &&
         a.continuesBefore === b.continuesBefore &&
         a.continuesAfter === b.continuesAfter
     )

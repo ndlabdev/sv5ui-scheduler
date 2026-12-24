@@ -53,7 +53,7 @@ src/lib/
   dom/                  browser helpers shared by interactions and components
   core/                 pure logic, tested in node
     time/               zone, range, week, format, scale (public TimeScale)
-    layout/             overlap, lanes, spans, timegrid   INTERNAL, never exported
+    layout/             overlap, lanes, spans, timegrid, timeline   INTERNAL, never exported
     store/              event-store, mutations, sources, normalize, filters
     recurrence/  registry/  a11y/  i18n/  utils/
   interactions/
@@ -61,7 +61,7 @@ src/lib/
     plugins/            create, move, resize, keyboard, external, builtin
   components/
     Scheduler/          root component; state/ holds its runes classes, parts/ its Toolbar
-    views/              the six views, TimeGrid (internal, split into parts), builtin.ts
+    views/              the public views, TimeGrid and TimelineGrid (internal, split into parts), builtin.ts
     sidebar/            DateNavigator, CalendarList, SearchBox, DragSourceList, DefaultSidebar
     event/              EventChip, EventPopover
     shared/             internal parts used by more than one component

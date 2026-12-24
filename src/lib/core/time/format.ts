@@ -93,6 +93,10 @@ export function formatDayRange(range: DateRange, locale: string): string {
     ).formatRange(range.start.toDate(), last.toDate())
 }
 
+export function formatHour(date: ZonedDateTime, locale: string, hour12?: boolean): string {
+    return format(date, locale, { hour: 'numeric', hour12 })
+}
+
 export interface HourParts {
     readonly hour: string
     readonly rest: string

@@ -208,7 +208,7 @@ function horizontalEdge(
 }
 
 export function edgeAxis(position: PositionedEvent): 'x' | 'y' {
-    return position.kind === 'span' ? 'x' : 'y'
+    return position.kind === 'time' ? 'y' : 'x'
 }
 
 export function isPrimaryButton(event: PointerEvent): boolean {

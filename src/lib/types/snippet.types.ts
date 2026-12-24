@@ -61,8 +61,8 @@ export interface CellSnippetProps {
     isOutside: boolean
 
     /**
-     * Resource of the column in a view split by resource, `null` for the
-     * column of events without one. `undefined` in every other view.
+     * Resource of the column or row in a view split by resource, `null` for
+     * the one of events without a resource. `undefined` in every other view.
      */
     resource?: SchedulerResource | null
 }
@@ -107,6 +107,33 @@ export interface ResourceHeaderSnippetProps {
      * First day shown.
      */
     date: ZonedDateTime
+}
+
+/**
+ * Argument of the `resourceLabel` snippet, rendered once per visible row of a
+ * timeline.
+ */
+export interface ResourceLabelSnippetProps {
+    /**
+     * `null` for the row of events that belong to none of the resources.
+     */
+    resource: SchedulerResource | null
+
+    /**
+     * How many resources stand above this one.
+     */
+    depth: number
+
+    /**
+     * Whether the rows of its children are shown. `undefined` for a resource
+     * without children.
+     */
+    expanded: boolean | undefined
+
+    /**
+     * Shows or hides the rows of its children.
+     */
+    toggle: () => void
 }
 
 /**
@@ -259,8 +286,8 @@ export interface CreatePanelSnippetProps<T = unknown> {
     allDay: boolean
 
     /**
-     * Resource whose column was picked, in a view split by resource. `create`
-     * uses it unless the input names a `resourceId` of its own.
+     * Resource whose column or row was picked, in a view split by resource.
+     * `create` uses it unless the input names a `resourceId` of its own.
      */
     resourceId?: string
 
