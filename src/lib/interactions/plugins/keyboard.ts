@@ -170,7 +170,7 @@ function remove<T>(context: InteractionContext<T>): boolean {
         context.announce(context.scheduler.labels.announce.notEditable(before))
         return true
     }
-    context.commit({ kind: 'delete', eventId: before.id, before, after: null })
+    if (!context.commit({ kind: 'delete', eventId: before.id, before, after: null })) return true
     context.select(null)
     context.announce(context.scheduler.labels.announce.deleted(before))
     return true

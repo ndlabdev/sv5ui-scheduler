@@ -51,10 +51,12 @@
     import { syncBoundEvents } from './state/bound-events.svelte.js'
     import CreatePanel from '../event/CreatePanel/CreatePanel.svelte'
     import EventPanel from '../event/EventPanel/EventPanel.svelte'
+    import OccurrenceQuestion from '../event/OccurrenceQuestion/OccurrenceQuestion.svelte'
     import { createBuiltinViews, DEFAULT_VIEW } from '../views/builtin.js'
     import { SchedulerClock } from './state/clock.svelte.js'
     import { InteractionState } from './state/interaction-state.svelte.js'
     import { LiveAnnouncer } from './state/live-announcer.svelte.js'
+    import { OccurrenceEditing } from './state/occurrence-editing.svelte.js'
     import { SidebarState } from './state/sidebar-state.svelte.js'
     import { SourceLoading } from './state/source-loading.svelte.js'
     import { schedulerDefaults, schedulerVariants } from './scheduler.variants.js'
@@ -95,6 +97,7 @@
         toolbar = true,
         creatable = true,
         editable = true,
+        occurrenceEdit = 'ask',
         allowOverlap = true,
         withinBusinessHours = false,
         canPlace,
@@ -139,7 +142,8 @@
     }
     const store = new EventStore<T>([...untrack(() => middleware), mirrorToLoader], () => ({
         weekStartsOn,
-        timeZone
+        timeZone,
+        editable: occurrenceEdit !== false
     }))
     const interactionState: InteractionState<T> = new InteractionState<T>({
         root: () => ref,
@@ -168,7 +172,7 @@
         checkPlacement: refusalOf,
         step,
         navigate,
-        announce: (message) => announcer.announce(message)
+        announce: (message) => occurrences.announce(message)
     })
     const pipeline = new MutationPipeline<T>({
         store,
@@ -176,7 +180,8 @@
         handlers: () => ({ onMutate, onConflict, onError }),
         willRevert: (mutation) => {
             returnToPlace(mutation.eventId)
-            if (!mutation.before && interactionState.selectedEventId === mutation.eventId) {
+            const isCreated = !mutation.before && !mutation.after?.originalStart
+            if (isCreated && interactionState.selectedEventId === mutation.eventId) {
                 interactionState.selectedEventId = null
             }
             const subject = mutation.before ?? mutation.after
@@ -186,6 +191,20 @@
             returnToPlace(server.id)
             announcer.announce(announceConflict(server, context))
         }
+    })
+    const occurrences: OccurrenceEditing<T> = new OccurrenceEditing<T>({
+        mode: () => occurrenceEdit,
+        store,
+        weekStartsOn: () => weekStartsOn,
+        newEventId: () => interactionState.nextEventId(),
+        findEvent: (eventId) => pipeline.find(eventId),
+        isPlaceable,
+        save: (request) => void pipeline.commit(request),
+        focusEvent,
+        refuse: (event) => announcer.announce(labels.announce.notEditable(event)),
+        setPreview: (preview) => interactionState.setPreview(preview),
+        announce: (message) => announcer.announce(message),
+        cancelledMessage: () => labels.announce.cancelled
     })
     syncBoundEvents({
         store,
@@ -439,7 +458,7 @@
     const panelSide = $derived(context.direction === 'rtl' ? 'left' : 'right')
 
     function findEvent(eventId: string) {
-        return visibleEvents.find((item) => item.id === eventId) ?? store.get(eventId) ?? null
+        return visibleEvents.find((item) => item.id === eventId) ?? pipeline.find(eventId) ?? null
     }
 
     function selectEvent(eventId: string | null) {
@@ -480,18 +499,26 @@
             businessHours,
             holidays,
             range,
-            query: (span) => store.query(span)
+            query: (span) => store.query(span),
+            replacements: (seriesId) => store.replacements(seriesId)
         })
     }
 
     function commitPlaced(request: MutationRequest<T>): boolean {
+        return isPlaceable(request) && occurrences.commit(request)
+    }
+
+    function isPlaceable(request: MutationRequest<T>): boolean {
         const refusal = refusalOf(request)
         if (refusal && request.after) {
             announcer.announce(announceRefused(request.after, refusal, labels))
             return false
         }
-        void pipeline.commit(request)
         return true
+    }
+
+    function focusEvent(eventId: string) {
+        ref?.querySelector<HTMLElement>(`[data-sch-event-id="${CSS.escape(eventId)}"]`)?.focus()
     }
 
     function createEvent(input: NewEventInput<T>): boolean {
@@ -505,20 +532,21 @@
     }
 
     function updateEvent(eventId: string, changes: EventChanges<T>): boolean {
-        const before = store.get(eventId)
+        const before = findEvent(eventId)
         if (!before || !isEditable(before, editable)) return false
         const after = normalizeEvent({ ...before, ...changes, id: eventId }, timeZone)
         if (!commitPlaced({ kind: 'update', eventId, before, after })) return false
-        announcer.announce(labels.announce.updated(after))
+        occurrences.announce(labels.announce.updated(after))
         return true
     }
 
     function deleteEvent(eventId: string) {
-        const before = store.get(eventId)
-        if (!before || before.editable === false) return
-        void pipeline.commit({ kind: 'delete', eventId, before, after: null })
-        if (interactionState.selectedEventId === eventId) interactionState.selectedEventId = null
-        announcer.announce(labels.announce.deleted(before))
+        const before = findEvent(eventId)
+        if (!before || !isEditable(before, editable)) return
+        if (!occurrences.commit({ kind: 'delete', eventId, before, after: null })) return
+        const isSelected = interactionState.selectedEventId === eventId
+        if (isSelected && !occurrences.open) interactionState.selectedEventId = null
+        occurrences.announce(labels.announce.deleted(before))
     }
 
     function navigate(next: ZonedDateTime, name?: string) {
@@ -697,6 +725,18 @@
             onClose={closePanel}
             onDelete={deleteEvent}
             onUpdate={updateEvent}
+        />
+    {/if}
+    {#if occurrences.question}
+        <OccurrenceQuestion
+            open={occurrences.open}
+            deletes={occurrences.question.request.after === null}
+            eventTitle={occurrences.question.request.before.title}
+            scopes={occurrences.question.scopes}
+            scheduler={context}
+            onAnswer={(scope) => occurrences.answer(scope)}
+            onCancel={() => occurrences.cancel()}
+            onClosed={() => occurrences.closed()}
         />
     {/if}
     <div class="sr-only" aria-live="polite" aria-atomic="true">{announcer.message}</div>

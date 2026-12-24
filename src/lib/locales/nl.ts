@@ -45,6 +45,16 @@ export const nl: SchedulerLabels = {
     event: (event, start, end) => `${event.title}, ${start} tot ${end}`,
     close: 'Sluiten',
     deleteEvent: 'Afspraak verwijderen',
+    recurring: {
+        editTitle: 'Terugkerende afspraak bewerken',
+        deleteTitle: 'Terugkerende afspraak verwijderen',
+        occurrence: 'Deze afspraak',
+        following: 'Deze en volgende afspraken',
+        series: 'Alle afspraken',
+        save: 'Opslaan',
+        delete: 'Verwijderen',
+        cancel: 'Annuleren'
+    },
     announce: {
         created: (event) => `${event.title} aangemaakt`,
         moved: (event, start) => `${event.title} verplaatst naar ${start}`,

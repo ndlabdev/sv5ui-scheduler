@@ -63,10 +63,18 @@ export interface SchedulerEvent<T = unknown> {
 
     /**
      * Set on an occurrence of a recurring series: the id of the event that
-     * holds the rule. Occurrences are derived, never stored, and the built-in
-     * engine renders them read-only.
+     * holds the rule. Occurrences are derived, never stored, unless they also
+     * carry `originalStart`.
      */
     seriesId?: string
+
+    /**
+     * Together with `seriesId`, marks a stored event that replaces one
+     * occurrence of a series, as `RECURRENCE-ID` does in RFC 5545: the start
+     * the replaced occurrence would have. The series leaves that occurrence
+     * out, wherever this event is. Without its series it is an ordinary event.
+     */
+    originalStart?: ZonedDateTime
 
     /**
      * Whether the event may be moved, resized or deleted through the UI.
@@ -98,10 +106,14 @@ export interface SchedulerEvent<T = unknown> {
  * `SchedulerEvent` as accepted at the public boundary. Times may be ISO
  * strings; they are normalised to the scheduler's time zone on the way in.
  */
-export type EventInput<T = unknown> = Omit<SchedulerEvent<T>, 'start' | 'end' | 'recurrence'> & {
+export type EventInput<T = unknown> = Omit<
+    SchedulerEvent<T>,
+    'start' | 'end' | 'recurrence' | 'originalStart'
+> & {
     start: DateInput
     end: DateInput
     recurrence?: RecurrenceRuleInput
+    originalStart?: DateInput
 }
 
 /**

@@ -119,6 +119,21 @@ export interface SchedulerLabels {
     deleteEvent: string
 
     /**
+     * The question asked when a change to an occurrence of a series is made,
+     * with one text per choice.
+     */
+    recurring: {
+        editTitle: string
+        deleteTitle: string
+        occurrence: string
+        following: string
+        series: string
+        save: string
+        delete: string
+        cancel: string
+    }
+
+    /**
      * Live region announcements after a keyboard or pointer action.
      */
     announce: {

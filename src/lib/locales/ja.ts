@@ -42,6 +42,16 @@ export const ja: SchedulerLabels = {
     event: (event, start, end) => `${event.title}、${start}から${end}まで`,
     close: '閉じる',
     deleteEvent: '予定を削除',
+    recurring: {
+        editTitle: '繰り返しの予定を編集',
+        deleteTitle: '繰り返しの予定を削除',
+        occurrence: 'この予定',
+        following: 'これ以降のすべての予定',
+        series: 'すべての予定',
+        save: '保存',
+        delete: '削除',
+        cancel: 'キャンセル'
+    },
     announce: {
         created: (event) => `${event.title} を作成しました`,
         moved: (event, start) => `${event.title} を ${start} に移動しました`,

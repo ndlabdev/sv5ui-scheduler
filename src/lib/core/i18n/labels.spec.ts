@@ -7,7 +7,8 @@ import * as all from '../../locales/index.js'
 
 const keysOf = (labels: SchedulerLabels) => [
     ...Object.keys(labels).filter((k) => k !== 'announce'),
-    ...Object.keys(labels.announce).map((k) => `announce.${k}`)
+    ...Object.keys(labels.announce).map((k) => `announce.${k}`),
+    ...Object.keys(labels.recurring).map((k) => `recurring.${k}`)
 ]
 
 const event = (title: string) => ({ id: 'a', title, start: en as never, end: en as never })
@@ -21,6 +22,7 @@ describe('locales', () => {
         expect(keysOf(labels).sort()).toEqual(keysOf(en).sort())
         const texts = [
             ...Object.values(labels).filter((value): value is string => typeof value === 'string'),
+            ...Object.values(labels.recurring),
             labels.more(3),
             labels.dayCell('D', 0),
             labels.dayCell('D', 2),
@@ -56,6 +58,8 @@ describe('locales', () => {
             labels.announce.refused(event('Standup'), reason)
         )
         expect(new Set(reasons).size).toBe(3)
+        const { occurrence, following, series } = labels.recurring
+        expect(new Set([occurrence, following, series]).size).toBe(3)
         expect(reasons.every((text) => text.includes('Standup'))).toBe(true)
         if (labels !== en) expect(labels.today).not.toBe(en.today)
     })
@@ -97,7 +101,15 @@ describe('mergeLabels', () => {
     })
 
     it('overrides top level keys and nested announcements independently', () => {
-        const merged = mergeLabels({ today: 'Now', announce: { cancelled: 'Stopped' } })
+        const merged = mergeLabels({
+            today: 'Now',
+            announce: { cancelled: 'Stopped' },
+            recurring: { series: 'The whole series' }
+        })
+        expect(merged.recurring).toEqual({
+            ...defaultLabels.recurring,
+            series: 'The whole series'
+        })
         expect(merged.today).toBe('Now')
         expect(merged.week).toBe('Week')
         expect(merged.announce.cancelled).toBe('Stopped')

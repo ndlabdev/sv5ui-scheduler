@@ -367,3 +367,24 @@ describe('ids shared by several events', () => {
         warn.mockRestore()
     })
 })
+
+describe('events that replace an occurrence', () => {
+    it('are kept outside the range they were moved from', async () => {
+        const far = (id: string): EventInput => ({
+            ...input(id),
+            start: '2026-10-20T09:00',
+            end: '2026-10-20T10:00'
+        })
+        const moved: EventInput = {
+            ...far('r'),
+            seriesId: 's',
+            originalStart: '2026-09-09T09:00'
+        }
+        const loader = createSourceLoader(
+            async () => [moved, far('far')],
+            () => ZONE
+        )
+        const result = await loader.load(week)
+        expect(result.status === 'loaded' && result.events.map(({ id }) => id)).toEqual(['r'])
+    })
+})

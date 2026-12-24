@@ -52,6 +52,16 @@ export const ar: SchedulerLabels = {
     event: (event, start, end) => `${event.title}، من ${start} إلى ${end}`,
     close: 'إغلاق',
     deleteEvent: 'حذف الحدث',
+    recurring: {
+        editTitle: 'تعديل حدث متكرر',
+        deleteTitle: 'حذف حدث متكرر',
+        occurrence: 'هذا الحدث',
+        following: 'هذا الحدث والأحداث التالية',
+        series: 'جميع الأحداث',
+        save: 'حفظ',
+        delete: 'حذف',
+        cancel: 'إلغاء'
+    },
     announce: {
         created: (event) => `تم إنشاء ${event.title}`,
         moved: (event, start) => `تم نقل ${event.title} إلى ${start}`,

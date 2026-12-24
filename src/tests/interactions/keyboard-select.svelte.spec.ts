@@ -90,7 +90,7 @@ describe('selecting an event from the keyboard', () => {
             'standup'
         ]
     ])('says why Delete does nothing on %s', async (_, event, title) => {
-        const screen = mount({ events: [event] })
+        const screen = mount({ events: [event], occurrenceEdit: false })
         await wait(200)
         const target = grid(screen.container)
         target.focus()

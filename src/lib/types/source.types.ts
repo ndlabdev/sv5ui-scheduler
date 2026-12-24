@@ -7,7 +7,9 @@ import type { DateRange, TimeZoneId } from './range.types.js'
 export interface LoadContext {
     /**
      * Range the scheduler is about to display. Return every event that
-     * overlaps it; events entirely outside are discarded.
+     * overlaps it, every series with occurrences in it, and every event whose
+     * `originalStart` is in it even when the event itself was moved out;
+     * other events entirely outside are discarded.
      */
     range: DateRange
 

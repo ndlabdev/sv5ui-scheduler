@@ -42,6 +42,16 @@ export const zh: SchedulerLabels = {
     event: (event, start, end) => `${event.title}，${start} 至 ${end}`,
     close: '关闭',
     deleteEvent: '删除日程',
+    recurring: {
+        editTitle: '编辑重复日程',
+        deleteTitle: '删除重复日程',
+        occurrence: '此日程',
+        following: '此日程及后续日程',
+        series: '所有日程',
+        save: '保存',
+        delete: '删除',
+        cancel: '取消'
+    },
     announce: {
         created: (event) => `已创建 ${event.title}`,
         moved: (event, start) => `已将 ${event.title} 移至 ${start}`,

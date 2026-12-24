@@ -250,8 +250,9 @@ describe('the keyboard mode', () => {
         expect(live()).toBe('Moved review to Thursday, September 10, 2026, 9:00 AM')
     })
 
-    it('refuses a locked event and an occurrence, and says so', async () => {
+    it('refuses a locked event and a read only occurrence, and says so', async () => {
         const { container, keys, live, ghost, saved } = await open({
+            occurrenceEdit: false,
             events: [
                 input('locked', '2026-09-09T09:00', '2026-09-09T10:00', { editable: false }),
                 input('daily', '2026-09-10T09:00', '2026-09-10T10:00', {

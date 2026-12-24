@@ -43,6 +43,16 @@ export const vi: SchedulerLabels = {
     event: (event, start, end) => `${event.title}, từ ${start} đến ${end}`,
     close: 'Đóng',
     deleteEvent: 'Xoá sự kiện',
+    recurring: {
+        editTitle: 'Sửa sự kiện lặp lại',
+        deleteTitle: 'Xoá sự kiện lặp lại',
+        occurrence: 'Chỉ sự kiện này',
+        following: 'Sự kiện này và các sự kiện sau',
+        series: 'Tất cả sự kiện',
+        save: 'Lưu',
+        delete: 'Xoá',
+        cancel: 'Huỷ'
+    },
     announce: {
         created: (event) => `Đã tạo ${event.title}`,
         moved: (event, start) => `Đã chuyển ${event.title} sang ${start}`,
