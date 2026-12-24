@@ -8,7 +8,7 @@ import ts from 'typescript-eslint'
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore')
 
-const OUTSIDE_LIB = ['tests', 'routes']
+const NEVER_IMPORTED = ['ical', 'tests', 'routes']
 const ABOVE_CORE = ['dom', 'interactions', 'components', 'config']
 
 function layer(files, forbidden, extra = []) {
@@ -21,7 +21,7 @@ function layer(files, forbidden, extra = []) {
                 {
                     patterns: [
                         {
-                            regex: `(^|/)(${[...forbidden, ...OUTSIDE_LIB].join('|')})/`,
+                            regex: `(^|/)(${[...forbidden, ...NEVER_IMPORTED].join('|')})/`,
                             message: 'This import breaks the layer order described in CLAUDE.md.'
                         },
                         ...extra
@@ -112,7 +112,8 @@ const layers = [
     layer('src/lib/components/event/**', ['views', 'sidebar', 'Scheduler', 'state', 'parts']),
     layer('src/lib/components/views/**', ['sidebar', 'Scheduler', 'state', 'parts']),
     layer('src/lib/components/sidebar/**', ['views', 'Scheduler', 'state', 'parts']),
-    layer('src/lib/components/Scheduler/**', [])
+    layer('src/lib/components/Scheduler/**', []),
+    layer('src/lib/ical/**', ['layout', 'a11y', 'i18n', 'registry', ...ABOVE_CORE, 'locales'])
 ]
 
 export default defineConfig(
