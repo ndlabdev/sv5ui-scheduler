@@ -38,6 +38,13 @@ export const en: SchedulerLabels = {
         created: (event) => `Created ${event.title}`,
         moved: (event, start) => `Moved ${event.title} to ${start}`,
         resized: (event, end) => `${event.title} now ends at ${end}`,
+        resizedStart: (event, start) => `${event.title} now starts at ${start}`,
+        moveStarted: (event) =>
+            `Moving ${event.title}. Arrow keys to change, Enter to save, Escape to cancel`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Changing the start of ${event.title}. Arrow keys to change, Enter to save, Escape to cancel`
+                : `Changing the end of ${event.title}. Arrow keys to change, Enter to save, Escape to cancel`,
         deleted: (event) => `Deleted ${event.title}`,
         updated: (event) => `Updated ${event.title}`,
         selected: (event) => `Selected ${event.title}`,

@@ -39,6 +39,13 @@ export const ja: SchedulerLabels = {
         created: (event) => `${event.title} を作成しました`,
         moved: (event, start) => `${event.title} を ${start} に移動しました`,
         resized: (event, end) => `${event.title} の終了を ${end} に変更しました`,
+        resizedStart: (event, start) => `${event.title} の開始を ${start} に変更しました`,
+        moveStarted: (event) =>
+            `${event.title} を移動中。矢印キーで変更、Enter で保存、Escape でキャンセル`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `${event.title} の開始を変更中。矢印キーで変更、Enter で保存、Escape でキャンセル`
+                : `${event.title} の終了を変更中。矢印キーで変更、Enter で保存、Escape でキャンセル`,
         deleted: (event) => `${event.title} を削除しました`,
         updated: (event) => `${event.title} を更新しました`,
         selected: (event) => `${event.title} を選択しました`,

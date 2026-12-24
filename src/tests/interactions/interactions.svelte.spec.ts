@@ -1,10 +1,12 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
+import { Scheduler } from '../../lib/index.js'
 import type { Mutation } from '../../lib/types/mutation.types.js'
 import { RETURN_ANIMATION_ID } from '../../lib/interactions/engine/motion.js'
 import BoundScheduler from '../fixtures/BoundScheduler.svelte'
 import {
+    ZONE,
     anchor,
     centre,
     column,
@@ -895,6 +897,21 @@ describe('keyboard', () => {
         }
         await settle()
         expect(screen.container.querySelector('[data-sch-day="2026-09-14"]')).not.toBeNull()
+    })
+
+    it('lets the application change the view while the grid has the focus', async () => {
+        const failed = vi.fn((event: ErrorEvent) => event.preventDefault())
+        window.addEventListener('error', failed)
+        const screen = render(Scheduler, {
+            props: { events: [], date: anchor, timeZone: ZONE }
+        })
+        grid(screen.container).focus()
+        await settle()
+        await screen.rerender({ view: 'month' })
+        await settle()
+        window.removeEventListener('error', failed)
+        expect(failed).not.toHaveBeenCalled()
+        expect(screen.container.querySelector('[data-sch-focus]')).toBeNull()
     })
 
     it('announces the focused slot to assistive tech', async () => {

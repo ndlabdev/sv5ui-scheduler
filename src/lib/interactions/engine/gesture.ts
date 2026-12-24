@@ -2,10 +2,11 @@ import { toCalendarDate, type ZonedDateTime } from '@internationalized/date'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { SlotSelection } from '../../types/interaction.types.js'
 import { isWholeDay } from '../../core/layout/segments.js'
-import { endOfDay, startOfDay } from '../../core/time/zone.js'
+import { atClockMinutes, endOfDay, startOfDay } from '../../core/time/zone.js'
 import { snapToSlot } from './snap.js'
 
 const DEFAULT_DURATION_MINUTES = 60
+const MINUTES_PER_DAY = 1440
 
 export type GestureMode = 'create' | 'move' | 'resize'
 
@@ -42,6 +43,18 @@ export function wallOffset(from: ZonedDateTime, to: ZonedDateTime): WallOffset {
 export function shiftWall(date: ZonedDateTime, offset: WallOffset): ZonedDateTime {
     const byDays = offset.days === 0 ? date : date.add({ days: offset.days })
     return offset.minutes === 0 ? byDays : byDays.add({ minutes: offset.minutes })
+}
+
+function shiftClock(date: ZonedDateTime, offset: WallOffset): ZonedDateTime {
+    if (offset.minutes === 0) return shiftWall(date, offset)
+    const minutes = minutesOfDay(date) + offset.minutes
+    const carried = Math.floor(minutes / MINUTES_PER_DAY)
+    const day = startOfDay(date).add({ days: offset.days + carried })
+    return atClockMinutes(day, minutes - carried * MINUTES_PER_DAY)
+}
+
+export function lastCoveredDay(end: ZonedDateTime): ZonedDateTime {
+    return startOfDay(end.subtract({ milliseconds: 1 }))
 }
 
 export function slotSelection(point: GesturePoint, slotMinutes: number): SlotSelection {
@@ -136,8 +149,7 @@ function dropIntoAllDay(
 ): DraftRange {
     const days = wallOffset(anchor.date, current.date).days
     const start = startOfDay(shiftWall(event.start, { days, minutes: 0 }))
-    const lastInstant = event.end.subtract({ milliseconds: 1 })
-    const coveredDays = wallOffset(startOfDay(event.start), endOfDay(lastInstant)).days
+    const coveredDays = wallOffset(event.start, endOfDay(lastCoveredDay(event.end))).days
     return { start, end: startOfDay(start.add({ days: coveredDays })), allDay: true }
 }
 
@@ -148,7 +160,7 @@ function moveTimed(
     slotMinutes: number
 ): DraftRange {
     const offset = wallOffset(anchor.date, current.date)
-    const start = snapToSlot(shiftWall(event.start, offset), slotMinutes)
+    const start = snapToSlot(shiftClock(event.start, offset), slotMinutes)
     const duration = wallOffset(event.start, event.end)
     return { start, end: shiftWall(start, duration), allDay: false }
 }
@@ -180,7 +192,7 @@ function resizeByDays(
     slotMinutes: number
 ): DraftRange {
     if (edge === 'end') {
-        const days = wallOffset(startOfDay(event.end), startOfDay(current.date)).days
+        const days = wallOffset(lastCoveredDay(event.end), current.date).days
         const target = shiftWall(event.end, { days, minutes: 0 })
         const floor = event.start.add({ minutes: slotMinutes })
         return { start: event.start, end: latest(target, floor), allDay: false }

@@ -122,8 +122,34 @@ export interface SchedulerLabels {
      */
     announce: {
         created: (event: SchedulerEvent) => string
+
+        /**
+         * `start` is a time, preceded by the date when the day changed. An
+         * all-day event gives the date alone.
+         */
         moved: (event: SchedulerEvent, start: string) => string
+
+        /**
+         * The end changed. `end` is written like `start` in `moved`.
+         */
         resized: (event: SchedulerEvent, end: string) => string
+
+        /**
+         * The start changed and the end stayed.
+         */
+        resizedStart: (event: SchedulerEvent, start: string) => string
+
+        /**
+         * A move from the keyboard began. Names the keys that change, save
+         * and cancel it.
+         */
+        moveStarted: (event: SchedulerEvent) => string
+
+        /**
+         * A resize from the keyboard began at this edge of the event. Names
+         * the keys that change, save and cancel it.
+         */
+        resizeStarted: (event: SchedulerEvent, edge: 'start' | 'end') => string
         deleted: (event: SchedulerEvent) => string
         updated: (event: SchedulerEvent) => string
         selected: (event: SchedulerEvent) => string

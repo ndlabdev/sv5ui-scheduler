@@ -29,6 +29,12 @@ export interface GestureOptions {
     readonly defaultMinutes?: number
     readonly creatable?: boolean
     readonly proposeCreate?: boolean
+    readonly isGone?: (event: SchedulerEvent) => boolean
+    readonly bookmark?: () => () => void
+}
+
+export interface CancelOptions {
+    readonly stay?: boolean
 }
 
 const MUTATION_KIND: Record<GestureMode, MutationKind> = {
@@ -41,6 +47,7 @@ export class GestureController<T = unknown> {
     #session = $state.raw<GestureSession<T> | null>(null)
     readonly #context: () => InteractionContext<T>
     readonly #options: () => GestureOptions
+    #goBack: (() => void) | null = null
 
     constructor(context: () => InteractionContext<T>, options: () => GestureOptions = () => ({})) {
         this.#context = context
@@ -53,6 +60,10 @@ export class GestureController<T = unknown> {
 
     get active(): boolean {
         return this.#session !== null
+    }
+
+    bookmark(): void {
+        this.#goBack = this.#options().bookmark?.() ?? null
     }
 
     beginCreate(anchor: GesturePoint): void {
@@ -120,16 +131,16 @@ export class GestureController<T = unknown> {
         const session = this.#session
         if (!session) return false
         this.#finish()
-        if (!session.moved) return false
-        const inserts = session.mode === 'create' || session.external
-        if (!inserts && isUnchanged(session.event, session.draft)) return false
-        const after = applyDraft(session.event, session.draft)
+        const inserts = isInsert(session)
+        const event = session.moved ? this.#subject(session) : null
+        if (!event) return false
+        const after = applyDraft(event, session.draft)
         const context = this.#context()
         if (this.#propose(session, after)) return true
         const mutation = {
             kind: inserts ? 'create' : MUTATION_KIND[session.mode],
-            eventId: session.event.id,
-            before: inserts ? null : session.event,
+            eventId: event.id,
+            before: inserts ? null : event,
             after
         } as const
         context.commit(mutation)
@@ -143,6 +154,19 @@ export class GestureController<T = unknown> {
         )
         if (message) context.announce(message)
         return true
+    }
+
+    #subject(session: GestureSession<T>): SchedulerEvent<T> | null {
+        if (isInsert(session)) return session.event
+        const event = this.#latest(session.event)
+        return event && !isUnchanged(event, session.draft) ? event : null
+    }
+
+    #latest(event: SchedulerEvent<T>): SchedulerEvent<T> | null {
+        const context = this.#context()
+        const stored = context.getEvent(event.id)
+        if (!stored) return this.#options().isGone?.(event) ? null : event
+        return isEditable(stored, context.scheduler.editable) ? stored : null
     }
 
     #propose(session: GestureSession<T>, after: SchedulerEvent<T>): boolean {
@@ -163,10 +187,11 @@ export class GestureController<T = unknown> {
         return this.commit()
     }
 
-    cancel(): void {
-        const session = this.#session
-        if (!session) return
+    cancel({ stay = false }: CancelOptions = {}): void {
+        if (!this.#session) return
+        const goBack = stay ? null : this.#goBack
         this.#finish()
+        goBack?.()
         this.#context().announce(this.#context().scheduler.labels.announce.cancelled)
     }
 
@@ -184,6 +209,7 @@ export class GestureController<T = unknown> {
 
     #finish(): void {
         this.#session = null
+        this.#goBack = null
         this.#context().setPreview(null)
     }
 
@@ -201,6 +227,10 @@ export class GestureController<T = unknown> {
             defaultMinutes: this.#options().defaultMinutes
         }
     }
+}
+
+function isInsert(session: GestureSession): boolean {
+    return session.mode === 'create' || session.external
 }
 
 function sameDraft(a: DraftRange, b: DraftRange): boolean {

@@ -49,6 +49,13 @@ export const ar: SchedulerLabels = {
         created: (event) => `تم إنشاء ${event.title}`,
         moved: (event, start) => `تم نقل ${event.title} إلى ${start}`,
         resized: (event, end) => `${event.title} ينتهي الآن في ${end}`,
+        resizedStart: (event, start) => `${event.title} يبدأ الآن في ${start}`,
+        moveStarted: (event) =>
+            `جارٍ نقل ${event.title}. مفاتيح الأسهم للتغيير، Enter للحفظ، Escape للإلغاء`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `جارٍ تغيير بداية ${event.title}. مفاتيح الأسهم للتغيير، Enter للحفظ، Escape للإلغاء`
+                : `جارٍ تغيير نهاية ${event.title}. مفاتيح الأسهم للتغيير، Enter للحفظ، Escape للإلغاء`,
         deleted: (event) => `تم حذف ${event.title}`,
         updated: (event) => `تم تحديث ${event.title}`,
         selected: (event) => `تم تحديد ${event.title}`,

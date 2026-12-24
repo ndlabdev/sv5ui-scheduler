@@ -35,6 +35,10 @@ describe('locales', () => {
             labels.announce.created(event('T')),
             labels.announce.moved(event('T'), '9'),
             labels.announce.resized(event('T'), '10'),
+            labels.announce.resizedStart(event('T'), '9'),
+            labels.announce.moveStarted(event('T')),
+            labels.announce.resizeStarted(event('T'), 'start'),
+            labels.announce.resizeStarted(event('T'), 'end'),
             labels.announce.deleted(event('T')),
             labels.announce.reverted(event('T')),
             labels.announce.conflict(event('T'))
@@ -42,6 +46,9 @@ describe('locales', () => {
         expect(texts.every((text) => text.trim().length > 0)).toBe(true)
         expect(labels.announce.created(event('Standup'))).toContain('Standup')
         expect(labels.event(event('Standup'), '9:00', '9:30')).toContain('9:30')
+        expect(labels.announce.resizeStarted(event('T'), 'start')).not.toBe(
+            labels.announce.resizeStarted(event('T'), 'end')
+        )
         if (labels !== en) expect(labels.today).not.toBe(en.today)
     })
 

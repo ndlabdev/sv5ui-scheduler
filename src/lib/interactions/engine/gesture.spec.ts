@@ -149,6 +149,34 @@ describe('moveDraft', () => {
         expect(iso(draft.end)).toBe('2026-03-08T10:00')
     })
 
+    it.each([
+        ['2026-03-08', '01:00', '03:00', '03:30'],
+        ['2026-03-08', '00:30', '09:00', '09:30'],
+        ['2026-11-01', '00:30', '05:00', '05:30'],
+        ['2026-11-01', '05:00', '00:30', '01:00']
+    ])('on %s lands on the slot under the pointer, %s to %s', (day, from, to, end) => {
+        const until = at(`${day}T${from}`).add({ minutes: 30 })
+        const draft = moveDraft(
+            event(`${day}T${from}`, iso(until)),
+            point(`${day}T${from}`),
+            point(`${day}T${to}`),
+            { slotMinutes: slot }
+        )
+        expect(iso(draft.start)).toBe(`${day}T${to}`)
+        expect(iso(draft.end)).toBe(`${day}T${end}`)
+    })
+
+    it('carries into the neighbouring day when grabbed below its start', () => {
+        const draft = moveDraft(
+            event('2026-09-09T01:00', '2026-09-09T04:00'),
+            point('2026-09-09T03:00'),
+            point('2026-09-09T01:00'),
+            { slotMinutes: slot }
+        )
+        expect(iso(draft.start)).toBe('2026-09-08T23:00')
+        expect(iso(draft.end)).toBe('2026-09-09T02:00')
+    })
+
     it('moves an all-day event by whole days only', () => {
         const draft = moveDraft(
             event('2026-09-09T00:00', '2026-09-11T00:00', true),
@@ -305,6 +333,18 @@ describe('resizeDraft on whole-day cells', () => {
             30
         )
         expect(iso(draft.end)).toBe('2026-09-09T13:45')
+    })
+})
+
+describe('resizing an event that ends at midnight by days', () => {
+    const cell = (iso: string): GesturePoint => ({ date: at(iso), allDay: true, keepsTime: true })
+    const night = event('2026-09-08T22:00', '2026-09-09T00:00')
+
+    it('measures from the last day it covers', () => {
+        const still = resizeDraft(night, 'end', cell('2026-09-08T00:00'), 30)
+        expect(iso(still.end)).toBe('2026-09-09T00:00')
+        const longer = resizeDraft(night, 'end', cell('2026-09-09T00:00'), 30)
+        expect(iso(longer.end)).toBe('2026-09-10T00:00')
     })
 })
 

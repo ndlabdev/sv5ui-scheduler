@@ -5,26 +5,23 @@ import type {
     InteractionPlugin
 } from '../../types/interaction.types.js'
 import { describeEvent } from '../../core/a11y/announce.js'
-import {
-    clampFocus,
-    isNavigationKey,
-    navigate,
-    type GridShape
-} from '../../core/a11y/grid-navigation.js'
+import { isNavigationKey, navigate } from '../../core/a11y/grid-navigation.js'
 import { isInteractiveTarget, isTextField } from '../../dom/targets.js'
 import { formatLongDate, formatTime } from '../../core/time/format.js'
-import { atClockMinutes, isAfter, isBefore, isSameDay } from '../../core/time/zone.js'
+import { atClockMinutes, isAfter, isBefore } from '../../core/time/zone.js'
 import { isWholeDay } from '../../core/layout/segments.js'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import { isEditable } from '../../core/store/normalize.js'
 import type { GestureController } from '../engine/controller.svelte.js'
-import type { GesturePoint } from '../engine/gesture.js'
+import type { ResizeEdge } from '../engine/gesture.js'
+import { KeyboardEdit } from './keyboard-edit.js'
+import { currentFocus, pointFor, revealFocus, shapeOf } from './keyboard-focus.js'
 
-const MINUTES_PER_HOUR = 60
-const DEFAULT_MINUTES = 540
-const TIMED_CELL = '[data-sch-day-index]:not([data-sch-all-day])'
+const MOVE = { letter: 'm', code: 'KeyM' }
+const RESIZE = { letter: 'r', code: 'KeyR' }
 
 export function keyboardInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
+    const edit = new KeyboardEdit<T>(controller)
     return {
         name: 'keyboard',
         attach: (context) => (node) => {
@@ -34,16 +31,69 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
 
             useEventListener(node, 'keydown', (event) => {
                 if (belongsToChild(event, node)) return
-                if (handleKey(event, context, controller, node)) event.preventDefault()
+                const handled = edit.active
+                    ? !hasModifier(event) && edit.handle(event.key)
+                    : startEdit(event, selectedEvent(context), edit) ||
+                      handleKey(event, context, controller, node)
+                if (handled) event.preventDefault()
             })
             useEventListener(node, 'focus', () => {
                 context.setFocus(currentFocus(context, node))
             })
             useEventListener(node, 'blur', () => {
-                if (!controller.active) context.setFocus(null)
+                queueMicrotask(() => {
+                    if (node.ownerDocument.activeElement !== node) edit.leave()
+                    if (!controller.active) context.setFocus(null)
+                })
+            })
+            useEventListener(node.ownerDocument, 'pointerdown', () => edit.leave(), {
+                capture: true
+            })
+            return edit.mount({ context, node })
+        },
+        attachEvent: (context, position) => (node) => {
+            useEventListener(node, 'keydown', (event) => {
+                if (isTextField(event.target)) return
+                const shown = context.getEvent(position.event.id) ?? position.event
+                if (startEdit(event, shown, edit)) event.preventDefault()
             })
         }
     }
+}
+
+function hasModifier(event: KeyboardEvent): boolean {
+    return event.ctrlKey || event.metaKey || event.altKey
+}
+
+function startEdit<T>(
+    event: KeyboardEvent,
+    target: SchedulerEvent<T> | undefined,
+    edit: KeyboardEdit<T>
+): boolean {
+    if (!target || event.defaultPrevented) return false
+    const edge = requestedEdge(event)
+    if (edge === undefined) return false
+    edit.start({ event: target, edge })
+    return true
+}
+
+function requestedEdge(event: KeyboardEvent): ResizeEdge | null | undefined {
+    if (hasModifier(event)) return undefined
+    if (isLetter(event, MOVE)) return null
+    if (isLetter(event, RESIZE)) return event.shiftKey ? 'start' : 'end'
+    return undefined
+}
+
+function isLetter(event: KeyboardEvent, { letter, code }: typeof MOVE): boolean {
+    const key = event.key.toLowerCase()
+    if (/^[a-z]$/.test(key)) return key === letter
+    return /^\p{L}$/u.test(key) && event.code === code
+}
+
+function selectedEvent<T>(context: InteractionContext<T>): SchedulerEvent<T> | undefined {
+    if (context.selectedEventId === null) return undefined
+    const id = context.getEvent(context.selectedEventId)?.id ?? context.selectedEventId
+    return context.events.find((event) => event.id === id)
 }
 
 function belongsToChild(event: KeyboardEvent, node: HTMLElement): boolean {
@@ -66,6 +116,7 @@ function handleKey<T>(
         const shape = shapeOf(context, node)
         const result = navigate(currentFocus(context, node), event.key, shape)
         context.setFocus(result.focus)
+        revealFocus(node)
         if (result.step !== 0) context.step(result.step)
         context.announce(describeFocus(result.focus, context))
         return true
@@ -131,34 +182,6 @@ function eventsAt<T>(focus: GridFocus, context: InteractionContext<T>): Schedule
         (event) =>
             !isWholeDay(event) && isBefore(event.start, slotEnd) && isAfter(event.end, slotStart)
     )
-}
-
-function shapeOf<T>(context: InteractionContext<T>, node: HTMLElement): GridShape {
-    return {
-        days: context.days.length,
-        columnsPerRow: context.columnsPerRow,
-        slotMinutes: context.scale.slotMinutes,
-        firstMinute: context.scale.startHour * MINUTES_PER_HOUR,
-        minutesPerDay: context.scale.endHour * MINUTES_PER_HOUR,
-        rtl: getComputedStyle(node).direction === 'rtl'
-    }
-}
-
-function currentFocus<T>(context: InteractionContext<T>, node: HTMLElement): GridFocus {
-    const shape = shapeOf(context, node)
-    const timed = node.querySelector(TIMED_CELL) !== null
-    if (context.focus) {
-        const kept = timed ? context.focus : { ...context.focus, minutes: null }
-        return clampFocus(kept, shape)
-    }
-    const today = context.days.findIndex((day) => isSameDay(day, context.scheduler.now))
-    return clampFocus({ dayIndex: today, minutes: timed ? DEFAULT_MINUTES : null }, shape)
-}
-
-function pointFor<T>(focus: GridFocus, context: InteractionContext<T>): GesturePoint {
-    const day = context.days[focus.dayIndex] ?? context.days[0]
-    if (focus.minutes === null) return { date: day, allDay: true }
-    return { date: atClockMinutes(day, focus.minutes), allDay: false }
 }
 
 function describeFocus<T>(focus: GridFocus, context: InteractionContext<T>): string {

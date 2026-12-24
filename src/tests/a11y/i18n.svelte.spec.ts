@@ -146,6 +146,25 @@ describe('every displayed string comes from labels, Intl or the data', () => {
         expect(leaks(live)).toEqual([])
     })
 
+    it('the live region while an event is moved from the keyboard', async () => {
+        const { container } = mount('week')
+        const live = container.querySelector('[aria-live="polite"][aria-atomic]')!
+        const press = async (key: string) => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true })
+            )
+            await settle()
+            expect(live.textContent?.trim()).not.toBe('')
+            expect(leaks(live)).toEqual([])
+        }
+        container.querySelector<HTMLElement>('[data-sch-event-id="review"]')!.focus()
+        await press('m')
+        expect(live.textContent).toContain('qxmoveStarted')
+        await press('ArrowRight')
+        await press('Enter')
+        expect(live.textContent).toContain('qxmoved')
+    })
+
     it('catches an English string that bypasses labels', () => {
         const probe = document.createElement('div')
         probe.innerHTML = '<span>qxtoday</span><button aria-label="Close"></button>'

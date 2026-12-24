@@ -32,7 +32,16 @@
             keys: ['PgUp', 'PgDn'],
             action: 'Previous or next period, keeping the focused position.'
         },
-        { keys: ['Esc'], action: 'Cancel the drag in progress, or clear the selection.' },
+        {
+            keys: ['Space'],
+            action: 'Select the event at the focused slot. Again for the next one.'
+        },
+        {
+            keys: ['M'],
+            action: 'Move the selected event with the arrow keys. Enter saves, Escape puts it back.'
+        },
+        { keys: ['R'], action: 'Change its end the same way. Hold Shift to change its start.' },
+        { keys: ['Esc'], action: 'Cancel a drag, a move or a resize, or clear the selection.' },
         { keys: ['Delete'], action: 'Delete the selected event.' }
     ]
 

@@ -43,7 +43,14 @@ export const ru: SchedulerLabels = {
     announce: {
         created: (event) => `Создано: ${event.title}`,
         moved: (event, start) => `${event.title} перенесено на ${start}`,
-        resized: (event, end) => `${event.title} теперь заканчивается в ${end}`,
+        resized: (event, end) => `Новое окончание ${event.title}: ${end}`,
+        resizedStart: (event, start) => `Новое начало ${event.title}: ${start}`,
+        moveStarted: (event) =>
+            `Перемещение: ${event.title}. Стрелки для изменения, Enter для сохранения, Escape для отмены`,
+        resizeStarted: (event, edge) =>
+            edge === 'start'
+                ? `Изменение начала: ${event.title}. Стрелки для изменения, Enter для сохранения, Escape для отмены`
+                : `Изменение окончания: ${event.title}. Стрелки для изменения, Enter для сохранения, Escape для отмены`,
         deleted: (event) => `Удалено: ${event.title}`,
         updated: (event) => `Обновлено: ${event.title}`,
         selected: (event) => `Выбрано: ${event.title}`,

@@ -27,7 +27,7 @@
         visibleDays,
         visibleRange
     } from '../../core/time/hidden-days.js'
-    import { eachDay } from '../../core/time/range.js'
+    import { eachDay, overlaps } from '../../core/time/range.js'
     import { createTimeScale } from '../../core/time/scale.js'
     import { slotSelection } from '../../interactions/engine/gesture.js'
     import { toZoned } from '../../core/time/zone.js'
@@ -145,7 +145,14 @@
         proposeCreate: () => createPanel !== undefined,
         selectSlot: (point) => onSelectSlot?.(slotSelection(point, slotMinutes)),
         selectRange: proposeRange,
-        store,
+        findEvent: (eventId) => pipeline.find(eventId),
+        isGone: (event) =>
+            !source ||
+            (!sourceLoading.pending && overlaps({ start: event.start, end: event.end }, range)),
+        bookmark: () => {
+            const from = date
+            return () => (date = from)
+        },
         events: () => visibleEvents,
         commit: (request) => void pipeline.commit(request),
         step,
