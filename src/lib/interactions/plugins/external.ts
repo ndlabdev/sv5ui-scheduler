@@ -9,6 +9,7 @@ import type {
 } from '../../types/interaction.types.js'
 import type { GestureController } from '../engine/controller.svelte.js'
 import { pointerDrag } from '../engine/pointer.svelte.js'
+import { forEvent } from '../engine/timeline-hit.js'
 
 const DROP_TARGET = 'data-sch-drop-target'
 const SCHEDULER = 'data-sch-scheduler'
@@ -85,8 +86,9 @@ export function externalInteraction<T>(controller: GestureController<T>): Intera
                 const { phase, clientX, clientY, data } = (event as CustomEvent<ExternalDetail>)
                     .detail
                 if (phase === 'leave') return controller.abandon()
-                const hit = context.hitTest(clientX, clientY)
-                if (!hit) return controller.abandon()
+                const under = context.hitTest(clientX, clientY)
+                if (!under) return controller.abandon()
+                const hit = forEvent(under, data(), context)
                 if (!controller.active) {
                     controller.beginInsert(
                         draftEvent(data() as DragSourceData<T>, hit, context),

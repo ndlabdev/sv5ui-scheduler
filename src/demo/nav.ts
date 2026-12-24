@@ -47,6 +47,13 @@ export const demoGroups: DemoGroup[] = [
                 href: resolve('/demos/resources')
             },
             {
+                title: 'Timeline',
+                description:
+                    'Time runs sideways with one row per resource, for a day, a week or a month.',
+                icon: 'lucide:gantt-chart',
+                href: resolve('/demos/timeline')
+            },
+            {
                 title: 'Business hours',
                 description: 'Working hours, holidays, background events and week numbers.',
                 icon: 'lucide:briefcase-business',

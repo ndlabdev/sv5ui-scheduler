@@ -26,7 +26,10 @@ export function viewLabel(labels: SchedulerLabels, view: string): string {
         ['day', labels.day],
         ['agenda', labels.agenda],
         ['year', labels.year],
-        ['resource-day', labels.resourceDay]
+        ['resource-day', labels.resourceDay],
+        ['timeline-day', labels.timelineDay],
+        ['timeline-week', labels.timelineWeek],
+        ['timeline-month', labels.timelineMonth]
     ])
     return known.get(view) ?? view
 }

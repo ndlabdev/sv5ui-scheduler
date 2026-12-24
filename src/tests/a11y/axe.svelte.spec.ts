@@ -79,6 +79,28 @@ describe('accessibility', () => {
         expect(await audit(container)).toEqual([])
     })
 
+    it.each(['timeline-day', 'timeline-week', 'timeline-month'])(
+        'the %s view has no axe violations',
+        async (view) => {
+            const resources = Array.from({ length: 40 }, (_, i) => ({
+                id: `r${i}`,
+                title: `Room ${i}`,
+                parentId: i < 3 ? 'open' : i < 6 ? 'closed' : undefined
+            }))
+            const { container } = mount({
+                view,
+                resources: [
+                    { id: 'open', title: 'Floor 1' },
+                    { id: 'closed', title: 'Floor 2' },
+                    ...resources
+                ],
+                collapsedResources: ['closed'],
+                events: events.map((event, i) => ({ ...event, resourceId: `r${i % 5}` }))
+            })
+            expect(await audit(container)).toEqual([])
+        }
+    )
+
     it('the empty week has no axe violations', async () => {
         const { container } = mount({ events: [], date: anchor.add({ weeks: 3 }) })
         expect(await audit(container)).toEqual([])

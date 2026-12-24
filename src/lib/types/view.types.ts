@@ -4,7 +4,7 @@ import type { Attachment } from 'svelte/attachments'
 import type { SchedulerContext } from './context.types.js'
 import type { SchedulerEvent } from './event.types.js'
 import type { GridFocus, InteractionPreview } from './interaction.types.js'
-import type { GridColumn, PositionedEvent, TimeScale } from './layout.types.js'
+import type { GridColumn, GridRow, PositionedEvent, TimeScale } from './layout.types.js'
 import type { DateRange } from './range.types.js'
 import type {
     CellSnippetProps,
@@ -12,7 +12,8 @@ import type {
     EventDetailSnippetProps,
     EventSnippetProps,
     HeaderSnippetProps,
-    ResourceHeaderSnippetProps
+    ResourceHeaderSnippetProps,
+    ResourceLabelSnippetProps
 } from './snippet.types.js'
 
 /**
@@ -27,9 +28,14 @@ export interface ViewSnippets<T = unknown> {
     header?: Snippet<[HeaderSnippetProps]>
 
     /**
-     * Replaces the header of a resource in a view split by resource.
+     * Replaces the header of a resource in a view with one column for each.
      */
     resourceHeader?: Snippet<[ResourceHeaderSnippetProps]>
+
+    /**
+     * Replaces the label of a resource in a view with one row for each.
+     */
+    resourceLabel?: Snippet<[ResourceLabelSnippetProps]>
 
     /**
      * Replaces the message a view shows when the range holds no events. The
@@ -74,6 +80,17 @@ export interface ViewProps<T = unknown> {
      * while every day is one column.
      */
     columns?: GridColumn[]
+
+    /**
+     * Rows to draw when the view has one per resource, in order. Omitted in
+     * every other view.
+     */
+    rows?: GridRow[]
+
+    /**
+     * Hide the children of a resource, or show them again. Set with `rows`.
+     */
+    onToggleResource?: (resourceId: string) => void
 
     /**
      * How many of `days` form one row.
@@ -149,8 +166,7 @@ export interface ViewProps<T = unknown> {
 }
 
 /**
- * Registers a named view. The built-in `month`, `week`, `day`, `year`,
- * `agenda` and `resource-day` are defined the same way.
+ * Registers a named view. The built-in views are defined the same way.
  */
 export interface ViewDefinition<T = unknown> {
     /**
@@ -188,12 +204,14 @@ export interface ViewDefinition<T = unknown> {
     columnsPerRow?: number
 
     /**
-     * Split every day into one column per entry of the scheduler's
-     * `resources`. For views that use the `time-grid` layout. The view
-     * switcher offers the view only while `resources` is set.
-     * @default false
+     * Split the view by the scheduler's `resources`: `'columns'` gives every
+     * day one column for each, for views that use the `time-grid` layout, and
+     * `'rows'` gives each a row, for views that use `timeline` or
+     * `timeline-days`. The view switcher offers the view only while
+     * `resources` is set.
+     * @default undefined
      */
-    byResource?: boolean
+    byResource?: 'columns' | 'rows'
 
     /**
      * Title the toolbar shows for the current range. `range` spans the days

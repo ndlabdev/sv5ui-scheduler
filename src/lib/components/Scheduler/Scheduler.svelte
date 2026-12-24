@@ -17,7 +17,8 @@
         announceReverted
     } from '../../core/a11y/announce.js'
     import { mergeLabels, viewLabel } from '../../core/i18n/labels.js'
-    import { resourceColumns, resourceLeaves } from '../../core/layout/columns.js'
+    import { resourceColumns } from '../../core/layout/columns.js'
+    import { resourceNodes, resourceRows } from '../../core/layout/resources.js'
     import { createPositionMemo } from '../../core/layout/stable.js'
     import { createRegistry, resolveView } from '../../core/registry/registry.js'
     import { EventStore } from '../../core/store/event-store.svelte.js'
@@ -83,12 +84,14 @@
         calendars = [],
         resources,
         unassigned = true,
+        collapsedResources = $bindable([]),
         hiddenCalendars = $bindable([]),
         search = $bindable(''),
         filter,
         labels: labelOverrides,
         slotMinutes = 30,
         slotHeight = 24,
+        timelineSlotMinutes = 60,
         dayStartHour = 0,
         dayEndHour = 24,
         allDayRow = 'always',
@@ -134,6 +137,7 @@
         cell,
         header,
         resourceHeader,
+        resourceLabel,
         ...restProps
     }: Props<T> = $props()
 
@@ -156,13 +160,14 @@
         range: () => range,
         days: () => days,
         columns: () => columns,
+        rows: () => rows,
         columnsPerRow: () => layoutContext.columnsPerRow,
         scale: () => scale,
         scheduler: () => context,
-        slotMinutes: () => slotMinutes,
+        slotMinutes: () => scale.slotMinutes,
         creatable: () => creatable,
         proposeCreate: () => createPanel !== undefined,
-        selectSlot: (point) => onSelectSlot?.(slotSelection(point, slotMinutes)),
+        selectSlot: (point) => onSelectSlot?.(slotSelection(point, scale.slotMinutes)),
         selectRange: proposeRange,
         findEvent: (eventId) => pipeline.find(eventId),
         isGone: (event) =>
@@ -241,6 +246,7 @@
     const definition = $derived(resolveView(registry, view, DEFAULT_VIEW))
     const activeView = $derived(definition.name)
     const View = $derived(definition.component)
+    const isTimeline = $derived(definition.byResource === 'rows')
     const context: SchedulerContext = {
         get timeZone() {
             return timeZone
@@ -299,7 +305,12 @@
     const allDays = $derived(eachDay(range))
     const days = $derived(definition.layout === 'list' ? allDays : visibleDays(allDays, hidden))
     const scale = $derived(
-        createTimeScale({ slotMinutes, slotHeight, startHour: dayStartHour, endHour: dayEndHour })
+        createTimeScale({
+            slotMinutes: isTimeline ? timelineSlotMinutes : slotMinutes,
+            slotHeight,
+            startHour: dayStartHour,
+            endHour: dayEndHour
+        })
     )
     const shownRange = $derived(visibleRange(range, days))
     const title = $derived(
@@ -309,14 +320,28 @@
     )
     const eventFilter = $derived(createEventFilter({ hiddenCalendars, search, locale, filter }))
     const visibleEvents = $derived(store.query(range).filter(eventFilter))
-    const leaves = $derived(resourceLeaves(resources ?? []))
-    const leafIds = $derived(new Set(leaves.map(({ resource }) => resource.id)))
-    const isSplit = $derived(definition.byResource === true && leaves.length > 0)
+    const nodes = $derived(resourceNodes(resources ?? []))
+    const leaves = $derived(nodes.filter(({ hasChildren }) => !hasChildren))
+    const isSplit = $derived(definition.byResource === 'columns' && leaves.length > 0)
+    const placeIds = $derived(
+        new Set((isTimeline ? nodes : leaves).map(({ resource }) => resource.id))
+    )
     const hasUnassigned = $derived(
-        isSplit && unassigned && visibleEvents.some((event) => !leafIds.has(event.resourceId ?? ''))
+        (isSplit || isTimeline) &&
+            unassigned &&
+            visibleEvents.some((event) => !placeIds.has(event.resourceId ?? ''))
     )
     const columns = $derived(
         isSplit ? resourceColumns({ days, leaves, unassigned: hasUnassigned }) : undefined
+    )
+    const rows = $derived(
+        isTimeline
+            ? resourceRows({
+                  nodes,
+                  collapsed: new Set(collapsedResources),
+                  unassigned: hasUnassigned || nodes.length === 0
+              })
+            : undefined
     )
     const viewItems = $derived(
         registry.views
@@ -335,6 +360,7 @@
         scale,
         days,
         columns,
+        rows,
         columnsPerRow: visibleColumns(definition.columnsPerRow, days.length, allDays.length),
         scheduler: context
     })
@@ -387,6 +413,7 @@
         cell,
         header,
         resourceHeader,
+        resourceLabel,
         empty,
         detail: eventDetail
     })
@@ -583,6 +610,12 @@
         date = definition.step(anchor, direction, context)
     }
 
+    function toggleResource(resourceId: string) {
+        collapsedResources = collapsedResources.includes(resourceId)
+            ? collapsedResources.filter((id) => id !== resourceId)
+            : [...collapsedResources, resourceId]
+    }
+
     function goToday() {
         date = clock.today
     }
@@ -682,6 +715,8 @@
                 {range}
                 {days}
                 {columns}
+                {rows}
+                onToggleResource={toggleResource}
                 columnsPerRow={layoutContext.columnsPerRow}
                 events={visibleEvents}
                 scheduler={context}

@@ -1,8 +1,11 @@
+import type { ZonedDateTime } from '@internationalized/date'
 import type { HitTarget, InteractionPlugin } from '../../types/interaction.types.js'
 import type { GestureController } from '../engine/controller.svelte.js'
-import { minutesOfDay } from '../engine/gesture.js'
+import { wallOffset } from '../engine/gesture.js'
 import { eventIdAt, isInteractiveTarget, isScrollbar } from '../../dom/targets.js'
 import { isPrimaryButton, pointerDrag } from '../engine/pointer.svelte.js'
+
+const MINUTES_PER_DAY = 1440
 
 export function createInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
     return {
@@ -23,7 +26,7 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
                     context.setFocus({
                         dayIndex: anchor.dayIndex,
                         resourceId: anchor.resourceId,
-                        minutes: anchor.allDay ? null : minutesOfDay(anchor.date)
+                        minutes: anchor.allDay ? null : minutesInto(anchor, context.days)
                     })
                     return true
                 },
@@ -55,6 +58,11 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
             }
         }
     }
+}
+
+function minutesInto({ date, dayIndex }: HitTarget, days: readonly ZonedDateTime[]): number {
+    const { days: over, minutes } = wallOffset(days[dayIndex], date)
+    return over * MINUTES_PER_DAY + minutes
 }
 
 function isEmptySpot(target: EventTarget | null, node: HTMLElement): boolean {

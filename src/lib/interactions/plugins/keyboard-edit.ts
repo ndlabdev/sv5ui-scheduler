@@ -84,13 +84,13 @@ export class KeyboardEdit<T> {
         const grid = this.#grid
         if (!grid || this.#controller.active) return
         const { event, edge } = subject
-        const { context, node } = grid
+        const { context } = grid
         const { announce } = context.scheduler.labels
         if (!isEditable(event, context.scheduler.editable)) {
             context.announce(announce.notEditable(event))
             return
         }
-        if (isWholeDay(event) && isTimeGrid(node) && !hasAllDayRow(node)) return
+        if (!canHold(event, grid)) return
         grid.target.focus({ preventScroll: true })
         context.select(event.id)
         this.#controller.bookmark()
@@ -173,8 +173,15 @@ export class KeyboardEdit<T> {
     }
 }
 
-function isTimed<T>({ node, event }: Grid<T> & Pick<Subject<T>, 'event'>): boolean {
-    return isTimeGrid(node) && !isWholeDay(event)
+function canHold<T>(event: SchedulerEvent<T>, { context, node }: Grid<T>): boolean {
+    return (
+        context.rows !== undefined || !isWholeDay(event) || !isTimeGrid(node) || hasAllDayRow(node)
+    )
+}
+
+function isTimed<T>({ context, node, event }: Grid<T> & Pick<Subject<T>, 'event'>): boolean {
+    if (!isTimeGrid(node)) return false
+    return context.rows ? event.allDay !== true : !isWholeDay(event)
 }
 
 function edgeDay(event: SchedulerEvent, edge: ResizeEdge) {
@@ -222,7 +229,7 @@ function travel<T>(run: Run<T>, key: NavigationKey): Trip {
     const { context, node, focus } = run
     const stay: Trip = { focus, undo: () => undefined }
     const byDay = isDayGrid(node)
-    if (focus.minutes === null && !byDay && VERTICAL.includes(key)) return stay
+    if (!context.rows && focus.minutes === null && !byDay && VERTICAL.includes(key)) return stay
 
     const { focus: next, step } = nextFocus(run, key)
     if (step === 0) return { ...stay, focus: next }
@@ -238,6 +245,7 @@ function travel<T>(run: Run<T>, key: NavigationKey): Trip {
 
 function nextFocus<T>({ context, node, focus, edge }: Run<T>, key: NavigationKey) {
     const shape = { ...shapeOf(context, node), allDayRow: false }
+    if (edge && context.rows && VERTICAL.includes(key)) return { focus, step: 0 as const }
     if (!edge || !context.columns) return navigateGrid(focus, { context, shape, key })
     const days = context.days.length
     return navigate(focus, key, { ...shape, days, columnsPerRow: days })

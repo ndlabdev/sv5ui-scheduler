@@ -43,8 +43,8 @@ export interface SchedulerEvent<T = unknown> {
 
     /**
      * Identifier of the `SchedulerResource` the event belongs to. The
-     * `resource-day` view shows the event in that column, and dragging it to
-     * another column changes this field.
+     * `resource-day` view shows the event in that column and the timelines in
+     * that row, and dragging it to another one changes this field.
      */
     resourceId?: string
 
@@ -148,7 +148,8 @@ export interface SchedulerCalendar {
 
 /**
  * Something events can be assigned to through `resourceId`: a room, a person,
- * a machine. The `resource-day` view draws one column for each.
+ * a machine. The `resource-day` view draws one column for each, the timelines
+ * one row.
  */
 export interface SchedulerResource {
     id: string
@@ -156,9 +157,10 @@ export interface SchedulerResource {
     title: string
 
     /**
-     * Identifier of the parent resource when resources form a tree. A parent
-     * is drawn as a header above its children; only resources without
-     * children are columns.
+     * Identifier of the parent resource when resources form a tree. In the
+     * `resource-day` view a parent is a header above its children, and only
+     * resources without children are columns. In the timelines a parent has a
+     * row of its own, which can hide those of its children.
      */
     parentId?: string
 

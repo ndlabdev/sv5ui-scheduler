@@ -82,6 +82,33 @@ export interface GridColumn {
 }
 
 /**
+ * One row of a timeline: a resource, or the events that belong to none.
+ */
+export interface GridRow {
+    /**
+     * `null` for the row of events that belong to none of the resources.
+     */
+    resource: SchedulerResource | null
+
+    /**
+     * Resources above this one, the outermost first. Their number is the
+     * depth of the row.
+     */
+    parents: SchedulerResource[]
+
+    /**
+     * Other resources name this one as their `parentId`.
+     */
+    hasChildren: boolean
+
+    /**
+     * Ids of every resource below this one while it is collapsed. Empty while
+     * its children have rows of their own.
+     */
+    hiddenIds: string[]
+}
+
+/**
  * Placement of one event segment in the time grid, in one day column.
  * `top` and `height` are pixels from `TimeScale`; `left` and `width` are
  * fractions of the column width so columns can resize without relayout.
@@ -166,9 +193,55 @@ export interface SpanPosition<T = unknown> {
 }
 
 /**
+ * Placement of one event in a timeline, where time runs sideways and every
+ * resource has a row. `left` and `width` are fractions of the whole axis,
+ * measured from its start, so the axis can stretch without relayout.
+ */
+export interface TimelinePosition<T = unknown> {
+    kind: 'timeline'
+
+    event: SchedulerEvent<T>
+
+    /**
+     * Index of the row in `rows`.
+     */
+    rowIndex: number
+
+    /**
+     * Resource of that row, `null` for the row of events without one.
+     */
+    resourceId: string | null
+
+    /**
+     * Vertical slot within the row, `0` first. Events that share time stand in
+     * different lanes. Background events take none and carry `0`.
+     */
+    lane: number
+
+    left: number
+
+    /**
+     * At least the width a chip needs to be read and grabbed, so a very short
+     * event is drawn longer than it is. Its lane accounts for that.
+     */
+    width: number
+
+    /**
+     * The start of the event is not drawn: it lies before the range, on a
+     * hidden day or outside the visible hours.
+     */
+    continuesBefore: boolean
+
+    /**
+     * The end of the event is not drawn, for the same reasons.
+     */
+    continuesAfter: boolean
+}
+
+/**
  * Output of a `LayoutStrategy`: every visible segment with its placement.
  */
-export type PositionedEvent<T = unknown> = TimePosition<T> | SpanPosition<T>
+export type PositionedEvent<T = unknown> = TimePosition<T> | SpanPosition<T> | TimelinePosition<T>
 
 /**
  * What a `LayoutStrategy` receives besides the events.
@@ -186,6 +259,11 @@ export interface LayoutContext {
      * is one column.
      */
     columns?: GridColumn[]
+
+    /**
+     * Rows of a timeline, in order. Omitted in every other view.
+     */
+    rows?: GridRow[]
 
     /**
      * How many of `days` form one row. The month grid uses `7`; the time grid

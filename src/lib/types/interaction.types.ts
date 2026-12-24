@@ -2,7 +2,7 @@ import type { ZonedDateTime } from '@internationalized/date'
 import type { Attachment } from 'svelte/attachments'
 import type { SchedulerContext } from './context.types.js'
 import type { EventInput, SchedulerEvent } from './event.types.js'
-import type { GridColumn, PositionedEvent, TimeScale } from './layout.types.js'
+import type { GridColumn, GridRow, PositionedEvent, TimeScale } from './layout.types.js'
 import type { Mutation } from './mutation.types.js'
 import type { PlacementRefusal } from './placement.types.js'
 import type { DateRange } from './range.types.js'
@@ -18,8 +18,9 @@ export interface GridFocus {
     minutes: number | null
 
     /**
-     * Resource of the focused column in a grid split by resource, `null` for
-     * the column of events without one. `undefined` in every other grid.
+     * Resource of the focused column or row in a view split by resource,
+     * `null` for the one of events without a resource. `undefined` in every
+     * other view.
      */
     resourceId?: string | null
 }
@@ -33,8 +34,8 @@ export interface HitTarget {
     dayIndex: number
 
     /**
-     * Resource of the column in a grid split by resource, `null` for the
-     * column of events without one. `undefined` in every other grid.
+     * Resource of the column or row in a view split by resource, `null` for
+     * the one of events without a resource. `undefined` in every other view.
      */
     resourceId?: string | null
 
@@ -44,7 +45,7 @@ export interface HitTarget {
     allDay: boolean
 
     /**
-     * The whole-day cell stands for a calendar day, as in the month grid, so
+     * The whole-day cell stands for a calendar day, as in the month views, so
      * a timed event dropped on it keeps its clock time and only changes day.
      * `false` for the all-day row of the time grid, which turns it all-day.
      */
@@ -68,8 +69,8 @@ export interface SlotSelection {
     allDay: boolean
 
     /**
-     * Resource whose column was picked. `undefined` outside a view split by
-     * resource and in the column of events without one.
+     * Resource whose column or row was picked. `undefined` outside a view
+     * split by resource and in the one of events without a resource.
      */
     resourceId?: string
 }
@@ -99,6 +100,11 @@ export interface InteractionContext<T = unknown> {
      * day is one column.
      */
     columns?: GridColumn[]
+
+    /**
+     * Rows of a timeline, in order. `undefined` in every other view.
+     */
+    rows?: GridRow[]
 
     /**
      * How many of `days` form one row, as the active view declared it.

@@ -31,6 +31,7 @@ import type {
     EventSnippetProps,
     HeaderSnippetProps,
     ResourceHeaderSnippetProps,
+    ResourceLabelSnippetProps,
     SidebarSnippetProps,
     ToolbarSnippetProps
 } from '../../types/snippet.types.js'
@@ -155,20 +156,28 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
 
         /**
          * Rooms, people or machines events belong to through `resourceId`.
-         * Setting it adds the `resource-day` view to the view switcher, with
-         * one column per resource sorted by `order`. A resource that others
-         * name as `parentId` is drawn as a header above them instead of as a
-         * column.
+         * Setting it adds the views that need it to the view switcher:
+         * `resource-day` with one column per resource, and `timeline-day`,
+         * `timeline-week` and `timeline-month` with one row, all sorted by
+         * `order`. A resource that others name as `parentId` is a header above
+         * their columns, and in the timelines a row that can hide theirs.
          */
         resources?: SchedulerResource[]
 
         /**
-         * Add a column to the `resource-day` view for events that belong to
-         * none of the resources, while there are any. `false` leaves those
-         * events out of that view.
+         * Add a column to the `resource-day` view, and a row to the
+         * timelines, for events that belong to none of the resources, while
+         * there are any. `false` leaves those events out of these views.
          * @default true
          */
         unassigned?: boolean
+
+        /**
+         * Ids of resources whose children have no rows in the timelines. Their
+         * row shows when the children are busy instead. Bindable.
+         * @default []
+         */
+        collapsedResources?: string[]
 
         /**
          * Ids of calendars whose events are hidden. Bindable.
@@ -205,6 +214,13 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * @default 24
          */
         slotHeight?: number
+
+        /**
+         * Minutes per grid slot in the `timeline-day` and `timeline-week`
+         * views. The `timeline-month` view works in whole days.
+         * @default 60
+         */
+        timelineSlotMinutes?: number
 
         /**
          * First hour the week and day views draw, from `0`. Events that start
@@ -495,4 +511,9 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * view.
          */
         resourceHeader?: Snippet<[ResourceHeaderSnippetProps]>
+
+        /**
+         * Renders the label at the start of a resource's row in the timelines.
+         */
+        resourceLabel?: Snippet<[ResourceLabelSnippetProps]>
     }

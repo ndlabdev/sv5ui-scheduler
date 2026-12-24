@@ -435,7 +435,7 @@ describe('other ways to a resource', () => {
                     {
                         name: 'rooms-week',
                         layout: 'time-grid',
-                        byResource: true,
+                        byResource: 'columns',
                         range: () => ({ start: monday, end: monday.add({ days: 7 }) }),
                         step: (date) => date,
                         component: WeekView

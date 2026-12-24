@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { contextFor, event, week } from '../../../tests/fixtures/layout.js'
 import type { SchedulerResource } from '../../types/event.types.js'
 import type { GridColumn, PositionedEvent } from '../../types/layout.types.js'
-import { columnIndexOf, resourceColumns, resourceLeaves } from './columns.js'
+import { columnIndexOf, resourceColumns } from './columns.js'
+import { resourceLeaves } from './resources.js'
 import { createPositionMemo } from './stable.js'
 import { monthGridLayout, timeGridLayout } from './strategies.js'
 
@@ -89,9 +90,11 @@ describe('resourceColumns', () => {
 describe('layout by resource', () => {
     const place = (positions: PositionedEvent[]) =>
         positions.map((position) =>
-            position.kind === 'time'
-                ? [position.event.id, position.columnIndex, position.columns]
-                : [position.event.id, position.startColumn, position.endColumn, position.lane]
+            position.kind === 'span'
+                ? [position.event.id, position.startColumn, position.endColumn, position.lane]
+                : position.kind === 'time'
+                  ? [position.event.id, position.columnIndex, position.columns]
+                  : []
         )
     const nine = (id: string, resourceId?: string) =>
         event(id, '2026-09-07T09:00', '2026-09-07T10:00', { resourceId })

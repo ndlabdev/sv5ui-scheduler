@@ -17,7 +17,7 @@ export const schedulerVariants = tv({
         slideover: 'absolute w-80 max-w-full',
         slideoverBody: 'p-0 sm:p-0',
         detailPanel: 'absolute w-96 max-w-full',
-        view: 'relative min-h-0 flex-1',
+        view: 'relative min-h-0 min-w-0 flex-1',
         loading: 'pointer-events-none absolute inset-x-0 top-0 z-20'
     }
 })
