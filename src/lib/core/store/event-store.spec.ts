@@ -85,4 +85,26 @@ describe('EventStore with a recurring series', () => {
         const month = createRange(at('00:00'), at('00:00').add({ days: 28 }))
         expect(store.query(month).map((e) => e.start.day)).toEqual([12, 26])
     })
+
+    it('hands out the same occurrences after an unrelated change', () => {
+        const store = new EventStore()
+        store.apply({ type: 'reset', events: [daily, event('a')] })
+        const week = createRange(at('00:00'), at('00:00').add({ days: 7 }))
+        const occurrences = () => store.query(week).filter((e) => e.seriesId === 's')
+        const before = occurrences()
+        store.apply({ type: 'upsert', event: { ...event('a'), title: 'renamed' } })
+        store.apply({ type: 'reset', events: [{ ...daily }, event('b')] })
+        const after = occurrences()
+        expect(after).toHaveLength(3)
+        expect(after.every((occurrence, i) => occurrence === before[i])).toBe(true)
+    })
+
+    it('draws a changed series anew', () => {
+        const store = new EventStore()
+        store.apply({ type: 'upsert', event: daily })
+        const week = createRange(at('00:00'), at('00:00').add({ days: 7 }))
+        store.query(week)
+        store.apply({ type: 'upsert', event: { ...daily, title: 'renamed' } })
+        expect(store.query(week).map((e) => e.title)).toEqual(['renamed', 'renamed', 'renamed'])
+    })
 })

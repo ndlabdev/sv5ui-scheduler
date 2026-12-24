@@ -1,5 +1,5 @@
 import type { DateRange } from '../../types/range.types.js'
-import { isAfter, isBefore, max, min } from '../time/zone.js'
+import { isAfter, isBefore, max, min } from './zone.js'
 
 export type Coverage = readonly DateRange[]
 

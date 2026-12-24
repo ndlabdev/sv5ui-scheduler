@@ -3,7 +3,7 @@ import type { EventPatch } from '../../types/mutation.types.js'
 import type { DateRange, TimeZoneId } from '../../types/range.types.js'
 import type { EventSource, EventSourceFn } from '../../types/source.types.js'
 import { overlaps } from '../time/range.js'
-import { cover, EMPTY_COVERAGE, uncovered, type Coverage } from './coverage.js'
+import { cover, EMPTY_COVERAGE, uncovered, type Coverage } from '../time/coverage.js'
 import { normalizeEvents, warnDuplicateId } from './normalize.js'
 
 export type LoadResult<T = unknown> =

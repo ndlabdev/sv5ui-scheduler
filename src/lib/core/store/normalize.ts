@@ -9,6 +9,10 @@ import type {
 import { isAfter, toZoned } from '../time/zone.js'
 import { warnOnce } from '../utils/dev.js'
 
+const RULE_NUMBERS = ['interval', 'count', 'weekStart'] as const
+const RULE_NUMBER_LISTS = ['bySetPos', 'byMonthDay', 'byMonth', 'byWeekNo', 'byYearDay'] as const
+const RULE_DATE_LISTS = ['exDates', 'rDates'] as const
+
 export function normalizeEvent<T>(input: EventInput<T>, timeZone: TimeZoneId): SchedulerEvent<T> {
     const zone = seriesZone(input, timeZone)
     const start = toZoned(input.start, zone)
@@ -81,6 +85,12 @@ function normalizeRecurrence(input: RecurrenceRuleInput, timeZone: TimeZoneId): 
     if (until !== undefined) rule.until = toZoned(until, timeZone)
     if (exDates) rule.exDates = exDates.map((date) => toZoned(date, timeZone))
     if (rDates) rule.rDates = rDates.map((date) => toZoned(date, timeZone))
+    if (rule.byDay)
+        rule.byDay = rule.byDay.map((day) => (typeof day === 'number' ? day : { ...day }))
+    for (const field of RULE_NUMBER_LISTS) {
+        const values = rule[field]
+        if (values) rule[field] = [...values]
+    }
     return rule
 }
 
@@ -121,10 +131,6 @@ export function isSameEvent(a: SchedulerEvent, b: SchedulerEvent): boolean {
     }
     return sameRule(a.recurrence, b.recurrence)
 }
-
-const RULE_NUMBERS = ['interval', 'count', 'weekStart'] as const
-const RULE_NUMBER_LISTS = ['bySetPos', 'byMonthDay', 'byMonth', 'byWeekNo', 'byYearDay'] as const
-const RULE_DATE_LISTS = ['exDates', 'rDates'] as const
 
 export function sameRule(a: RecurrenceRule | undefined, b: RecurrenceRule | undefined): boolean {
     if (!a || !b) return a === b

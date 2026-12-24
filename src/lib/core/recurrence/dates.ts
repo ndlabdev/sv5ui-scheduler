@@ -47,8 +47,10 @@ export function occurrenceDates(
 
 function* daily({ origin, interval, weekDays, unitsToSkip, horizon }: Walk) {
     if (weekDays && !landsOn(weekDays, origin, interval)) return
+    const { calendar } = origin
+    const first = calendar.toJulianDay(origin)
     for (let days = unitsToSkip(horizon.compare(origin)); ; days += interval) {
-        const date = origin.add({ days })
+        const date = calendar.fromJulianDay(first + days)
         if (!weekDays || weekDays.includes(weekDayOf(date))) yield date
     }
 }

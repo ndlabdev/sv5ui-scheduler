@@ -1,16 +1,12 @@
-import {
-    toCalendarDate,
-    toTimeZone,
-    type CalendarDate,
-    type ZonedDateTime
-} from '@internationalized/date'
+import { toCalendar, toCalendarDate, toTimeZone, type CalendarDate } from '@internationalized/date'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { DateRange, TimeZoneId, WeekDay } from '../../types/range.types.js'
 import type { RecurrenceRule } from '../../types/recurrence.types.js'
 import { warnOnce } from '../utils/dev.js'
 import { overlaps } from '../time/range.js'
-import { isAfter, isBefore } from '../time/zone.js'
+import { zonedAt } from '../time/offsets.js'
 import { occurrenceDates } from './dates.js'
+import { instant, spanResolver, type InstantSpan } from './spans.js'
 
 export interface ExpandOptions {
     readonly weekStartsOn: WeekDay
@@ -18,7 +14,11 @@ export interface ExpandOptions {
     readonly timeZone?: TimeZoneId
 }
 
-const DEFAULT_LIMIT = 1000
+export interface Occurrence<T = unknown> extends InstantSpan {
+    readonly event: SchedulerEvent<T>
+}
+
+export const DEFAULT_LIMIT = 1000
 
 const UNSUPPORTED: readonly (keyof RecurrenceRule)[] = [
     'rDates',
@@ -39,9 +39,12 @@ export function expandSeries<T>(
     series: SchedulerEvent<T>,
     range: DateRange,
     options: ExpandOptions
-): SchedulerEvent<T>[] {
+): Occurrence<T>[] {
     const rule = series.recurrence
-    if (!rule) return overlaps(series, range) ? [series] : []
+    if (!rule) {
+        if (!overlaps(series, range)) return []
+        return [{ event: series, startMs: instant(series.start), endMs: instant(series.end) }]
+    }
     warnUnsupported(series.id, rule)
     return occurrencesOf(series, rule, range, options)
 }
@@ -51,82 +54,64 @@ function occurrencesOf<T>(
     rule: RecurrenceRule,
     range: DateRange,
     options: ExpandOptions
-): SchedulerEvent<T>[] {
+): Occurrence<T>[] {
     const zone = options.timeZone ?? series.start.timeZone
     const limit = options.limit ?? DEFAULT_LIMIT
-
-    const duration = wallDuration(series.start, series.end)
+    const bounds = { startMs: instant(range.start), endMs: instant(range.end) }
     const excluded = new Set((rule.exDates ?? []).map(instant))
-    const horizon = horizonOf(series.start, range, duration.days)
-    const occurrences: SchedulerEvent<T>[] = []
+    const occurrenceAt = occurrenceFactory(series, zone)
+    const occurrences: Occurrence<T>[] = []
 
-    for (const start of startsFrom(series.start, rule, options.weekStartsOn, horizon)) {
-        if (occurrences.length >= limit || !isBefore(start, range.end)) break
-        if (excluded.has(instant(start))) continue
-        const end = shift(start, duration)
-        if (isAfter(end, range.start)) {
-            occurrences.push(occurrence(series, inZone(start, zone), inZone(end, zone)))
-        }
+    for (const span of spansFrom(series, rule, options.weekStartsOn, range)) {
+        if (occurrences.length >= limit || span.startMs >= bounds.endMs) break
+        if (excluded.has(span.startMs)) continue
+        if (span.endMs > bounds.startMs) occurrences.push({ ...span, event: occurrenceAt(span) })
     }
     return occurrences
 }
 
-function horizonOf(origin: ZonedDateTime, range: DateRange, durationDays: number): CalendarDate {
-    return toCalendarDate(inZone(range.start, origin.timeZone)).subtract({ days: durationDays + 1 })
+function horizonOf(series: DateRange, range: DateRange): CalendarDate {
+    const covered = toCalendarDate(series.end).compare(toCalendarDate(series.start))
+    const first = toCalendarDate(toTimeZone(range.start, series.start.timeZone))
+    return first.subtract({ days: covered + 1 })
 }
 
-function* startsFrom(
-    origin: ZonedDateTime,
+function* spansFrom(
+    series: DateRange,
     rule: RecurrenceRule,
     weekStartsOn: WeekDay,
-    horizon: CalendarDate
-): Generator<ZonedDateTime> {
-    const first = toCalendarDate(origin)
+    range: DateRange
+): Generator<InstantSpan> {
+    const first = toCalendarDate(series.start)
+    const horizon = horizonOf(series, range)
+    const skipped = horizon.compare(first)
+    const spanAfter = spanResolver(series)
+    const untilMs = rule.until ? instant(rule.until) : Infinity
     let counted = 0
     for (const date of occurrenceDates(first, rule, { weekStartsOn, horizon })) {
         counted += 1
         if (rule.count !== undefined && counted > rule.count) return
-        if (date.compare(horizon) < 0) continue
-        const start = origin.add({ days: date.compare(first) })
-        if (rule.until && isAfter(start, rule.until)) return
-        yield start
+        const days = date.compare(first)
+        if (days < skipped) continue
+        const span = spanAfter(days)
+        if (span.startMs > untilMs) return
+        yield span
     }
 }
 
-function inZone(date: ZonedDateTime, timeZone: TimeZoneId): ZonedDateTime {
-    return date.timeZone === timeZone ? date : toTimeZone(date, timeZone)
-}
-
-function wallDuration(start: ZonedDateTime, end: ZonedDateTime) {
-    return {
-        days: toCalendarDate(end).compare(toCalendarDate(start)),
-        minutes: end.hour * 60 + end.minute - (start.hour * 60 + start.minute)
-    }
-}
-
-function shift(date: ZonedDateTime, duration: { days: number; minutes: number }): ZonedDateTime {
-    return date.add({ days: duration.days }).add({ minutes: duration.minutes })
-}
-
-function instant(date: ZonedDateTime): number {
-    return date.toDate().getTime()
-}
-
-function occurrence<T>(
+function occurrenceFactory<T>(
     series: SchedulerEvent<T>,
-    start: ZonedDateTime,
-    end: ZonedDateTime
-): SchedulerEvent<T> {
-    const rest = { ...series }
-    delete rest.recurrence
-    return {
-        ...rest,
-        id: `${series.id}@${start.toDate().toISOString()}`,
-        seriesId: series.id,
-        start,
-        end,
-        editable: false
-    }
+    timeZone: TimeZoneId
+): (span: InstantSpan) => SchedulerEvent<T> {
+    const { calendar } = series.start
+    const shared = { ...series, seriesId: series.id, editable: false }
+    delete shared.recurrence
+    return ({ startMs, endMs }) => ({
+        ...shared,
+        id: `${series.id}@${new Date(startMs).toISOString()}`,
+        start: toCalendar(zonedAt(startMs, timeZone), calendar),
+        end: toCalendar(zonedAt(endMs, timeZone), calendar)
+    })
 }
 
 function warnUnsupported(id: string, rule: RecurrenceRule): void {

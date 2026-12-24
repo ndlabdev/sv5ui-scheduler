@@ -3,6 +3,7 @@ import type { StoreMiddleware } from '../../types/mutation.types.js'
 import type { EventPatch } from '../../types/mutation.types.js'
 import type { DateRange } from '../../types/range.types.js'
 import type { ExpandOptions } from '../recurrence/expand.js'
+import { createExpander } from '../recurrence/expander.js'
 import { composeMiddleware, type PatchSink } from './middleware.js'
 import { applyPatch } from './patch.js'
 import { emptyIndex, queryIndex, type EventIndex } from './sorted-index.js'
@@ -12,6 +13,7 @@ export class EventStore<T = unknown> {
     #version = $state(0)
     readonly #sink: PatchSink<T>
     readonly #expansion: () => ExpandOptions
+    readonly #expand = createExpander<T>()
 
     constructor(
         middleware: readonly StoreMiddleware<T>[] = [],
@@ -42,7 +44,7 @@ export class EventStore<T = unknown> {
     }
 
     query(range: DateRange): SchedulerEvent<T>[] {
-        return queryIndex(this.#index, range, this.#expansion())
+        return queryIndex(this.#index, range, this.#expansion(), this.#expand)
     }
 
     series(): SchedulerEvent<T>[] {

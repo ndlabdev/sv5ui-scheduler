@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **WeekView**, **DayView**: the all-day row is always drawn, so an event can be dropped there at any time. Set `allDayRow="auto"` to draw it only while it holds an event or one is dragged. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **Scheduler**: recurring events are expanded once per range and kept while the series stays the same, so changing one event no longer redraws the occurrences of every series. The first view of a year with many series is several times faster. ([#87](https://github.com/ndlabdev/sv5ui-scheduler/pull/87))
 
 ### Fixed
 
