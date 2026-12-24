@@ -114,6 +114,12 @@ export const demoGroups: DemoGroup[] = [
                     'Load only the visible range from a slow API, with caching and errors.',
                 icon: 'lucide:cloud-download',
                 href: resolve('/demos/async-source')
+            },
+            {
+                title: 'Import and export',
+                description: 'Read .ics files of other calendars and write your own.',
+                icon: 'lucide:calendar-sync',
+                href: resolve('/demos/icalendar')
             }
         ]
     },

@@ -250,6 +250,31 @@ Pass `createPanel` and a panel opens inside the calendar after a drag over empty
 {/snippet}
 ```
 
+## Import and export
+
+`@sv5ui/scheduler/ical` reads and writes iCalendar (`.ics`) files, the format mail clients and calendar apps exchange. It is an entry of its own, so an app that does not import it does not load it.
+
+```ts
+import { parseICalendar, toICalendar } from '@sv5ui/scheduler/ical'
+
+const { events, skipped, adjusted } = parseICalendar(await file.text(), {
+    timeZone: 'Europe/London',
+    map: ({ categories }) => ({ calendarId: categories[0] })
+})
+
+const text = toICalendar(events, { name: 'Team calendar', timeZone: 'Europe/London' })
+```
+
+Both are plain functions that also run on the server. Opening a file and offering a download stay with your app.
+
+- Recurring events, their changed and excluded occurrences, all-day events and time zones survive a round trip. A weekly event keeps its clock time when the clocks change.
+- `timeZone` applies to all-day events and to times without a zone. Use the one the scheduler shows.
+- Nothing in a file makes the parser throw. `skipped` lists the events left out, with the line and the reason: `invalid`, `unsupported` (hourly rules, for example) or `cancelled`. `adjusted` lists the events that are returned with an assumption, such as 30 minutes for one without an end.
+- `limit` stops reading after 10000 events unless you set another number, and `truncated` says so.
+- `map` fills what the format has no field for. When reading it gets the description, location, link, categories and calendar name; when writing it supplies them. `resourceId`, `calendarId`, `color`, `editable`, `background` and `data` are not in the file otherwise.
+- The text in a file comes from outside. Escape a description before rendering it as HTML, and check a link before using it.
+- When a file holds several versions of one event, the latest is read. An event that replaces an occurrence gets the id the occurrence had.
+
 ## Loading on demand
 
 Pass `source` instead of `events` and the scheduler asks only for the range on screen. Held ranges are not requested again, stale requests are aborted, a slow request shows a thin progress bar, and `onLoadError` reports failures. To fetch again, pass a new function. Besides the events in the range, return every series that reaches it and every event whose `originalStart` is in it, wherever that event is now.

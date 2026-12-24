@@ -50,6 +50,7 @@ src/lib/
   types/                public types, one file per concern (context, layout, view, interaction, ...)
   config/               defineSchedulerConfig, getComponentConfig
   locales/              one file per locale; index.ts is the ./locales entry
+  ical/                 iCalendar import and export; index.ts is the ./ical entry, imported by nothing else
   dom/                  browser helpers shared by interactions and components
   core/                 pure logic, tested in node
     time/               zone, range, week, format, scale (public TimeScale)
@@ -72,7 +73,7 @@ src/demo/               demo-only parts (nav, sample data, PageHeader, DemoCard,
 
 Each public component: `Component.svelte`, `component.types.ts`, `component.variants.ts`, `Component.svelte.spec.ts`, `index.ts`. A part private to one component lives in that component's folder; a part used by several lives in `components/shared/`. Every area barrel (`types`, `core`, `components`, `interactions`, `config`) is an explicit named list.
 
-Imports only point down the layers: `types`, then `config`, `locales` and `dom`, then `core`, `interactions` and `components` (`shared` and `event` below `views` and `sidebar`, `Scheduler` on top). `eslint.config.js` enforces the order with `no-restricted-imports`; when it fires, move the code, not the rule.
+Imports only point down the layers: `types`, then `config`, `locales` and `dom`, then `core`, `interactions` and `components` (`shared` and `event` below `views` and `sidebar`, `Scheduler` on top). `ical` stands apart: it imports `types` and `core`, and nothing imports it. `eslint.config.js` enforces the order with `no-restricted-imports`; when it fires, move the code, not the rule.
 
 ## Local notes
 

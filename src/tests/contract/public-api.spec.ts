@@ -130,6 +130,20 @@ const PUBLIC_LOCALES = [
     'zh'
 ]
 
+const ICAL_ENTRY = 'src/lib/ical/index.ts'
+const ICAL_TYPES = [
+    'ICalendarAdjustment',
+    'ICalendarDetails',
+    'ICalendarFields',
+    'ICalendarIssue',
+    'ICalendarSkipReason',
+    'ICalendarSource',
+    'ParseICalendarOptions',
+    'ParsedICalendar',
+    'ToICalendarOptions'
+]
+
+const RELATIVE_IMPORT = /(?:from|import)\s+'(\.[^']+)'/g
 const STAR_EXPORT = /export\s+\*\s+from\s+'([^']+)'/g
 const NAMED_EXPORT = /export\s+(type\s+)?\{([^}]*)\}/g
 
@@ -160,6 +174,16 @@ function namedExports(source: string): { types: string[]; values: string[] } {
     return { types, values }
 }
 
+function reachableFrom(entry: string): string[] {
+    const reached = new Set([entry])
+    for (const path of reached) {
+        for (const [, target] of read(path).matchAll(RELATIVE_IMPORT)) {
+            reached.add(join(dirname(path), target).replace(/\.js$/, '.ts'))
+        }
+    }
+    return [...reached]
+}
+
 describe('root entry', () => {
     const source = read(ROOT)
 
@@ -174,6 +198,31 @@ describe('locales entry', () => {
         const source = read(LOCALES_ENTRY)
         expect(starTargets(source)).toEqual([])
         expect(namedExports(source).values.sort()).toEqual(PUBLIC_LOCALES)
+    })
+})
+
+describe('ical entry', () => {
+    const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+
+    it('exports exactly the agreed names', () => {
+        const source = read(ICAL_ENTRY)
+        expect(starTargets(source)).toEqual([])
+        expect(namedExports(source).values.sort()).toEqual(['parseICalendar', 'toICalendar'])
+        expect(namedExports(source).types.sort()).toEqual(ICAL_TYPES)
+    })
+
+    it('is a separate entry of the package', () => {
+        expect(manifest.exports['./ical'].default).toBe('./dist/ical/index.js')
+    })
+
+    it('adds nothing to the main entry', () => {
+        expect(reachableFrom(ROOT).filter((path) => path.includes('/ical/'))).toEqual([])
+    })
+
+    it('brings no component and no store along', () => {
+        const reached = reachableFrom(ICAL_ENTRY)
+        expect(reached.length).toBeGreaterThan(10)
+        expect(reached.filter((path) => path.includes('.svelte'))).toEqual([])
     })
 })
 
