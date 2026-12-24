@@ -4,7 +4,7 @@ import type { DateRange, TimeZoneId } from '../../types/range.types.js'
 import type { EventSource, EventSourceFn } from '../../types/source.types.js'
 import { overlaps } from '../time/range.js'
 import { cover, EMPTY_COVERAGE, uncovered, type Coverage } from '../time/coverage.js'
-import { normalizeEvents, warnDuplicateId } from './normalize.js'
+import { isReplacement, normalizeEvents, warnDuplicateId } from './normalize.js'
 
 export type LoadResult<T = unknown> =
     { status: 'loaded'; events: SchedulerEvent<T>[] } | { status: 'superseded' }
@@ -83,7 +83,7 @@ function createFunctionLoader<T>(
     function cached(range: DateRange): SchedulerEvent<T>[] {
         return zoned
             .normalize([...inputs.values()])
-            .filter((event) => event.recurrence !== undefined || overlaps(event, range))
+            .filter((event) => isKeptEverywhere(event) || overlaps(event, range))
     }
 
     function remember(batch: readonly EventInput<T>[]): void {
@@ -152,6 +152,10 @@ function createFunctionLoader<T>(
             abandon()
         }
     }
+}
+
+function isKeptEverywhere(event: SchedulerEvent): boolean {
+    return event.recurrence !== undefined || isReplacement(event)
 }
 
 function rangeKey(range: DateRange): string {

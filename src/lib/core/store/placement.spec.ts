@@ -252,3 +252,56 @@ it('does not read the store without rules', () => {
     expect(setup({}, [], { query }).create(nine)).toBeNull()
     expect(query).not.toHaveBeenCalled()
 })
+
+describe('a series and the events that replace its occurrences', () => {
+    const series = event('s', '2026-09-07T09:00', '2026-09-07T10:00', {
+        recurrence: { freq: 'daily', count: 5 }
+    })
+    const replacement = event('r', '2026-09-09T14:00', '2026-09-09T15:00', {
+        seriesId: 's',
+        originalStart: at('2026-09-09T09:00')
+    })
+    const busy = event('busy', '2026-09-09T11:00', '2026-09-09T12:00')
+
+    const check = (related: SchedulerEvent[], events: SchedulerEvent[]) => {
+        const store = new EventStore<unknown>([], () => ({ weekStartsOn: 1, timeZone: ZONE }))
+        store.apply({ type: 'reset', events })
+        const after = { ...series, start: at('2026-09-07T11:00'), end: at('2026-09-07T12:00') }
+        return checkPlacement(
+            {
+                kind: 'move',
+                eventId: 's',
+                before: series,
+                after,
+                related: related.map((item) => ({
+                    kind: 'update',
+                    eventId: item.id,
+                    before: replacement,
+                    after: item
+                }))
+            },
+            {
+                rules: { allowOverlap: false, withinBusinessHours: false },
+                timeZone: ZONE,
+                weekStartsOn: 1,
+                businessHours: OPEN,
+                holidays: [],
+                range: { start: at('2026-09-07T00:00'), end: at('2026-09-14T00:00') },
+                query: (range) => store.query(range),
+                replacements: (seriesId) => store.replacements(seriesId)
+            }
+        )
+    }
+
+    it('does not count the date a replacement left', () => {
+        const moved = { ...replacement, originalStart: at('2026-09-09T11:00') }
+        expect(check([], [series, busy])).toBe('overlap')
+        expect(check([moved], [series, replacement, busy])).toBeNull()
+    })
+
+    it('does not count its own replacements as being in the way', () => {
+        const atEleven = { ...replacement, start: busy.start, end: busy.end }
+        const moved = { ...atEleven, originalStart: at('2026-09-09T11:00') }
+        expect(check([moved], [series, atEleven])).toBeNull()
+    })
+})

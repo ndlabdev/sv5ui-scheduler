@@ -47,6 +47,16 @@ export const ru: SchedulerLabels = {
     event: (event, start, end) => `${event.title}, с ${start} до ${end}`,
     close: 'Закрыть',
     deleteEvent: 'Удалить событие',
+    recurring: {
+        editTitle: 'Изменить повторяющееся событие',
+        deleteTitle: 'Удалить повторяющееся событие',
+        occurrence: 'Только это событие',
+        following: 'Это и последующие события',
+        series: 'Все события',
+        save: 'Сохранить',
+        delete: 'Удалить',
+        cancel: 'Отмена'
+    },
     announce: {
         created: (event) => `Создано: ${event.title}`,
         moved: (event, start) => `${event.title} перенесено на ${start}`,

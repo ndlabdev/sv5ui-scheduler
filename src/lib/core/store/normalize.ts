@@ -20,8 +20,9 @@ export function normalizeEvent<T>(input: EventInput<T>, timeZone: TimeZoneId): S
     if (!isAfter(end, start)) {
         throw new RangeError(`Event ${input.id} must end after it starts`)
     }
-    const { recurrence, ...rest } = input
+    const { recurrence, originalStart, ...rest } = input
     const event: SchedulerEvent<T> = { ...rest, start, end }
+    if (originalStart !== undefined) event.originalStart = toZoned(originalStart, zone)
     if (recurrence) event.recurrence = normalizeRecurrence(recurrence, zone)
     return event
 }
@@ -99,10 +100,18 @@ const COMPARED_FIELDS = [
     'allDay',
     'resourceId',
     'calendarId',
+    'seriesId',
     'editable',
     'background',
     'color'
 ] as const
+
+export type Replacement<T = unknown> = SchedulerEvent<T> &
+    Required<Pick<SchedulerEvent<T>, 'seriesId' | 'originalStart'>>
+
+export function isReplacement<T>(event: SchedulerEvent<T>): event is Replacement<T> {
+    return event.seriesId !== undefined && event.originalStart !== undefined
+}
 
 export function isEditable(
     event: Pick<SchedulerEvent, 'editable' | 'background'>,
@@ -129,7 +138,7 @@ export function isSameEvent(a: SchedulerEvent, b: SchedulerEvent): boolean {
     if (!COMPARED_FIELDS.every((field) => (a[field] ?? undefined) === (b[field] ?? undefined))) {
         return false
     }
-    return sameRule(a.recurrence, b.recurrence)
+    return sameInstant(a.originalStart, b.originalStart) && sameRule(a.recurrence, b.recurrence)
 }
 
 export function sameRule(a: RecurrenceRule | undefined, b: RecurrenceRule | undefined): boolean {

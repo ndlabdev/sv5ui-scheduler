@@ -9,6 +9,7 @@ import type {
     WeekDay
 } from '../../types/range.types.js'
 import { expandSeries } from '../recurrence/expand.js'
+import { instant } from '../recurrence/spans.js'
 import { holidaysByDate, openMinutes } from '../time/day-flags.js'
 import { splitByDay } from '../time/range.js'
 import { atClockMinutes, isAfter, isBefore, toZoned } from '../time/zone.js'
@@ -28,14 +29,20 @@ export interface PlacementContext<T = unknown> {
     readonly holidays: readonly Holiday[]
     readonly range: DateRange
     readonly query: (range: DateRange) => readonly SchedulerEvent<T>[]
+    readonly replacements?: (seriesId: string) => readonly SchedulerEvent<T>[]
 }
 
-export type PlacementChange<T = unknown> = Omit<Mutation<T>, 'id'>
+type ChangeOf<T> = Pick<Mutation<T>, 'kind' | 'eventId' | 'before' | 'after'>
+
+export interface PlacementChange<T = unknown> extends ChangeOf<T> {
+    readonly related?: readonly ChangeOf<T>[]
+}
 
 interface Placing<T> {
     readonly kind: Placement<T>['kind']
     readonly before: SchedulerEvent<T> | null
     readonly after: SchedulerEvent<T>
+    readonly related: readonly ChangeOf<T>[]
 }
 
 export function checkPlacement<T>(
@@ -44,7 +51,7 @@ export function checkPlacement<T>(
 ): PlacementRefusal | null {
     const { kind, before, after } = change
     if (kind === 'delete' || !after || !hasRules(context.rules)) return null
-    return refusalOf({ kind, before, after }, context)
+    return refusalOf({ kind, before, after, related: change.related ?? [] }, context)
 }
 
 function refusalOf<T>(placing: Placing<T>, context: PlacementContext<T>): PlacementRefusal | null {
@@ -52,8 +59,8 @@ function refusalOf<T>(placing: Placing<T>, context: PlacementContext<T>): Placem
     const stays = before !== null && takesSamePlace(before, after)
     if (stays && before.calendarId === after.calendarId) return null
 
-    const spans = spansOf(after, context)
-    const overlapping = overlappingEvents(after, spans, context)
+    const spans = spansOf(placing, context)
+    const overlapping = overlappingEvents(placing, spans, context)
     const placement = placementOf(placing, overlapping)
     const refusal = stays || after.background ? null : refusalByTime(placement, spans, context)
     if (refusal) return refusal
@@ -89,7 +96,7 @@ function hasRules<T>(rules: PlacementRules<T>): boolean {
     return !rules.allowOverlap || rules.withinBusinessHours || rules.canPlace !== undefined
 }
 
-function takesSamePlace(a: SchedulerEvent, b: SchedulerEvent): boolean {
+export function takesSamePlace(a: SchedulerEvent, b: SchedulerEvent): boolean {
     return (
         a.start.compare(b.start) === 0 &&
         a.end.compare(b.end) === 0 &&
@@ -101,30 +108,40 @@ function takesSamePlace(a: SchedulerEvent, b: SchedulerEvent): boolean {
 }
 
 function spansOf<T>(
-    event: SchedulerEvent<T>,
-    { range, timeZone, weekStartsOn }: PlacementContext<T>
+    { after, related }: Placing<T>,
+    { range, timeZone, weekStartsOn, replacements }: PlacementContext<T>
 ): DateRange[] {
-    if (!event.recurrence) return [{ start: event.start, end: event.end }]
-    return expandSeries(event, range, { timeZone, weekStartsOn }).map(({ event: occurrence }) => ({
-        start: occurrence.start,
-        end: occurrence.end
-    }))
+    if (!after.recurrence) return [{ start: after.start, end: after.end }]
+    const changed = related.flatMap((change) => change.after ?? [])
+    const changedIds = new Set(related.map(({ eventId }) => eventId))
+    const stored = (replacements?.(after.id) ?? []).filter(({ id }) => !changedIds.has(id))
+    const replaced = new Set(
+        [...changed, ...stored]
+            .filter(({ seriesId }) => seriesId === after.id)
+            .flatMap(({ originalStart }) => (originalStart ? [instant(originalStart)] : []))
+    )
+    return expandSeries(after, range, { timeZone, weekStartsOn })
+        .filter(({ startMs }) => !replaced.has(startMs))
+        .map(({ event: { start, end } }) => ({ start, end }))
 }
 
 function overlappingEvents<T>(
-    placed: SchedulerEvent<T>,
+    { after, related }: Placing<T>,
     spans: readonly DateRange[],
     { query }: PlacementContext<T>
 ): SchedulerEvent<T>[] {
-    if (placed.background) return []
-    const found = spans.flatMap((span) => query(span).filter((other) => collides(placed, other)))
+    if (after.background) return []
+    const own = new Set([after.id, ...related.map(({ eventId }) => eventId)])
+    const isOwn = ({ id, seriesId }: SchedulerEvent<T>) =>
+        own.has(id) || (seriesId !== undefined && own.has(seriesId))
+    const found = spans.flatMap((span) =>
+        query(span).filter((other) => !isOwn(other) && collides(after, other))
+    )
     return [...new Map(found.map((event) => [event.id, event])).values()]
 }
 
 function collides(placed: SchedulerEvent, other: SchedulerEvent): boolean {
     return (
-        other.id !== placed.id &&
-        other.seriesId !== placed.id &&
         !other.background &&
         other.resourceId === placed.resourceId &&
         isAllDay(other) === isAllDay(placed)

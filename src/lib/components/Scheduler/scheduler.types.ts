@@ -10,6 +10,7 @@ import type {
     SlotSelection
 } from '../../types/interaction.types.js'
 import type { LayoutStrategy } from '../../types/layout.types.js'
+import type { OccurrenceEdit } from '../../types/occurrence.types.js'
 import type { Placement } from '../../types/placement.types.js'
 import type { StoreMiddleware } from '../../types/mutation.types.js'
 import type { ViewDefinition } from '../../types/view.types.js'
@@ -259,6 +260,21 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * @default true
          */
         editable?: boolean
+
+        /**
+         * What a change to one occurrence of a recurring event applies to.
+         * `'ask'` lets the user choose between this event, this and following
+         * events, and all events. `'occurrence'`, `'following'` and `'series'`
+         * apply that choice without asking, and refuse a change it cannot
+         * express. A function decides per change. `false` keeps occurrences
+         * read only.
+         *
+         * One occurrence is saved as a `create` with `seriesId` and
+         * `originalStart`; the other choices change the series and list what
+         * else has to be saved in `mutation.related`.
+         * @default 'ask'
+         */
+        occurrenceEdit?: OccurrenceEdit<T>
 
         /**
          * Let events share time. `false` refuses to create, move or resize an

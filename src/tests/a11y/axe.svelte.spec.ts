@@ -79,6 +79,23 @@ describe('accessibility', () => {
         expect(await audit(document.body)).toEqual([])
     })
 
+    it('the question about an occurrence has no axe violations', async () => {
+        const events = [
+            input('weekly', '2026-09-07T09:00', '2026-09-07T10:00', {
+                recurrence: { freq: 'daily' }
+            })
+        ]
+        const { container } = mount({ events, view: 'week' })
+        tap(container.querySelector<HTMLElement>('[data-sch-event-id^="weekly@2026-09-09"]')!)
+        await settle()
+        document.querySelector<HTMLElement>('[aria-label="Delete event"]')!.click()
+        await expect
+            .poll(() => document.querySelector('[data-sch-occurrence-question]'))
+            .not.toBeNull()
+        await animationsDone()
+        expect(await audit(document.body)).toEqual([])
+    })
+
     it('an open overflow list has no axe violations', async () => {
         const { container } = mount({ view: 'month' })
         tap(container.querySelector<HTMLElement>('[data-sch-more="2026-09-15"]')!)

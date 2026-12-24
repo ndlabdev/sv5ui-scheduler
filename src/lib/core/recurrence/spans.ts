@@ -34,13 +34,18 @@ export function instant(date: ZonedDateTime): number {
     return date.toDate().getTime()
 }
 
-function wallDuration(start: ZonedDateTime, end: ZonedDateTime) {
+export interface WallDuration {
+    readonly days: number
+    readonly minutes: number
+}
+
+export function wallDuration(start: ZonedDateTime, end: ZonedDateTime): WallDuration {
     return {
         days: toCalendarDate(end).compare(toCalendarDate(start)),
         minutes: end.hour * 60 + end.minute - (start.hour * 60 + start.minute)
     }
 }
 
-function shift(date: ZonedDateTime, duration: { days: number; minutes: number }): ZonedDateTime {
+export function shift(date: ZonedDateTime, duration: WallDuration): ZonedDateTime {
     return date.add({ days: duration.days }).add({ minutes: duration.minutes })
 }

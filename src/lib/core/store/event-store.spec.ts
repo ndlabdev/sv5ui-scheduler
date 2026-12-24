@@ -1,4 +1,4 @@
-import { parseZonedDateTime } from '@internationalized/date'
+import { parseZonedDateTime, toTimeZone } from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { StoreMiddleware } from '../../types/mutation.types.js'
@@ -106,5 +106,65 @@ describe('EventStore with a recurring series', () => {
         store.query(week)
         store.apply({ type: 'upsert', event: { ...daily, title: 'renamed' } })
         expect(store.query(week).map((e) => e.title)).toEqual(['renamed', 'renamed', 'renamed'])
+    })
+})
+
+describe('events that replace an occurrence', () => {
+    const daily: SchedulerEvent = { ...event('s'), recurrence: { freq: 'daily', count: 3 } }
+    const week = createRange(at('00:00'), at('00:00').add({ days: 7 }))
+    const replacement = (id: string, days: number, movedBy: number): SchedulerEvent => ({
+        ...event(id),
+        seriesId: 's',
+        originalStart: daily.start.add({ days }),
+        start: at('15:00').add({ days: movedBy }),
+        end: at('16:00').add({ days: movedBy })
+    })
+    const setup = (events: SchedulerEvent[]) => {
+        const store = new EventStore([], () => ({ weekStartsOn: 1, editable: true }))
+        store.apply({ type: 'reset', events })
+        return { store, shown: () => store.query(week).map(({ id }) => id) }
+    }
+
+    it('take its place, also when they were moved out of the range', () => {
+        const near = setup([daily, replacement('r', 1, 1)])
+        expect(near.shown()).toEqual([
+            's@2026-09-12T09:00:00.000Z',
+            'r',
+            's@2026-09-14T09:00:00.000Z'
+        ])
+        const far = setup([daily, replacement('r', 1, 40)])
+        expect(far.shown()).toEqual(['s@2026-09-12T09:00:00.000Z', 's@2026-09-14T09:00:00.000Z'])
+        far.store.apply({ type: 'remove', eventId: 'r' })
+        expect(far.shown()).toHaveLength(3)
+    })
+
+    it('compare the start as an instant, whatever its zone', () => {
+        const other = replacement('r', 1, 1)
+        const originalStart = toTimeZone(daily.start.add({ days: 1 }), 'Asia/Ho_Chi_Minh')
+        expect(setup([daily, { ...other, originalStart }]).shown()).toHaveLength(3)
+    })
+
+    it('are ordinary events when their series is gone', () => {
+        expect(setup([replacement('r', 1, 1)]).shown()).toEqual(['r'])
+    })
+
+    it('never leave two events with one id', () => {
+        const id = 's@2026-09-13T09:00:00.000Z'
+        const { store, shown } = setup([daily, { ...replacement(id, 2, 2) }])
+        expect(new Set(shown()).size).toBe(3)
+        const other = shown().find((item) => item !== id && item.startsWith(id))!
+        expect(store.occurrence(other)?.start.day).toBe(13)
+        expect(store.occurrence(id)).toBeUndefined()
+    })
+
+    it('are found by series, and occurrences by id', () => {
+        const { store } = setup([daily, replacement('r', 1, 1)])
+        expect(store.replacements('s').map(({ id }) => id)).toEqual(['r'])
+        const found = store.occurrence('s@2026-09-14T09:00:00.000Z')
+        expect(found?.seriesId).toBe('s')
+        expect(found?.editable).toBeUndefined()
+        for (const id of ['s@2026-09-13T09:00:00.000Z', 's@2026-09-20T09:00:00.000Z', 's@x', 'q']) {
+            expect(store.occurrence(id)).toBeUndefined()
+        }
     })
 })

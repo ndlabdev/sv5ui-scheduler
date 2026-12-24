@@ -28,6 +28,14 @@ export interface Mutation<T = unknown> {
      * State after the change. `null` when `kind` is `'delete'`.
      */
     after: SchedulerEvent<T> | null
+
+    /**
+     * Changes to other events that belong to this one and have to be saved
+     * with it, all or none. Set when a change to an occurrence also changes
+     * its series or the events that replace occurrences. They are applied and
+     * rolled back together, and `onMutate` is called once for all of them.
+     */
+    related?: Mutation<T>[]
 }
 
 /**
@@ -41,7 +49,9 @@ export type ConflictResolution = 'keep-server' | 'keep-local'
  * conflict. When it carries a different `id`, as servers assigning ids on
  * create do, the event adopts that id, and changes made meanwhile are saved
  * under it. A difference in `data` alone is not a conflict: the returned `data`
- * is kept, and an answer without `data` leaves the local one. When the event
+ * is kept, and an answer without `data`, `seriesId` or `originalStart` leaves
+ * the local ones. The answer is about `mutation.after`; events in `related` are
+ * confirmed as sent, and follow the series when it gets another `id`. When the event
  * was changed again before the answer arrived, the later change stays and its
  * own answer decides. Either way the confirmed state is
  * written back to the store, so a refetch that landed while the save was in

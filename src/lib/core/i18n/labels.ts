@@ -1,7 +1,8 @@
 import type { SchedulerLabels } from '../../types/labels.types.js'
 import { en } from '../../locales/en.js'
 
-export type PartialLabels = Partial<Omit<SchedulerLabels, 'announce'>> & {
+export type PartialLabels = Partial<Omit<SchedulerLabels, 'announce' | 'recurring'>> & {
+    recurring?: Partial<SchedulerLabels['recurring']>
     announce?: Partial<SchedulerLabels['announce']>
 }
 
@@ -9,10 +10,11 @@ export const defaultLabels: SchedulerLabels = en
 
 export function mergeLabels(overrides: PartialLabels | undefined): SchedulerLabels {
     if (!overrides) return defaultLabels
-    const { announce, ...rest } = overrides
+    const { announce, recurring, ...rest } = overrides
     return {
         ...defaultLabels,
         ...rest,
+        recurring: { ...defaultLabels.recurring, ...recurring },
         announce: { ...defaultLabels.announce, ...announce }
     }
 }

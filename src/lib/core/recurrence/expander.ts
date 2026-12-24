@@ -23,7 +23,7 @@ export function createExpander<T>(): ExpandSeries<T> {
 
     return (series, range, options) => {
         const limit = options.limit ?? DEFAULT_LIMIT
-        const settings = `${options.timeZone ?? ''}|${options.weekStartsOn}`
+        const settings = `${options.timeZone ?? ''}|${options.weekStartsOn}|${options.editable === true}`
         const known = heldBySeries.get(series)
         const held = known?.settings === settings ? known : emptyFor<T>(settings)
         const gaps = uncovered(held.coverage, range)

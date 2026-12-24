@@ -6,7 +6,8 @@ import type { ExpandOptions } from '../recurrence/expand.js'
 import { createExpander } from '../recurrence/expander.js'
 import { composeMiddleware, type PatchSink } from './middleware.js'
 import { applyPatch } from './patch.js'
-import { emptyIndex, queryIndex, type EventIndex } from './sorted-index.js'
+import type { Replacement } from './normalize.js'
+import { emptyIndex, findOccurrence, queryIndex, type EventIndex } from './sorted-index.js'
 
 export class EventStore<T = unknown> {
     #index = $state.raw<EventIndex<T>>(emptyIndex())
@@ -33,6 +34,14 @@ export class EventStore<T = unknown> {
 
     get(eventId: string): SchedulerEvent<T> | undefined {
         return this.#index.byId.get(eventId)
+    }
+
+    occurrence(eventId: string): SchedulerEvent<T> | undefined {
+        return findOccurrence(this.#index, eventId, this.#expansion())
+    }
+
+    replacements(seriesId: string): Replacement<T>[] {
+        return this.#index.replacements.filter((event) => event.seriesId === seriesId)
     }
 
     has(eventId: string): boolean {

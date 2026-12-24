@@ -42,6 +42,16 @@ export const ko: SchedulerLabels = {
     event: (event, start, end) => `${event.title}, ${start}부터 ${end}까지`,
     close: '닫기',
     deleteEvent: '일정 삭제',
+    recurring: {
+        editTitle: '반복 일정 수정',
+        deleteTitle: '반복 일정 삭제',
+        occurrence: '이 일정',
+        following: '이 일정 및 향후 일정',
+        series: '모든 일정',
+        save: '저장',
+        delete: '삭제',
+        cancel: '취소'
+    },
     announce: {
         created: (event) => `${event.title} 일정을 만들었습니다`,
         moved: (event, start) => `${event.title} 일정을 ${start}(으)로 옮겼습니다`,

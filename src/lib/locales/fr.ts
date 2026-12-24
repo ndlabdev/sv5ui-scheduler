@@ -45,6 +45,16 @@ export const fr: SchedulerLabels = {
     event: (event, start, end) => `${event.title}, de ${start} à ${end}`,
     close: 'Fermer',
     deleteEvent: "Supprimer l'événement",
+    recurring: {
+        editTitle: "Modifier l'événement périodique",
+        deleteTitle: "Supprimer l'événement périodique",
+        occurrence: 'Cet événement',
+        following: 'Cet événement et les suivants',
+        series: 'Tous les événements',
+        save: 'Enregistrer',
+        delete: 'Supprimer',
+        cancel: 'Annuler'
+    },
     announce: {
         created: (event) => `${event.title} créé`,
         moved: (event, start) => `${event.title} déplacé : ${start}`,

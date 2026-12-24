@@ -145,14 +145,14 @@ export interface InteractionContext<T = unknown> {
      * the placement rules refuse it: nothing changes and the reason is
      * announced.
      */
-    commit: (mutation: Omit<Mutation<T>, 'id'>) => boolean
+    commit: (mutation: Omit<Mutation<T>, 'id' | 'related'>) => boolean
 
     /**
      * Ask the placement rules (`allowOverlap`, `withinBusinessHours` and
      * `canPlace`) about a change without making it. `null` means it is
      * allowed.
      */
-    checkPlacement: (mutation: Omit<Mutation<T>, 'id'>) => PlacementRefusal | null
+    checkPlacement: (mutation: Omit<Mutation<T>, 'id' | 'related'>) => PlacementRefusal | null
 
     /**
      * Preview state read by views while a gesture is in progress. Set to
@@ -170,7 +170,7 @@ export interface InteractionContext<T = unknown> {
  */
 export type DragSourceData<T = unknown> = Omit<
     EventInput<T>,
-    'id' | 'start' | 'end' | 'recurrence'
+    'id' | 'start' | 'end' | 'recurrence' | 'originalStart'
 > & {
     /**
      * Identity of the created event.
