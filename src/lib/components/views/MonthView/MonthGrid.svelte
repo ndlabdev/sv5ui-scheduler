@@ -3,11 +3,15 @@
     import type { SchedulerEvent } from '../../../types/event.types.js'
     import type { SpanPosition } from '../../../types/layout.types.js'
     import type { ViewProps } from '../../../types/view.types.js'
-    import { countByCell, insertSpans, overflowByCell } from '../../../core/layout/spans.js'
+    import {
+        countByCell,
+        insertSpans,
+        overflowByCell,
+        spansOnDay
+    } from '../../../core/layout/spans.js'
     import {
         formatDayNumber,
         formatLongDate,
-        formatPopoverDay,
         formatWeekdayCompact,
         formatWeekdayLong
     } from '../../../core/time/format.js'
@@ -17,7 +21,7 @@
     import { isEditable } from '../../../core/store/normalize.js'
     import { isSameDay } from '../../../core/time/zone.js'
     import EventChip from '../../event/EventChip/EventChip.svelte'
-    import AnchoredPopover from '../../shared/AnchoredPopover.svelte'
+    import EventOverflow from '../../event/EventOverflow/EventOverflow.svelte'
     import EventPopover from '../../event/EventPopover/EventPopover.svelte'
     import EventTrigger from '../../shared/EventTrigger.svelte'
     import WeekNumber from '../../shared/WeekNumber.svelte'
@@ -98,16 +102,6 @@
 
     const draggable = (event: SchedulerEvent<T>) =>
         isEditable(event, scheduler.editable) ? classes.eventDraggable() : ''
-
-    function spansOn(dayIndex: number) {
-        const row = Math.floor(dayIndex / columnsPerRow)
-        const column = dayIndex % columnsPerRow
-        return spans
-            .filter(
-                (span) => span.row === row && span.startColumn <= column && span.endColumn > column
-            )
-            .sort((a, b) => a.lane - b.lane)
-    }
 
     function cellLabel(day: ZonedDateTime, dayIndex: number): string {
         const date = formatLongDate(day, scheduler.locale)
@@ -219,73 +213,20 @@
                                     {/if}
                                 </div>
                                 {#if more > 0}
-                                    <AnchoredPopover
-                                        side="bottom"
-                                        align="end"
-                                        class={classes.moreTrigger({
-                                            class: compact ? classes.moreTriggerCompact() : ''
-                                        })}
-                                        contentClass={classes.popover()}
-                                    >
-                                        {#snippet trigger(props)}
-                                            <button
-                                                {...props}
-                                                type="button"
-                                                class={classes.more()}
-                                                data-sch-more={isoDate(day)}
-                                                aria-label={scheduler.labels.more(more)}
-                                            >
-                                                +{more}
-                                            </button>
-                                        {/snippet}
-                                        {#snippet panel()}
-                                            <p class={classes.popoverTitle()}>
-                                                {formatPopoverDay(day, scheduler.locale)}
-                                            </p>
-                                            <div
-                                                class={classes.popoverList()}
-                                                data-sch-more-list={isoDate(day)}
-                                            >
-                                                {#each spansOn(dayIndex) as span (span.event.id)}
-                                                    <EventPopover
-                                                        event={span.event}
-                                                        {scheduler}
-                                                        enabled={detailPopover}
-                                                        detail={snippets.detail}
-                                                        onDelete={onDeleteEvent}
-                                                        onOpen={onOpenEvent}
-                                                        onSelect={onSelectEvent}
-                                                    >
-                                                        {#snippet children(details)}
-                                                            {#if snippets.event}
-                                                                <EventTrigger
-                                                                    snippet={snippets.event}
-                                                                    props={eventProps(span)}
-                                                                    trigger={details}
-                                                                />
-                                                            {:else}
-                                                                <EventChip
-                                                                    {...details}
-                                                                    event={span.event}
-                                                                    color={eventColor(
-                                                                        span.event,
-                                                                        scheduler.calendars
-                                                                    )}
-                                                                    position={span}
-                                                                    variant="solid"
-                                                                    size="sm"
-                                                                    locale={scheduler.locale}
-                                                                    hour12={scheduler.hour12}
-                                                                    selected={selectedEventId ===
-                                                                        span.event.id}
-                                                                />
-                                                            {/if}
-                                                        {/snippet}
-                                                    </EventPopover>
-                                                {/each}
-                                            </div>
-                                        {/snippet}
-                                    </AnchoredPopover>
+                                    <EventOverflow
+                                        {day}
+                                        count={more}
+                                        spans={() => spansOnDay(spans, dayIndex, columnsPerRow)}
+                                        {eventProps}
+                                        {selectedEventId}
+                                        {scheduler}
+                                        {snippets}
+                                        {detailPopover}
+                                        {onDeleteEvent}
+                                        {onOpenEvent}
+                                        {onSelectEvent}
+                                        class={compact ? classes.moreCompact() : ''}
+                                    />
                                 {/if}
                             </div>
                             {#if snippets.cell}

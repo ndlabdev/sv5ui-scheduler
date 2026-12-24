@@ -33,18 +33,7 @@ export const monthGridVariants = tv({
             'bg-primary text-on-primary flex size-6 items-center justify-center rounded-full px-0'
         ],
         cellHeaderCompact: 'static',
-        moreTrigger: 'inline-flex',
-        moreTriggerCompact: 'absolute inset-x-1 bottom-1 z-10 justify-center',
-        more: [
-            'bg-on-surface/5 text-on-surface-variant hover:bg-on-surface/10 cursor-pointer rounded-full',
-            'px-1.5 py-0.5 text-[10px] leading-none font-semibold',
-            'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none'
-        ],
-        popover: 'w-60 max-w-[calc(100vw-1rem)] p-2',
-        popoverTitle: [
-            'text-on-surface-variant px-1 pb-1.5 text-[11px] font-semibold tracking-wider uppercase'
-        ],
-        popoverList: 'flex flex-col gap-1',
+        moreCompact: 'absolute inset-x-1 bottom-1 z-10 justify-center',
         events: 'pointer-events-none absolute inset-x-0 grid',
         event: 'pointer-events-auto min-w-0 cursor-pointer px-1.5 pt-1 **:cursor-pointer',
         eventDraggable: [

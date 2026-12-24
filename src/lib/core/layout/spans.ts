@@ -56,6 +56,18 @@ export function overflowByCell(
     )
 }
 
+export function spansOnDay<T>(
+    positions: readonly SpanPosition<T>[],
+    dayIndex: number,
+    columnsPerRow: number
+): SpanPosition<T>[] {
+    const row = Math.floor(dayIndex / columnsPerRow)
+    const column = dayIndex % columnsPerRow
+    return positions
+        .filter((p) => p.row === row && p.startColumn <= column && p.endColumn > column)
+        .sort((a, b) => a.lane - b.lane)
+}
+
 function mergeIntoRows<T>(segments: EventSegment<T>[], columnsPerRow: number): RowSpan<T>[] {
     const spans = new Map<string, RowSpan<T>>()
     for (const segment of segments) {
