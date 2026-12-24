@@ -1,15 +1,16 @@
 import type { HitTarget, InteractionPlugin } from '../../types/interaction.types.js'
 import { isEditable } from '../../core/store/normalize.js'
 import type { GestureController } from '../engine/controller.svelte.js'
-import { edgeAt, isPrimaryButton, pointerDrag } from '../engine/pointer.js'
+import { edgeAt, isPrimaryButton, pointerDrag, type PointerDrag } from '../engine/pointer.svelte.js'
 
 export function moveInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
+    let current: PointerDrag | null = null
     return {
         name: 'move',
-        attach: () => () => undefined,
+        attach: () => () => () => current?.cancel(),
         attachEvent: (context, position) => (node) => {
             let anchor: HitTarget | null = null
-            return pointerDrag(node, {
+            const drag = pointerDrag(node, {
                 onStart: ({ event }) => {
                     const rtl = context.scheduler.direction === 'rtl'
                     if (!isPrimaryButton(event) || edgeAt({ node, position, rtl }, event)) {
@@ -19,6 +20,7 @@ export function moveInteraction<T>(controller: GestureController<T>): Interactio
                     anchor = context.hitTest(event.clientX, event.clientY)
                     if (!anchor) return false
                     context.select(position.event.id)
+                    current = drag
                     return true
                 },
                 onMove: ({ x, y }) => {
@@ -31,8 +33,13 @@ export function moveInteraction<T>(controller: GestureController<T>): Interactio
                 onEnd: () => {
                     anchor = null
                     controller.commit()
+                },
+                onCancel: () => {
+                    anchor = null
+                    controller.abandon()
                 }
             })
+            return drag.release
         }
     }
 }

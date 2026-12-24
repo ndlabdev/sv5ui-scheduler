@@ -86,6 +86,8 @@
     )
     const lines = $derived(gridLines(scale))
 
+    const shownDays = $derived(`${isoDate(range.start)}/${isoDate(range.end)}`)
+
     let viewport = $state<HTMLDivElement | null>(null)
     let allDayRow = $state<HTMLElement | null>(null)
     let rowHeight = 0
@@ -102,7 +104,7 @@
 
     $effect(() => {
         const node = viewport
-        void range
+        void shownDays
         if (!node) return
         untrack(() => {
             node.scrollTop = scrollTop({

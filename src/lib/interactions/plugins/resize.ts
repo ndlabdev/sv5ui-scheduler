@@ -3,16 +3,23 @@ import type { HitTarget, InteractionPlugin } from '../../types/interaction.types
 import { isEditable } from '../../core/store/normalize.js'
 import type { ResizeEdge } from '../engine/gesture.js'
 import type { GestureController } from '../engine/controller.svelte.js'
-import { edgeAt, edgeAxis, isPrimaryButton, pointerDrag } from '../engine/pointer.js'
+import {
+    edgeAt,
+    edgeAxis,
+    isPrimaryButton,
+    pointerDrag,
+    type PointerDrag
+} from '../engine/pointer.svelte.js'
 
 export function resizeInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
+    let current: PointerDrag | null = null
     return {
         name: 'resize',
-        attach: () => () => undefined,
+        attach: () => () => () => current?.cancel(),
         attachEvent: (context, position) => (node) => {
             const options = () => ({ node, position, rtl: context.scheduler.direction === 'rtl' })
             let pending: { edge: ResizeEdge; hit: HitTarget } | null = null
-            const stopDrag = pointerDrag(node, {
+            const drag = pointerDrag(node, {
                 onStart: ({ event }) => {
                     if (
                         !isPrimaryButton(event) ||
@@ -23,6 +30,7 @@ export function resizeInteraction<T>(controller: GestureController<T>): Interact
                     const hit = edge && context.hitTest(event.clientX, event.clientY)
                     if (!edge || !hit) return false
                     pending = { edge, hit }
+                    current = drag
                     return true
                 },
                 onMove: ({ x, y }) => {
@@ -37,6 +45,10 @@ export function resizeInteraction<T>(controller: GestureController<T>): Interact
                 onEnd: () => {
                     pending = null
                     controller.commit()
+                },
+                onCancel: () => {
+                    pending = null
+                    controller.abandon()
                 }
             })
             useEventListener(node, 'pointermove', (event) => {
@@ -47,7 +59,7 @@ export function resizeInteraction<T>(controller: GestureController<T>): Interact
             useEventListener(node, 'pointerleave', () => {
                 delete node.dataset.schEdge
             })
-            return stopDrag
+            return drag.release
         }
     }
 }

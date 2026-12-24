@@ -7,9 +7,15 @@ export interface PointerDragOptions {
     onStart: (context: PointerDragContext) => boolean
     onMove: (context: PointerDragContext) => void
     onEnd: (context: PointerDragContext) => void
+    onCancel: () => void
     onTap?: (event: PointerEvent) => void
     moveThreshold?: number
     longPressMs?: number
+}
+
+export interface PointerDrag {
+    readonly cancel: () => void
+    readonly release: () => void
 }
 
 const DEFAULT_THRESHOLD = 3
@@ -17,51 +23,89 @@ const DEFAULT_LONG_PRESS = 300
 const EDGE_SIZE = 6
 const held = new WeakSet<Event>()
 
-export function pointerDrag(node: HTMLElement, options: PointerDragOptions): () => void {
+export function pointerDrag(node: HTMLElement, options: PointerDragOptions): PointerDrag {
     const threshold = options.moveThreshold ?? DEFAULT_THRESHOLD
+    let running = false
+    let released = false
     let moved = false
     let last: PointerDragContext | null = null
+    let drag: ReturnType<typeof usePointerDrag> | undefined
+    let press: ReturnType<typeof longPress> | undefined
     const scroller = createAutoScroller(node.ownerDocument.defaultView ?? window, () => {
         if (last) options.onMove(last)
     })
-    const drag = usePointerDrag({
-        throttle: false,
-        onStart: (context) => {
-            moved = false
-            return options.onStart(context)
-        },
-        onMove: (context) => {
-            if (!moved && Math.hypot(context.dx, context.dy) < threshold) return
-            moved = true
-            last = context
-            scroller.track(context)
-            options.onMove(context)
-        },
-        onEnd: (context) => {
-            scroller.stop()
-            last = null
-            if (moved) swallowNextClick(node)
-            options.onEnd(context)
-        }
-    })
-    const press = longPress(node, {
-        delay: options.longPressMs ?? DEFAULT_LONG_PRESS,
-        threshold,
-        isActive: () => drag.active,
-        onTap: (event) => options.onTap?.(event)
-    })
-    useEventListener(node, 'pointerdown', (event) => {
-        if (event.pointerType !== 'touch' || held.has(event)) drag.handlers.onpointerdown(event)
-        else press.begin(event)
-    })
-    useEventListener(node, 'pointermove', drag.handlers.onpointermove)
-    useEventListener(node, 'pointerup', drag.handlers.onpointerup)
-    useEventListener(node, 'pointercancel', drag.handlers.onpointercancel)
-    return () => {
-        press.cancel()
-        scroller.stop()
-        drag.cancel()
+
+    function start(context: PointerDragContext): boolean {
+        moved = false
+        running = options.onStart(context)
+        return running
     }
+
+    function move(context: PointerDragContext): void {
+        if (isTakenAway(context)) return
+        if (!moved && Math.hypot(context.dx, context.dy) < threshold) return
+        moved = true
+        last = context
+        scroller.track(context)
+        options.onMove(context)
+    }
+
+    function finish(settle: () => void): void {
+        if (!running) return
+        running = false
+        last = null
+        scroller.stop()
+        settle()
+        if (released) close()
+    }
+
+    function drop(context: PointerDragContext): void {
+        if (moved) swallowNextClick(node)
+        options.onEnd(context)
+    }
+
+    const close = $effect.root(() => {
+        const handle = usePointerDrag({
+            throttle: false,
+            onStart: start,
+            onMove: move,
+            onEnd: (context) =>
+                finish(isTakenAway(context) ? options.onCancel : () => drop(context))
+        })
+        const hold = longPress(node, {
+            delay: options.longPressMs ?? DEFAULT_LONG_PRESS,
+            threshold,
+            isActive: () => running,
+            onTap: (event) => options.onTap?.(event)
+        })
+        useEventListener(node, 'pointerdown', (event) => {
+            if (event.pointerType !== 'touch' || held.has(event)) {
+                handle.handlers.onpointerdown(event)
+            } else hold.begin(event)
+        })
+        useEventListener(node, 'pointermove', handle.handlers.onpointermove)
+        useEventListener(node, 'pointerup', handle.handlers.onpointerup)
+        useEventListener(node, 'pointercancel', handle.handlers.onpointercancel)
+        drag = handle
+        press = hold
+    })
+
+    return {
+        cancel() {
+            press?.cancel()
+            finish(options.onCancel)
+            drag?.cancel()
+        },
+        release() {
+            press?.cancel()
+            if (running) released = true
+            else close()
+        }
+    }
+}
+
+function isTakenAway({ event }: PointerDragContext): boolean {
+    return event.type === 'pointercancel'
 }
 
 interface LongPressOptions {

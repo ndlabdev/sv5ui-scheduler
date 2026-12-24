@@ -223,11 +223,14 @@
     const labels = $derived(mergeLabels(labelOverrides))
     const builtinViews = createBuiltinViews<T>()
     const builtinInteractions = createBuiltinInteractions<T>(interactionState.gesture)
+    const customViews = $derived(views)
+    const customLayouts = $derived(layouts)
+    const customInteractions = $derived(interactions)
     const registry = $derived(
         createRegistry<T>({
-            views: [...builtinViews, ...views],
-            layouts,
-            interactions: [...builtinInteractions, ...interactions]
+            views: [...builtinViews, ...customViews],
+            layouts: customLayouts,
+            interactions: [...builtinInteractions, ...customInteractions]
         })
     )
     const definition = $derived(resolveView(registry, view, DEFAULT_VIEW))
@@ -324,6 +327,10 @@
             registry.layout(definition.layout).layout(visibleEvents, range, layoutContext)
         )
     )
+    $effect(() => {
+        void positioned
+        interactionState.invalidateColumns()
+    })
     const viewPreview = $derived(
         interactionState.preview
             ? {

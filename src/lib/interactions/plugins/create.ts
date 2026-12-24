@@ -2,7 +2,7 @@ import type { HitTarget, InteractionPlugin } from '../../types/interaction.types
 import type { GestureController } from '../engine/controller.svelte.js'
 import { minutesOfDay } from '../engine/gesture.js'
 import { eventIdAt, isInteractiveTarget, isScrollbar } from '../../dom/targets.js'
-import { isPrimaryButton, pointerDrag } from '../engine/pointer.js'
+import { isPrimaryButton, pointerDrag } from '../engine/pointer.svelte.js'
 
 export function createInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
     return {
@@ -13,7 +13,7 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
                 if (hit.keepsTime) context.navigate(hit.date)
                 context.selectSlot(hit)
             }
-            const stopDrag = pointerDrag(node, {
+            const drag = pointerDrag(node, {
                 onStart: ({ event }) => {
                     if (controller.active || !isPrimaryButton(event)) return false
                     if (!isEmptySpot(event.target, node)) return false
@@ -38,13 +38,20 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
                     anchor = null
                     controller.commit()
                 },
+                onCancel: () => {
+                    anchor = null
+                    controller.abandon()
+                },
                 onTap: (event) => {
                     if (!isEmptySpot(event.target, node)) return
                     const hit = context.hitTest(event.clientX, event.clientY)
                     if (hit) pick(hit)
                 }
             })
-            return stopDrag
+            return () => {
+                drag.cancel()
+                drag.release()
+            }
         }
     }
 }

@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scheduler**: a drag goes on when `events` is refreshed meanwhile, and is saved once, where the pointer is released. It used to end and be saved half way. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
+- **Scheduler**: a drag that is taken away, by `pointercancel`, by a change of view or by removing the scheduler, puts the event back and saves nothing. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
+- **WeekView**, **DayView**: refreshing `events` no longer scrolls the hours back when the props are passed as one object. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
 - **WeekView**, **DayView**: `businessHours` that end at `24:00` no longer shade the last hour of the day. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **WeekView**, **DayView**: the time slots stay under the pointer when the all-day row grows or shrinks during a drag. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: on a day the clocks change, a timed event dropped on the other side of the change lands on the slot under the pointer instead of an hour away. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
