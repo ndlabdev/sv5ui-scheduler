@@ -198,6 +198,24 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
         dayEndHour?: number
 
         /**
+         * The row above the time slots of the week and day views that holds
+         * all-day events and events of 24 hours or longer. `'always'` keeps it
+         * in place, so an event can be dropped or created there at any time.
+         * `'auto'` shows it while it holds an event or one is dragged. `false`
+         * hides it together with its events.
+         * @default 'always'
+         */
+        allDayRow?: 'always' | 'auto' | false
+
+        /**
+         * Rows of events the all-day row shows before the rest collapse behind
+         * a +N link that lists the whole day. The compact layout shows at most
+         * `2`. `null` removes the limit in both.
+         * @default 3
+         */
+        allDayMaxRows?: number | null
+
+        /**
          * Extra or replacement views, matched to `view` by name.
          */
         views?: ViewDefinition<T>[]

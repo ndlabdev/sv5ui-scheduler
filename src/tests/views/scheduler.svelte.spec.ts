@@ -467,9 +467,10 @@ describe('Scheduler agenda view', () => {
 })
 
 describe('Scheduler time grid details', () => {
-    it('hides the all-day row when nothing is all day', () => {
+    it('hides the all-day row when nothing is all day and allDayRow is auto', () => {
         const { container } = render(Scheduler, {
             props: {
+                allDayRow: 'auto',
                 timeZone: ZONE,
                 date: anchor,
                 events: [input('a', '2026-09-09T09:00', '2026-09-09T10:00')]

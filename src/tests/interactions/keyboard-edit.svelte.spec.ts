@@ -443,15 +443,17 @@ describe('the edges of the keyboard mode', () => {
         expect(iso(saved()[0].after!.start)).toBe('2026-10-09T09:00')
     })
 
-    it('returns to the time slots after an all-day event was moved', async () => {
+    it('stays in the all-day row after an all-day event was moved', async () => {
         const { chip, keys, live } = await open({
             events: [input('trip', '2026-09-08', '2026-09-10', { allDay: true })]
         })
         chip('trip').focus()
         await keys('m', 'ArrowRight', 'Enter')
         expect(live()).toBe('Moved trip to Wednesday, September 9, 2026')
-        await keys('Escape', 'ArrowDown')
-        expect(live()).toBe('Wednesday, September 9, 2026, 9:30 AM')
+        await keys('Escape', 'ArrowRight')
+        expect(live()).toBe('Thursday, September 10, 2026, All day')
+        await keys('ArrowDown')
+        expect(live()).toBe('Thursday, September 10, 2026, 12:00 AM')
     })
 
     it('leaves the keys of the browser alone', async () => {
@@ -462,6 +464,19 @@ describe('the edges of the keyboard mode', () => {
         document.activeElement!.dispatchEvent(reload)
         expect(reload.defaultPrevented).toBe(false)
         expect(ghost()).not.toBeNull()
+    })
+
+    it('ignores an all-day event while the row is hidden', async () => {
+        const { keys, saved, ghost, update, chip } = await open({
+            events: [input('trip', '2026-09-08', '2026-09-10', { allDay: true })],
+            view: 'month'
+        })
+        chip('trip').click()
+        await update({ view: 'week', allDayRow: false })
+        document.querySelector<HTMLElement>('[role="application"]')!.focus()
+        await keys('m', 'ArrowRight')
+        expect(ghost()).toBeNull()
+        expect(saved()).toEqual([])
     })
 
     it('does not save when nothing changed', async () => {

@@ -13,6 +13,10 @@ export function isInteractiveTarget(target: EventTarget | null, container: Eleme
     return interactive !== null && interactive !== container && container.contains(interactive)
 }
 
+export function isScrollbar(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest('[data-scroll-area-scrollbar]') !== null
+}
+
 export function isTextField(target: EventTarget | null): boolean {
     return (
         target instanceof Element &&

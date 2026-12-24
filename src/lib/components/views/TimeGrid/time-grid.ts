@@ -1,5 +1,5 @@
 import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
-import { insertSpans } from '../../../core/layout/spans.js'
+import { insertSpans, overflowByCell } from '../../../core/layout/spans.js'
 import { isBusinessDay, isoDate, parseClock } from '../../../core/time/day-flags.js'
 import { formatHourParts } from '../../../core/time/format.js'
 import type {
@@ -8,10 +8,12 @@ import type {
     TimePosition,
     TimeScale
 } from '../../../types/layout.types.js'
+import type { SchedulerContext } from '../../../types/context.types.js'
 import type { BusinessHours, Holiday } from '../../../types/range.types.js'
 import type { ViewPreview } from '../../../types/view.types.js'
 import { timeGridVariants } from './time-grid.variants.js'
 
+export const COMPACT_ALL_DAY_ROWS = 2
 export const COMPACT_HEIGHT = 38
 export const TINY_HEIGHT = 20
 export const TINY_CHIP = 'justify-center py-0 text-[10px] leading-3'
@@ -34,9 +36,11 @@ export interface DayLayers<T> {
 }
 
 export interface AllDayLayout<T> {
+    all: SpanPosition<T>[]
     spans: SpanPosition<T>[]
     ghosts: SpanPosition<T>[]
     laneCount: number
+    overflow: ReadonlyMap<number, number>
 }
 
 export interface HourLabel {
@@ -99,24 +103,44 @@ export function draggedEventId<T>(preview: ViewPreview<T> | null): string | null
     return preview?.kind === 'create' ? null : (preview?.event.id ?? null)
 }
 
-export function allDayLayout<T>(
-    laidOut: SpanPosition<T>[],
-    preview: ViewPreview<T> | null,
-    draggingId: string | null
-): AllDayLayout<T> {
+export interface AllDayInput<T> {
+    spans: SpanPosition<T>[]
+    preview: ViewPreview<T> | null
+    maxRows: number | null
+    dayCount: number
+}
+
+export function allDayLayout<T>({
+    spans,
+    preview,
+    maxRows,
+    dayCount
+}: AllDayInput<T>): AllDayLayout<T> {
+    const maxLanes = maxRows === null ? Infinity : Math.max(Math.floor(maxRows), 1)
+    const draggingId = draggedEventId(preview)
     const previewSpans = splitPositions(preview?.positioned ?? []).spans
     const inserted = preview
-        ? insertSpans(laidOut, previewSpans, draggingId)
-        : { spans: laidOut, ghosts: [] }
-    const lifted = laidOut.filter((span) => span.event.id === draggingId)
+        ? insertSpans(spans, previewSpans, draggingId, maxLanes)
+        : { spans, ghosts: [] }
+    const lifted = spans.filter((span) => span.event.id === draggingId)
+    const lanes = [...inserted.spans, ...inserted.ghosts].map((span) => span.lane + 1)
     return {
-        spans: [...inserted.spans, ...lifted],
+        all: inserted.spans,
+        spans: [...inserted.spans, ...lifted].filter((span) => span.lane < maxLanes),
         ghosts: inserted.ghosts,
-        laneCount: [...inserted.spans, ...inserted.ghosts].reduce(
-            (max, p) => Math.max(max, p.lane + 1),
-            0
-        )
+        laneCount: Math.min(Math.max(...lanes, 0), maxLanes),
+        overflow: overflowByCell(inserted.spans, maxLanes, dayCount)
     }
+}
+
+export function showsAllDayRow<T>(
+    mode: SchedulerContext['allDayRow'],
+    layout: AllDayLayout<T>,
+    preview: ViewPreview<T> | null
+): boolean {
+    if (mode !== 'auto') return mode === 'always'
+    const holdsEvents = layout.spans.length > 0 || layout.ghosts.length > 0
+    return holdsEvents || preview?.kind === 'move' || preview?.external === true
 }
 
 export function columnTint(isHoliday: boolean, isToday: boolean): string[] {

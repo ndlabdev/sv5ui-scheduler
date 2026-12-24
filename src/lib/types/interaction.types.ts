@@ -184,6 +184,13 @@ export interface InteractionPreview<T = unknown> {
     kind: 'create' | 'move' | 'resize'
 
     event: SchedulerEvent<T>
+
+    /**
+     * The event comes from outside the scheduler, so it may still land on a
+     * time slot or on a whole day.
+     * @default false
+     */
+    external?: boolean
 }
 
 /**
