@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { RecurrenceRule } from '../../types/recurrence.types.js'
 import { resetWarnings } from '../utils/dev.js'
-import { expandSeries, unsupportedFields } from './expand.js'
+import { expandSeries as expand, unsupportedFields } from './expand.js'
 
 const ZONE = 'America/New_York'
 const at = (iso: string) => parseZonedDateTime(`${iso}[${ZONE}]`)
@@ -21,6 +21,8 @@ const series = (
 })
 const range = (start: string, end: string) => ({ start: at(start), end: at(end) })
 const options = { weekStartsOn: 1 as const }
+const expandSeries = (...args: Parameters<typeof expand>) =>
+    expand(...args).map((occurrence) => occurrence.event)
 const startsOf = (events: SchedulerEvent[]) => events.map((e) => iso(e.start))
 
 afterEach(() => {

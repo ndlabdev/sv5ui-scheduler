@@ -41,6 +41,11 @@
         events = events.map((event) => (event.id === id ? { ...event, ...changes } : event))
     }
 
+    export function edit(id: string, change: (event: EventInput) => void) {
+        const event = events.find((candidate) => candidate.id === id)
+        if (event) change(event)
+    }
+
     export function getView() {
         return view
     }

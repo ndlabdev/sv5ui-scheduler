@@ -10,6 +10,8 @@ import { ZONE, anchor, frame, settle } from '../fixtures/dom.js'
 const EVENTS = 500
 const MOUNT_BUDGET_MS = 1500
 const NAVIGATE_BUDGET_MS = 400
+const SERIES = 200
+const YEAR_BUDGET_MS = 600
 const scale = inject('performanceScale')
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -23,6 +25,16 @@ function week(count: number): EventInput[] {
             `2026-09-${pad(day)}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
         return { id: `e${i}`, title: `Event ${i}`, start: at(startMinutes), end: at(endMinutes) }
     })
+}
+
+function dailySeries(count: number): EventInput[] {
+    return Array.from({ length: count }, (_, i) => ({
+        id: `s${i}`,
+        title: `Series ${i}`,
+        start: `2021-01-04T${pad(i % 22)}:00`,
+        end: `2021-01-04T${pad((i % 22) + 1)}:00`,
+        recurrence: { freq: 'daily' }
+    }))
 }
 
 const ATTEMPTS = 3
@@ -87,6 +99,25 @@ describe(`a week of ${EVENTS} events`, () => {
     })
 })
 
+describe(`${SERIES} daily series`, () => {
+    it(`fill the year view within ${YEAR_BUDGET_MS}ms the first time`, async () => {
+        const elapsed = await best(async () => {
+            const { container, unmount } = render(Scheduler, {
+                props: { timeZone: ZONE, date: anchor, events: dailySeries(SERIES), view: 'day' }
+            })
+            await frame()
+            const year = [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+                (option) => option.textContent?.trim() === 'Year'
+            )!
+            const took = await timed(() => year.click())
+            expect(container.querySelectorAll('[data-sch-busy]')).toHaveLength(365)
+            unmount()
+            return took
+        })
+        expect(elapsed).toBeLessThan(YEAR_BUDGET_MS * scale)
+    })
+})
+
 describe('changing one event of a full week', () => {
     function counting() {
         const counter = {
@@ -137,6 +168,24 @@ describe('changing one event of a full week', () => {
         const { counter, plugin } = counting()
         const screen = render(BoundScheduler, {
             initial: week(EVENTS),
+            interactions: [plugin],
+            date: anchor
+        })
+        await settle()
+        const before = counter.calls
+        const touched = watch(screen.container)
+
+        screen.component.patch('e7', { title: 'Renamed' })
+        await settle()
+
+        expect(counter.calls - before).toBe(1)
+        expect([...touched()]).toEqual(['e7'])
+    })
+
+    it('leaves the occurrences of every series alone', async () => {
+        const { counter, plugin } = counting()
+        const screen = render(BoundScheduler, {
+            initial: [...week(10), ...dailySeries(10)],
             interactions: [plugin],
             date: anchor
         })

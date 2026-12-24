@@ -205,6 +205,31 @@ describe('Scheduler with a bound events array', () => {
         warn.mockRestore()
     })
 
+    it('follows a rule edited in place', async () => {
+        const screen = render(BoundScheduler, {
+            initial: [
+                input('class', '2026-09-07T09:00', '2026-09-07T10:00', {
+                    recurrence: { freq: 'weekly', byDay: [1], exDates: ['2026-09-09T09:00'] }
+                })
+            ],
+            date: anchor
+        })
+        const days = () =>
+            [...screen.container.querySelectorAll<HTMLElement>('[data-sch-event]')]
+                .map((chip) => chip.closest<HTMLElement>('[data-sch-day]')!.dataset.schDay)
+                .sort()
+        await tick()
+        expect(days()).toEqual(['2026-09-07'])
+
+        screen.component.edit('class', (event) => event.recurrence!.byDay!.push(3, 5))
+        await tick()
+        expect(days()).toEqual(['2026-09-07', '2026-09-11'])
+
+        screen.component.edit('class', (event) => event.recurrence!.exDates!.pop())
+        await tick()
+        expect(days()).toEqual(['2026-09-07', '2026-09-09', '2026-09-11'])
+    })
+
     it('writes a committed mutation back into the array and persists it', async () => {
         const onMutate = vi.fn()
         const plugin: InteractionPlugin = {

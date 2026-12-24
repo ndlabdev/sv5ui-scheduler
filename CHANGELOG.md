@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Scheduler**: recurring events are expanded once per range and kept while the series stays the same, so changing one event no longer redraws the occurrences of every series. The first view of a year with many series is several times faster. ([#87](https://github.com/ndlabdev/sv5ui-scheduler/pull/87))
+
 ### Fixed
 
 - **WeekView**, **DayView**: an event that ends at midnight is drawn down to the bottom of its day instead of being left out. ([#75](https://github.com/ndlabdev/sv5ui-scheduler/pull/75))
