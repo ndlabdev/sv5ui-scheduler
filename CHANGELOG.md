@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Scheduler**: one occurrence of a recurring event can be moved, resized, edited and deleted. The scheduler asks whether the change applies to this event, to this and following events, or to all events; `occurrenceEdit` answers in advance, decides per change or turns it off. An event with `seriesId` and `originalStart` replaces one occurrence.
-- **Mutations**: `related` lists the other events a change has to be saved with. They are applied, saved and rolled back together.
-- **Labels**: `recurring`, translated in every label pack. A complete label object written by hand has to add it.
+- **Scheduler**: one occurrence of a recurring event can be moved, resized, edited and deleted. The scheduler asks whether the change applies to this event, to this and following events, or to all events; `occurrenceEdit` answers in advance, decides per change or turns it off. An event with `seriesId` and `originalStart` replaces one occurrence. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
+- **Mutations**: `related` lists the other events a change has to be saved with. They are applied, saved and rolled back together. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
+- **Labels**: `recurring`, translated in every label pack. A complete label object written by hand has to add it. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Scheduler**: recurring events support `byMonth`, `byMonthDay`, `byYearDay`, `byWeekNo`, `bySetPos`, `rDates` and week days with an ordinal, such as the second Tuesday or the last working day of the month. The development warning now names only fields that the frequency does not allow. ([#91](https://github.com/ndlabdev/sv5ui-scheduler/pull/91))
 - **Scheduler**: placement rules. `allowOverlap={false}` refuses events that share time, `withinBusinessHours` refuses timed events outside `businessHours`, and `canPlace` is a rule of your own. They apply to dragging, resizing, creating, the keyboard, drag sources and both panels. A refused place turns the ghost to the error colour, sends no mutation and is announced with the reason. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **Interactions**: `InteractionContext` has `checkPlacement`, and its `commit` returns `false` for a refused change. `InteractionPreview` has `valid` for views of your own. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
@@ -24,9 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Scheduler**: occurrences are no longer read only. `onMutate` can now receive a `create` with `seriesId` and `originalStart`, which the server has to store and return, and changes with `related`. Set `occurrenceEdit={false}` to keep occurrences read only.
-- **Source**: a `source` has to return events whose `originalStart` is in the requested range, also when they were moved out of it.
-- **Mutations**: changes to one series and to the events that replace its occurrences are saved one after another.
+- **Scheduler**: occurrences are no longer read only. `onMutate` can now receive a `create` with `seriesId` and `originalStart`, which the server has to store and return, and changes with `related`. Set `occurrenceEdit={false}` to keep occurrences read only. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
+- **Source**: a `source` has to return events whose `originalStart` is in the requested range, also when they were moved out of it. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
+- **Mutations**: changes to one series and to the events that replace its occurrences are saved one after another. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Scheduler**: `create` in `createPanel` and `update` in `eventPanel` return whether the change was made. The create panel stays open after a refusal. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **WeekView**, **DayView**: the all-day row is always drawn, so an event can be dropped there at any time. Set `allDayRow="auto"` to draw it only while it holds an event or one is dragged. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
