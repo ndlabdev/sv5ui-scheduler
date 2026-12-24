@@ -3,6 +3,7 @@ export { Scheduler, type SchedulerProps } from './Scheduler/index.js'
 export { MonthView } from './views/MonthView/index.js'
 export { WeekView } from './views/WeekView/index.js'
 export { DayView } from './views/DayView/index.js'
+export { ResourceDayView } from './views/ResourceDayView/index.js'
 export { YearView } from './views/YearView/index.js'
 export { AgendaView } from './views/AgendaView/index.js'
 

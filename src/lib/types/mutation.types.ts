@@ -1,8 +1,10 @@
 import type { EventInput, SchedulerEvent } from './event.types.js'
 
 /**
- * What a mutation did. `move` and `resize` are `update`s that changed only
- * `start` and `end`, kept distinct so handlers can react to them differently.
+ * What a mutation did. `move` and `resize` are `update`s made by dragging or
+ * from the keyboard, kept distinct so handlers can react to them differently.
+ * `resize` changes `start` or `end`. `move` changes `start`, `end` and
+ * `allDay`, and in a view split by resource also `resourceId`.
  */
 export type MutationKind = 'create' | 'update' | 'delete' | 'move' | 'resize'
 

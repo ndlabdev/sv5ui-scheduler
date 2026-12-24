@@ -22,6 +22,7 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
                     context.select(null)
                     context.setFocus({
                         dayIndex: anchor.dayIndex,
+                        resourceId: anchor.resourceId,
                         minutes: anchor.allDay ? null : minutesOfDay(anchor.date)
                     })
                     return true

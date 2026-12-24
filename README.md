@@ -84,6 +84,7 @@ The scheduler fills the height its layout gives it and scrolls inside. Without a
 | `start`, `end`  | `string` or `ZonedDateTime`                                                                          | Naive ISO strings are read in `timeZone`, `Z` or an offset are instants, date-only strings are all-day. `end` is exclusive |
 | `allDay`        | `boolean`                                                                                            | Shown in the all-day row and month cells                                                                                   |
 | `calendarId`    | `string`                                                                                             | Groups the event under one of `calendars`                                                                                  |
+| `resourceId`    | `string`                                                                                             | The room, person or machine the event belongs to. See [Resources](#resources)                                              |
 | `color`         | `'primary'`, `'secondary'`, `'tertiary'`, `'success'`, `'warning'`, `'error'`, `'info'`, `'surface'` | Overrides the calendar colour                                                                                              |
 | `background`    | `boolean`                                                                                            | Drawn behind other events, never editable                                                                                  |
 | `editable`      | `boolean`                                                                                            | `false` locks this event                                                                                                   |
@@ -143,6 +144,28 @@ Each answer reaches `onMutate` as one mutation. Other events it changes are in `
 - An event with `seriesId` and `originalStart` replaces the occurrence that would start at `originalStart`. Store both fields and return them with the event. It can then be changed like any other event; deleting it also excludes its date from the series.
 - When a series moves, ends or is deleted, the events that replace its occurrences are in `related` as well. If the server gives a new series its own id, return the series with that id and store the same id as the `seriesId` of the related events.
 - "All events" and "this and following" are offered only when the rule can follow the change. The second Tuesday can move to another time, but not to a Wednesday.
+
+### Resources
+
+`resources` lists rooms, people or machines, and events name theirs in `resourceId`. The `resource-day` view draws a day with one column for each:
+
+```svelte
+<Scheduler
+    bind:events
+    view="resource-day"
+    resources={[
+        { id: 'ground', title: 'Ground floor' },
+        { id: 'a', title: 'Room A', parentId: 'ground', order: 1 },
+        { id: 'b', title: 'Room B', parentId: 'ground', order: 2 }
+    ]}
+/>
+```
+
+- Dragging an event to another column, or moving it there with M and the arrow keys, is a `move` whose `after.resourceId` changed. Save that field together with the times.
+- Events drawn in a column are created with its `resourceId`; `onSelectSlot` and `createPanel` receive it too.
+- Events that name none of the resources share a last column while there are any. `unassigned={false}` leaves them out.
+- A resource others name as `parentId` is a header above its children. `order` sorts siblings.
+- The view switcher offers the view only while `resources` is set. A view of your own that uses the `time-grid` layout is split the same way with `byResource: true`.
 
 ## Saving changes
 
@@ -229,7 +252,7 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 
 | Prop                                               | Default         |                                                                                                                                             |
 | -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `view`                                             | `'week'`        | `month`, `week`, `day`, `year`, `agenda` or a registered view. Bindable                                                                     |
+| `view`                                             | `'week'`        | `month`, `week`, `day`, `resource-day`, `year`, `agenda` or a registered view. Bindable                                                     |
 | `date`                                             | today           | Date the visible range is computed from. Bindable                                                                                           |
 | `days`                                             |                 | Number of days the week view shows, for example `3` or `14`                                                                                 |
 | `weekStartsOn`                                     | `1`             | `0` is Sunday                                                                                                                               |
@@ -248,6 +271,7 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 | `allowOverlap`, `withinBusinessHours`, `canPlace`  | `true`, `false` | Where events may be placed, see [Placement rules](#placement-rules)                                                                         |
 | `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
 | `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |
+| `resources`, `unassigned`                          | none, `true`    | Columns of the `resource-day` view, see [Resources](#resources)                                                                             |
 | `sidebar`                                          | `false`         | Date navigator, search, calendar list and drag list; a slide-over below `sidebarBreakpoint`                                                 |
 | `dragSources`                                      | `[]`            | Items the sidebar lists; dropping one on the grid creates an event                                                                          |
 | `toolbar`                                          | `true`          | `false` hides it; a snippet replaces it                                                                                                     |
@@ -267,18 +291,19 @@ Any element can be a drag source:
 
 ## Custom rendering
 
-| Snippet          | Receives                                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `event`          | `{ event, position, view, isDragging, isResizing, isSelected }`, everywhere an event is drawn                        |
-| `cell`           | `{ date, view, isToday, isAnchor, isWeekend, isHoliday, isBusinessHours, isOutside }`, timed columns and month cells |
-| `header`         | `{ date, view, label, isToday, isAnchor, holiday }`, week headers and the day title                                  |
-| `eventDetail`    | `{ event, close }`, under the default details in the popover or slide-over                                           |
-| `eventPanel`     | `{ event, close, remove, update, deletable }`, the body of the details slide-over                                    |
-| `createPanel`    | `{ start, end, allDay, close, create }`, the panel that creates an event                                             |
-| `empty`          | `{ view, range }`, the message of an empty week, day or agenda                                                       |
-| `toolbar`        | `{ title, date, range, view, views, step, today, navigate, setView, toggleSidebar, compact }`                        |
-| `toolbarActions` | Nothing; extra controls at the end of the built-in toolbar                                                           |
-| `sidebar`        | `{ date, view, range, events, navigate, close, docked }`, plus `sidebarHeader` and `sidebarFooter`                   |
+| Snippet          | Receives                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `event`          | `{ event, position, view, isDragging, isResizing, isSelected }`, everywhere an event is drawn                                  |
+| `cell`           | `{ date, view, isToday, isAnchor, isWeekend, isHoliday, isBusinessHours, isOutside, resource }`, timed columns and month cells |
+| `header`         | `{ date, view, label, isToday, isAnchor, holiday }`, week headers and the day title                                            |
+| `resourceHeader` | `{ resource, date }`, above each column of the `resource-day` view                                                             |
+| `eventDetail`    | `{ event, close }`, under the default details in the popover or slide-over                                                     |
+| `eventPanel`     | `{ event, close, remove, update, deletable }`, the body of the details slide-over                                              |
+| `createPanel`    | `{ start, end, allDay, resourceId, close, create }`, the panel that creates an event                                           |
+| `empty`          | `{ view, range }`, the message of an empty week, day or agenda                                                                 |
+| `toolbar`        | `{ title, date, range, view, views, step, today, navigate, setView, toggleSidebar, compact }`                                  |
+| `toolbarActions` | Nothing; extra controls at the end of the built-in toolbar                                                                     |
+| `sidebar`        | `{ date, view, range, events, navigate, close, docked }`, plus `sidebarHeader` and `sidebarFooter`                             |
 
 A custom event keeps the behaviour of the default chip: a click reports `onEventClick`, opens the configured `detail` and selects the event. Render a `button` inside it for keyboard users.
 
@@ -326,18 +351,18 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 
 ## Keyboard
 
-| Keys               | Action                                                              |
-| ------------------ | ------------------------------------------------------------------- |
-| Arrow keys         | Move between slots and days; past the edge the view steps a period  |
-| Up, Down           | From the first slot, Up enters the all-day row; Down leaves it      |
-| Home, End          | First or last slot of the day, or start or end of the week          |
-| Page Up, Page Down | Previous or next period                                             |
-| Enter              | Create an event at the focused slot, or report it to `onSelectSlot` |
-| Space              | Select the event at the focused slot; again for the next one        |
-| M                  | Move the selected event, or the event that has the focus            |
-| R, Shift + R       | Change its end, or its start                                        |
-| Escape             | Cancel a drag, a move or a resize, or clear the selection           |
-| Delete             | Delete the selected event; a locked one announces why it stays      |
+| Keys               | Action                                                                |
+| ------------------ | --------------------------------------------------------------------- |
+| Arrow keys         | Move between slots and columns; past the edge the view steps a period |
+| Up, Down           | From the first slot, Up enters the all-day row; Down leaves it        |
+| Home, End          | First or last slot of the day, or start or end of the week            |
+| Page Up, Page Down | Previous or next period                                               |
+| Enter              | Create an event at the focused slot, or report it to `onSelectSlot`   |
+| Space              | Select the event at the focused slot; again for the next one          |
+| M                  | Move the selected event, or the event that has the focus              |
+| R, Shift + R       | Change its end, or its start                                          |
+| Escape             | Cancel a drag, a move or a resize, or clear the selection             |
+| Delete             | Delete the selected event; a locked one announces why it stays        |
 
 After M or R, the arrow keys, Home, End, Page Up and Page Down change the event, Enter saves it as one change and Escape puts it back. Over a place the placement rules refuse, Enter says why and the event stays in hand. In the month view the arrow keys go by day and week and the event keeps its time. A click or Tab also cancels.
 

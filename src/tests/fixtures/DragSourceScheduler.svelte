@@ -14,7 +14,7 @@
         date?: ZonedDateTime
         view?: string
         second?: boolean
-        rules?: Pick<SchedulerProps, 'allowOverlap' | 'canPlace'>
+        rules?: Pick<SchedulerProps, 'allowOverlap' | 'canPlace' | 'resources'>
     }
 
     let {

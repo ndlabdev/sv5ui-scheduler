@@ -2,7 +2,8 @@ import type { SchedulerEvent } from '../../types/event.types.js'
 import type { LayoutContext, SpanPosition } from '../../types/layout.types.js'
 import type { DateRange } from '../../types/range.types.js'
 import { assignLanes, type Span } from './lanes.js'
-import { segmentsInRange, type EventSegment } from './segments.js'
+import { placeInColumns, type ColumnSegment } from './columns.js'
+import { segmentsInRange } from './segments.js'
 
 interface RowSpan<T> {
     readonly event: SchedulerEvent<T>
@@ -18,7 +19,7 @@ export function layoutSpans<T>(
     range: DateRange,
     context: LayoutContext
 ): SpanPosition<T>[] {
-    const segments = segmentsInRange(events, range, context.days)
+    const segments = placeInColumns(segmentsInRange(events, range, context.days), context)
     const rows = mergeIntoRows(segments, context.columnsPerRow)
     const positions: SpanPosition<T>[] = []
 
@@ -68,11 +69,11 @@ export function spansOnDay<T>(
         .sort((a, b) => a.lane - b.lane)
 }
 
-function mergeIntoRows<T>(segments: EventSegment<T>[], columnsPerRow: number): RowSpan<T>[] {
+function mergeIntoRows<T>(segments: ColumnSegment<T>[], columnsPerRow: number): RowSpan<T>[] {
     const spans = new Map<string, RowSpan<T>>()
     for (const segment of segments) {
-        const row = Math.floor(segment.dayIndex / columnsPerRow)
-        const column = segment.dayIndex % columnsPerRow
+        const row = Math.floor(segment.columnIndex / columnsPerRow)
+        const column = segment.columnIndex % columnsPerRow
         const key = `${segment.event.id}:${row}`
         const existing = spans.get(key)
         spans.set(
@@ -83,7 +84,7 @@ function mergeIntoRows<T>(segments: EventSegment<T>[], columnsPerRow: number): R
     return [...spans.values()]
 }
 
-function startSpan<T>(segment: EventSegment<T>, row: number, column: number): RowSpan<T> {
+function startSpan<T>(segment: ColumnSegment<T>, row: number, column: number): RowSpan<T> {
     return {
         event: segment.event,
         row,
@@ -94,7 +95,7 @@ function startSpan<T>(segment: EventSegment<T>, row: number, column: number): Ro
     }
 }
 
-function extendSpan<T>(span: RowSpan<T>, column: number, segment: EventSegment<T>): RowSpan<T> {
+function extendSpan<T>(span: RowSpan<T>, column: number, segment: ColumnSegment<T>): RowSpan<T> {
     const leads = column < span.startColumn
     const trails = column + 1 > span.endColumn
     return {

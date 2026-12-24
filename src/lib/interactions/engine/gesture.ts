@@ -16,12 +16,14 @@ export interface GesturePoint {
     readonly date: ZonedDateTime
     readonly allDay: boolean
     readonly keepsTime?: boolean
+    readonly resourceId?: string | null
 }
 
 export interface DraftRange {
     readonly start: ZonedDateTime
     readonly end: ZonedDateTime
     readonly allDay: boolean
+    readonly resourceId?: string | null
 }
 
 export interface WallOffset {
@@ -58,8 +60,11 @@ export function lastCoveredDay(end: ZonedDateTime): ZonedDateTime {
 }
 
 export function slotSelection(point: GesturePoint, slotMinutes: number): SlotSelection {
-    const { start, end, allDay } = createDraft(point, point, slotMinutes)
-    return { start, end, allDay }
+    return selectionOf(createDraft(point, point, slotMinutes))
+}
+
+export function selectionOf({ start, end, allDay, resourceId }: DraftRange): SlotSelection {
+    return { start, end, allDay, ...(resourceId && { resourceId }) }
 }
 
 export function createDraft(
@@ -67,6 +72,14 @@ export function createDraft(
     current: GesturePoint,
     slotMinutes: number
 ): DraftRange {
+    return { ...drawnRange(anchor, current, slotMinutes), ...inResource(anchor.resourceId) }
+}
+
+function inResource(resourceId: string | null | undefined): Pick<DraftRange, 'resourceId'> {
+    return resourceId === undefined ? {} : { resourceId }
+}
+
+function drawnRange(anchor: GesturePoint, current: GesturePoint, slotMinutes: number): DraftRange {
     if (anchor.allDay) {
         const [first, last] = order(startOfDay(anchor.date), startOfDay(current.date))
         return { start: first, end: endOfDay(last), allDay: true }
@@ -85,6 +98,29 @@ export interface MoveOptions {
 }
 
 export function moveDraft(
+    event: Pick<SchedulerEvent, 'start' | 'end' | 'allDay' | 'resourceId'>,
+    anchor: GesturePoint,
+    current: GesturePoint,
+    options: MoveOptions
+): DraftRange {
+    return {
+        ...movedRange(event, anchor, current, options),
+        ...inResource(targetResource(event, anchor, current))
+    }
+}
+
+function targetResource(
+    event: Pick<SchedulerEvent, 'resourceId'>,
+    anchor: GesturePoint,
+    current: GesturePoint
+): string | null | undefined {
+    if (current.resourceId === undefined) return undefined
+    return current.resourceId === anchor.resourceId
+        ? (event.resourceId ?? null)
+        : current.resourceId
+}
+
+function movedRange(
     event: Pick<SchedulerEvent, 'start' | 'end' | 'allDay'>,
     anchor: GesturePoint,
     current: GesturePoint,
@@ -204,14 +240,19 @@ function resizeByDays(
 }
 
 export function applyDraft<T>(event: SchedulerEvent<T>, draft: DraftRange): SchedulerEvent<T> {
-    return { ...event, start: draft.start, end: draft.end, allDay: draft.allDay }
+    const { start, end, allDay, resourceId } = draft
+    const moved = { ...event, start, end, allDay }
+    return resourceId === undefined ? moved : { ...moved, resourceId: resourceId ?? undefined }
 }
 
 export function isUnchanged(
-    event: Pick<SchedulerEvent, 'start' | 'end' | 'allDay'>,
+    event: Pick<SchedulerEvent, 'start' | 'end' | 'allDay' | 'resourceId'>,
     draft: DraftRange
 ): boolean {
+    const staysInResource =
+        draft.resourceId === undefined || draft.resourceId === (event.resourceId ?? null)
     return (
+        staysInResource &&
         event.start.compare(draft.start) === 0 &&
         event.end.compare(draft.end) === 0 &&
         (event.allDay === true) === draft.allDay

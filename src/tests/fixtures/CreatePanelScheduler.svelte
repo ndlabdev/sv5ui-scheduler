@@ -13,7 +13,7 @@
         initial?: EventInput[]
         date?: ZonedDateTime
         creatable?: boolean
-        rules?: Pick<SchedulerProps, 'allowOverlap' | 'canPlace'>
+        rules?: Pick<SchedulerProps, 'allowOverlap' | 'canPlace' | 'resources' | 'view'>
         onMutate?: MutationHandlers['onMutate']
         onSelectSlot?: (selection: SlotSelection) => void
     }

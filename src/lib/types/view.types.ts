@@ -4,14 +4,15 @@ import type { Attachment } from 'svelte/attachments'
 import type { SchedulerContext } from './context.types.js'
 import type { SchedulerEvent } from './event.types.js'
 import type { GridFocus, InteractionPreview } from './interaction.types.js'
-import type { PositionedEvent, TimeScale } from './layout.types.js'
+import type { GridColumn, PositionedEvent, TimeScale } from './layout.types.js'
 import type { DateRange } from './range.types.js'
 import type {
     CellSnippetProps,
     EmptySnippetProps,
     EventDetailSnippetProps,
     EventSnippetProps,
-    HeaderSnippetProps
+    HeaderSnippetProps,
+    ResourceHeaderSnippetProps
 } from './snippet.types.js'
 
 /**
@@ -24,6 +25,11 @@ export interface ViewSnippets<T = unknown> {
     cell?: Snippet<[CellSnippetProps]>
 
     header?: Snippet<[HeaderSnippetProps]>
+
+    /**
+     * Replaces the header of a resource in a view split by resource.
+     */
+    resourceHeader?: Snippet<[ResourceHeaderSnippetProps]>
 
     /**
      * Replaces the message a view shows when the range holds no events. The
@@ -62,6 +68,12 @@ export interface ViewProps<T = unknown> {
      * scheduler's `hiddenDays` are left out.
      */
     days: ZonedDateTime[]
+
+    /**
+     * Columns to draw when the view is split by resource, in order. Omitted
+     * while every day is one column.
+     */
+    columns?: GridColumn[]
 
     /**
      * How many of `days` form one row.
@@ -137,8 +149,8 @@ export interface ViewProps<T = unknown> {
 }
 
 /**
- * Registers a named view. The built-in `month`, `week`, `day`, `year` and
- * `agenda` are defined the same way.
+ * Registers a named view. The built-in `month`, `week`, `day`, `year`,
+ * `agenda` and `resource-day` are defined the same way.
  */
 export interface ViewDefinition<T = unknown> {
     /**
@@ -174,6 +186,14 @@ export interface ViewDefinition<T = unknown> {
      * @default every day of the range in one row
      */
     columnsPerRow?: number
+
+    /**
+     * Split every day into one column per entry of the scheduler's
+     * `resources`. For views that use the `time-grid` layout. The view
+     * switcher offers the view only while `resources` is set.
+     * @default false
+     */
+    byResource?: boolean
 
     /**
      * Title the toolbar shows for the current range. `range` spans the days

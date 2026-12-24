@@ -4,21 +4,24 @@ import type {
     InteractionContext,
     InteractionPlugin
 } from '../../types/interaction.types.js'
-import { describeEvent } from '../../core/a11y/announce.js'
-import { isNavigationKey, navigate } from '../../core/a11y/grid-navigation.js'
+import { describeEvent, withResource } from '../../core/a11y/announce.js'
+import { isNavigationKey } from '../../core/a11y/grid-navigation.js'
 import { isInteractiveTarget, isTextField } from '../../dom/targets.js'
 import { formatLongDate, formatTime } from '../../core/time/format.js'
 import { atClockMinutes, isAfter, isBefore } from '../../core/time/zone.js'
+import { columnIndexOf, columnLookup } from '../../core/layout/columns.js'
 import { isWholeDay } from '../../core/layout/segments.js'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import { isEditable } from '../../core/store/normalize.js'
 import type { GestureController } from '../engine/controller.svelte.js'
+import { announceContextOf } from '../engine/describe.js'
 import type { ResizeEdge } from '../engine/gesture.js'
 import { KeyboardEdit } from './keyboard-edit.js'
 import {
     currentFocus,
     focusTarget,
     hasAllDayRow,
+    navigateGrid,
     pointFor,
     revealFocus,
     shapeOf
@@ -132,7 +135,7 @@ function handleKey<T>(
     if (event.key === ' ') return selectAtFocus(context, node)
     if (isNavigationKey(event.key)) {
         const shape = shapeOf(context, node)
-        const result = navigate(currentFocus(context, node), event.key, shape)
+        const result = navigateGrid(currentFocus(context, node), { context, shape, key: event.key })
         context.setFocus(result.focus)
         revealFocus(node)
         if (result.step !== 0) context.step(result.step)
@@ -195,7 +198,10 @@ function eventsAt<T>(
     if (!day) return []
     const dayEnd = day.add({ days: 1 })
     const onDay = context.events.filter(
-        (event) => isBefore(event.start, dayEnd) && isAfter(event.end, day)
+        (event) =>
+            isBefore(event.start, dayEnd) &&
+            isAfter(event.end, day) &&
+            isInColumn(event, focus, context)
     )
     if (focus.minutes === null) return allDayRow ? onDay.filter(isWholeDay) : onDay
     const slotStart = atClockMinutes(day, focus.minutes)
@@ -206,15 +212,27 @@ function eventsAt<T>(
     )
 }
 
+function isInColumn<T>(
+    event: SchedulerEvent<T>,
+    focus: GridFocus,
+    context: InteractionContext<T>
+): boolean {
+    if (!context.columns) return true
+    const { dayIndex } = focus
+    const shown = columnLookup(context.columns)(dayIndex, event.resourceId)
+    return shown === columnIndexOf(focus, context.columns)
+}
+
 function describeFocus<T>(focus: GridFocus, context: InteractionContext<T>): string {
     const point = pointFor(focus, context)
-    const { locale, hour12 } = context.scheduler
+    const announceContext = announceContextOf(context)
+    const { locale, hour12 } = announceContext
     const date = formatLongDate(point.date, locale)
     const time = point.allDay
         ? context.scheduler.labels.allDay
         : formatTime(point.date, locale, hour12)
     const occupied = context.getEvent(context.selectedEventId ?? '')
     return occupied
-        ? describeEvent(occupied, { labels: context.scheduler.labels, locale, hour12 })
-        : `${date}, ${time}`
+        ? describeEvent(occupied, announceContext)
+        : withResource(`${date}, ${time}`, focus.resourceId, announceContext)
 }

@@ -1,10 +1,12 @@
 <script lang="ts" generics="T">
     import { ScrollArea } from 'sv5ui'
     import { untrack } from 'svelte'
+    import { columnIndexOf } from '../../../core/layout/columns.js'
     import { eventColor } from '../../../core/store/filters.js'
     import { holidaysByDate, isoDate } from '../../../core/time/day-flags.js'
     import { isoWeek, isoWeekOfRow } from '../../../core/time/week.js'
     import { isSameDay } from '../../../core/time/zone.js'
+    import { createScrollSync } from '../../../dom/scroll-sync.js'
     import type { ViewProps } from '../../../types/view.types.js'
     import EventChip from '../../event/EventChip/EventChip.svelte'
     import AllDayRow from './AllDayRow.svelte'
@@ -12,6 +14,7 @@
     import DayHeaders from './DayHeaders.svelte'
     import DayTitle from './DayTitle.svelte'
     import HourGutter from './HourGutter.svelte'
+    import ResourceHeaders from './ResourceHeaders.svelte'
     import {
         BODY_COLUMNS,
         COMPACT_HEIGHT,
@@ -29,7 +32,10 @@
         scrollTop,
         showsAllDayRow,
         slotTop,
-        splitPositions
+        splitColumns,
+        splitPositions,
+        splitWidth,
+        viewColumns
     } from './time-grid.js'
     import { timeGridVariants } from './time-grid.variants.js'
 
@@ -38,6 +44,7 @@
         anchor,
         range,
         days,
+        columns: resourceColumns,
         scheduler,
         scale,
         positioned,
@@ -55,8 +62,10 @@
 
     const classes = timeGridVariants()
     const single = $derived(days.length === 1)
+    const split = $derived(resourceColumns !== undefined)
+    const columns = $derived(viewColumns(days, resourceColumns))
     const laidOut = $derived(splitPositions(positioned))
-    const layers = $derived(layersByDay(laidOut.timed, days.length))
+    const layers = $derived(layersByDay(laidOut.timed, columns.length))
     const draggingId = $derived(draggedEventId(preview))
     const refused = $derived(preview?.valid === false)
     const maxRows = $derived(
@@ -65,7 +74,7 @@
             : scheduler.allDayMaxRows
     )
     const allDay = $derived(
-        allDayLayout({ spans: laidOut.spans, preview, maxRows, dayCount: days.length })
+        allDayLayout({ spans: laidOut.spans, preview, maxRows, dayCount: columns.length })
     )
     const hasAllDayRow = $derived(showsAllDayRow(scheduler.allDayRow, allDay, preview))
     const rowShape = $derived(
@@ -77,10 +86,12 @@
     const holidays = $derived(holidaysByDate(scheduler.holidays))
     const week = $derived((single ? isoWeek(days[0]) : isoWeekOfRow(days[0])).week)
     const tints = $derived(
-        days.map((day, dayIndex) =>
+        columns.map(({ day, dayIndex }) =>
             columnTint(holidays.has(isoDate(day)), dayIndex === todayIndex && !single)
         )
     )
+    const focusColumn = $derived(focus ? columnIndexOf(focus, resourceColumns) : null)
+    const nowColumn = $derived(columns.findIndex(({ dayIndex }) => dayIndex === todayIndex))
     const focusTop = $derived(
         focus && focus.minutes !== null ? slotTop(focus.minutes, scale) : null
     )
@@ -88,10 +99,22 @@
 
     const shownDays = $derived(`${isoDate(range.start)}/${isoDate(range.end)}`)
 
+    const syncScroll = createScrollSync()
     let viewport = $state<HTMLDivElement | null>(null)
     let allDayRow = $state<HTMLElement | null>(null)
     let rowHeight = 0
     let wasDragging = false
+
+    $effect(() => {
+        const node = viewport
+        if (!node || !split) return
+        const stopSync = syncScroll(node)
+        node.dataset.schScrollX = ''
+        return () => {
+            delete node.dataset.schScrollX
+            stopSync()
+        }
+    })
 
     $effect(() => {
         void rowShape
@@ -136,7 +159,7 @@
             {week}
             header={snippets.header}
         />
-    {:else}
+    {:else if !split}
         <DayHeaders
             {days}
             {view}
@@ -149,28 +172,46 @@
             {week}
         />
     {/if}
+    {#if resourceColumns}
+        <div class={classes.headerScroller()} data-sch-scroll-x {@attach syncScroll}>
+            <ResourceHeaders
+                {days}
+                columns={resourceColumns}
+                {scheduler}
+                header={snippets.resourceHeader}
+            />
+        </div>
+    {/if}
 
     <div class={classes.surface()} {@attach interactions.grid}>
         {#if hasAllDayRow}
-            <AllDayRow
-                bind:ref={allDayRow}
-                {days}
-                {view}
-                layout={allDay}
-                {tints}
-                {focus}
-                {draggingId}
-                gesture={preview?.kind ?? null}
-                {refused}
-                {selectedEventId}
-                {scheduler}
-                {snippets}
-                {detailPopover}
-                {onDeleteEvent}
-                {onOpenEvent}
-                {onSelectEvent}
-                attachEvent={interactions.event}
-            />
+            <div
+                class={split ? classes.allDayScroller() : classes.unsplit()}
+                data-sch-scroll-x={split ? '' : undefined}
+                {@attach split ? syncScroll : undefined}
+            >
+                <AllDayRow
+                    bind:ref={allDayRow}
+                    {columns}
+                    {split}
+                    {focusColumn}
+                    {view}
+                    layout={allDay}
+                    {tints}
+                    {focus}
+                    {draggingId}
+                    gesture={preview?.kind ?? null}
+                    {refused}
+                    {selectedEventId}
+                    {scheduler}
+                    {snippets}
+                    {detailPopover}
+                    {onDeleteEvent}
+                    {onOpenEvent}
+                    {onSelectEvent}
+                    attachEvent={interactions.event}
+                />
+            </div>
         {/if}
 
         <div class={classes.body()}>
@@ -178,32 +219,41 @@
                 class={classes.scroll()}
                 dir={scheduler.direction}
                 bind:viewportRef={viewport}
+                orientation={split ? 'both' : 'vertical'}
             >
-                <div class={classes.bodyGrid()} style:grid-template-columns={BODY_COLUMNS}>
-                    <HourGutter {scale} {scheduler} {nowTop} />
+                <div
+                    class={classes.bodyGrid()}
+                    style:grid-template-columns={BODY_COLUMNS}
+                    style:min-width={split ? splitWidth(columns.length) : undefined}
+                >
+                    <HourGutter {scale} {scheduler} {nowTop} pinned={split} />
                     <div
                         class={classes.columns()}
-                        style:grid-template-columns={dayColumns(days.length)}
+                        style:grid-template-columns={split
+                            ? splitColumns(columns.length)
+                            : dayColumns(columns.length)}
                         style:height="{scale.dayHeight}px"
                         style:background-image={lines}
                         data-sch-focus-target
                     >
-                        {#each days as day, dayIndex (isoDate(day))}
+                        {#each columns as { key, day, dayIndex, resource }, index (key)}
                             <DayColumn
                                 {day}
                                 {dayIndex}
+                                {resource}
                                 {view}
                                 {anchor}
                                 {scheduler}
                                 {scale}
                                 {snippets}
-                                layers={layers[dayIndex]}
-                                tint={tints[dayIndex]}
+                                layers={layers[index]}
+                                tint={tints[index]}
                                 {holidays}
                                 isToday={dayIndex === todayIndex}
                                 nowTop={dayIndex === todayIndex ? nowTop : null}
-                                focusTop={focus?.dayIndex === dayIndex ? focusTop : null}
-                                {single}
+                                nowDot={index === nowColumn}
+                                focusTop={focusColumn === index ? focusTop : null}
+                                single={columns.length === 1}
                                 {draggingId}
                                 gesture={preview?.kind ?? null}
                                 {selectedEventId}
@@ -215,7 +265,7 @@
                             />
                         {/each}
                         {#each ghostTimed as position, index (`${position.event.id}:${index}`)}
-                            {@const column = ghostColumn(position, days.length)}
+                            {@const column = ghostColumn(position, columns.length)}
                             <div
                                 class={classes.ghost({
                                     class: position.height < TINY_HEIGHT ? 'pb-0' : ''

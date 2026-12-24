@@ -21,6 +21,7 @@ import {
 } from '../../core/time/view-ranges.js'
 import AgendaView from './AgendaView/AgendaView.svelte'
 import DayView from './DayView/DayView.svelte'
+import ResourceDayView from './ResourceDayView/ResourceDayView.svelte'
 import MonthView from './MonthView/MonthView.svelte'
 import WeekView from './WeekView/WeekView.svelte'
 import YearView from './YearView/YearView.svelte'
@@ -39,6 +40,16 @@ export function createBuiltinViews<T>(): ViewDefinition<T>[] {
             title: (anchor, _range, context) => formatDate(anchor, context.locale),
             shortTitle: (anchor, _range, context) => formatShortDate(anchor, context.locale),
             component: DayView
+        },
+        {
+            name: 'resource-day',
+            layout: 'time-grid',
+            byResource: true,
+            range: (anchor) => dayRange(anchor),
+            step: (anchor, direction) => stepDays(anchor, direction),
+            title: (anchor, _range, context) => formatDate(anchor, context.locale),
+            shortTitle: (anchor, _range, context) => formatShortDate(anchor, context.locale),
+            component: ResourceDayView
         },
         {
             name: 'week',

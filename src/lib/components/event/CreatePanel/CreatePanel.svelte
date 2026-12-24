@@ -33,7 +33,7 @@
     }
 
     function create(input: NewEventInput<T>): boolean {
-        const created = onCreate(input)
+        const created = onCreate({ resourceId: shown?.resourceId, ...input })
         if (created) onClose()
         return created
     }
@@ -56,6 +56,7 @@
                         start: selection.start,
                         end: selection.end,
                         allDay: selection.allDay,
+                        resourceId: selection.resourceId,
                         close: onClose,
                         create
                     })}

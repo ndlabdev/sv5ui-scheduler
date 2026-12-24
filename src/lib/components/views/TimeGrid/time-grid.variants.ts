@@ -47,6 +47,19 @@ export const timeGridVariants = tv({
         ],
         allDayEventLifted: 'invisible',
         allDayGhost: 'pointer-events-none z-20 min-w-0 px-0.5',
+        resourceHeader: 'grid',
+        resourceCorner: 'bg-surface sticky start-0 z-30 row-span-full',
+        resourceCell:
+            'border-outline-variant/60 flex min-w-0 flex-col items-center justify-end border-s px-2 py-2 text-center',
+        resourceParent: 'border-outline-variant/60 border-b',
+        resourceTitle: 'text-on-surface max-w-full truncate text-sm font-semibold',
+        resourceDay:
+            'border-outline-variant/60 text-on-surface-variant truncate border-s px-2 pb-2 text-center text-[11px] font-medium',
+        headerScroller: 'border-outline-variant/60 shrink-0 overflow-hidden border-b',
+        allDayScroller: 'shrink-0 overflow-hidden',
+        unsplit: 'contents',
+        pinnedLabel: 'bg-surface-container-low sticky start-0 z-30',
+        pinnedGutter: 'bg-surface sticky start-0 z-30',
         surface: 'group/surface flex min-h-0 flex-1 flex-col select-none',
         body: 'relative min-h-0 flex-1',
         scroll: 'h-full',
@@ -75,7 +88,7 @@ export const timeGridVariants = tv({
         ],
         ghostChip: 'ring-primary shadow-lg ring-2',
         focusRing: [
-            'ring-primary pointer-events-none invisible absolute inset-x-0 z-10 rounded-sm ring-2 ring-inset',
+            'ring-primary pointer-events-none invisible absolute inset-x-0 z-10 scroll-ms-16 rounded-sm ring-2 ring-inset',
             'group-has-[[role=application]:focus-visible]/surface:visible'
         ],
         nowLine: 'pointer-events-none absolute inset-x-0 z-20 flex items-center',

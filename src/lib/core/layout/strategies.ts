@@ -11,7 +11,7 @@ function layoutTimeGridView<T>(
     context: LayoutContext
 ): PositionedEvent<T>[] {
     const wholeDay = events.filter(isWholeDay)
-    const allDayRow = { ...context, columnsPerRow: context.days.length }
+    const allDayRow = { ...context, columnsPerRow: (context.columns ?? context.days).length }
     return [...layoutSpans(wholeDay, range, allDayRow), ...layoutTimeGrid(events, range, context)]
 }
 
@@ -22,7 +22,8 @@ export const timeGridLayout: LayoutStrategy = {
 
 export const monthGridLayout: LayoutStrategy = {
     name: 'month-grid',
-    layout: layoutSpans
+    layout: (events, range, context) =>
+        layoutSpans(events, range, { ...context, columns: undefined })
 }
 
 export const listLayout: LayoutStrategy = {

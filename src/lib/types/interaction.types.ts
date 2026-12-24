@@ -2,7 +2,7 @@ import type { ZonedDateTime } from '@internationalized/date'
 import type { Attachment } from 'svelte/attachments'
 import type { SchedulerContext } from './context.types.js'
 import type { EventInput, SchedulerEvent } from './event.types.js'
-import type { PositionedEvent, TimeScale } from './layout.types.js'
+import type { GridColumn, PositionedEvent, TimeScale } from './layout.types.js'
 import type { Mutation } from './mutation.types.js'
 import type { PlacementRefusal } from './placement.types.js'
 import type { DateRange } from './range.types.js'
@@ -16,6 +16,12 @@ export interface GridFocus {
     dayIndex: number
 
     minutes: number | null
+
+    /**
+     * Resource of the focused column in a grid split by resource, `null` for
+     * the column of events without one. `undefined` in every other grid.
+     */
+    resourceId?: string | null
 }
 
 /**
@@ -25,6 +31,12 @@ export interface HitTarget {
     date: ZonedDateTime
 
     dayIndex: number
+
+    /**
+     * Resource of the column in a grid split by resource, `null` for the
+     * column of events without one. `undefined` in every other grid.
+     */
+    resourceId?: string | null
 
     /**
      * The whole-day area was hit rather than a time slot.
@@ -54,6 +66,12 @@ export interface SlotSelection {
      * A whole day was picked rather than a time slot.
      */
     allDay: boolean
+
+    /**
+     * Resource whose column was picked. `undefined` outside a view split by
+     * resource and in the column of events without one.
+     */
+    resourceId?: string
 }
 
 /**
@@ -75,6 +93,12 @@ export interface InteractionContext<T = unknown> {
      * `HitTarget.dayIndex` and `GridFocus.dayIndex`.
      */
     days: ZonedDateTime[]
+
+    /**
+     * Columns of a grid split by resource, in order. `undefined` while every
+     * day is one column.
+     */
+    columns?: GridColumn[]
 
     /**
      * How many of `days` form one row, as the active view declared it.
@@ -107,7 +131,7 @@ export interface InteractionContext<T = unknown> {
      * Report an empty slot or day the user picked to the application's
      * `onSelectSlot`. The slot is widened to one grid slot or one day.
      */
-    selectSlot: (point: Pick<HitTarget, 'date' | 'allDay'>) => void
+    selectSlot: (point: Pick<HitTarget, 'date' | 'allDay' | 'resourceId'>) => void
 
     /**
      * Report a range the user marked out by dragging over empty slots or

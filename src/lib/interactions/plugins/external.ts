@@ -129,6 +129,7 @@ function draftEvent<T>(
         id: id ?? context.newEventId(),
         start,
         end,
-        allDay: hit.allDay || rest.allDay
+        allDay: hit.allDay || rest.allDay,
+        resourceId: hit.resourceId === undefined ? rest.resourceId : (hit.resourceId ?? undefined)
     }
 }

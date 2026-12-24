@@ -17,6 +17,7 @@
         announceReverted
     } from '../../core/a11y/announce.js'
     import { mergeLabels, viewLabel } from '../../core/i18n/labels.js'
+    import { resourceColumns, resourceLeaves } from '../../core/layout/columns.js'
     import { createPositionMemo } from '../../core/layout/stable.js'
     import { createRegistry, resolveView } from '../../core/registry/registry.js'
     import { EventStore } from '../../core/store/event-store.svelte.js'
@@ -80,6 +81,8 @@
         weekNumbers = false,
         hiddenDays = [],
         calendars = [],
+        resources,
+        unassigned = true,
         hiddenCalendars = $bindable([]),
         search = $bindable(''),
         filter,
@@ -130,6 +133,7 @@
         event: eventSnippet,
         cell,
         header,
+        resourceHeader,
         ...restProps
     }: Props<T> = $props()
 
@@ -151,6 +155,7 @@
         viewLabel: () => viewItems.find((item) => item.value === activeView)?.label ?? activeView,
         range: () => range,
         days: () => days,
+        columns: () => columns,
         columnsPerRow: () => layoutContext.columnsPerRow,
         scale: () => scale,
         scheduler: () => context,
@@ -304,8 +309,19 @@
     )
     const eventFilter = $derived(createEventFilter({ hiddenCalendars, search, locale, filter }))
     const visibleEvents = $derived(store.query(range).filter(eventFilter))
+    const leaves = $derived(resourceLeaves(resources ?? []))
+    const leafIds = $derived(new Set(leaves.map(({ resource }) => resource.id)))
+    const isSplit = $derived(definition.byResource === true && leaves.length > 0)
+    const hasUnassigned = $derived(
+        isSplit && unassigned && visibleEvents.some((event) => !leafIds.has(event.resourceId ?? ''))
+    )
+    const columns = $derived(
+        isSplit ? resourceColumns({ days, leaves, unassigned: hasUnassigned }) : undefined
+    )
     const viewItems = $derived(
-        registry.views.map((v) => ({ value: v.name, label: v.label ?? viewLabel(labels, v.name) }))
+        registry.views
+            .filter((v) => !v.byResource || resources !== undefined || v.name === activeView)
+            .map((v) => ({ value: v.name, label: v.label ?? viewLabel(labels, v.name) }))
     )
     const loader = $derived(source ? createSourceLoader(source, () => timeZone) : null)
     const sourceLoading = new SourceLoading<T>({
@@ -318,6 +334,7 @@
     const layoutContext = $derived({
         scale,
         days,
+        columns,
         columnsPerRow: visibleColumns(definition.columnsPerRow, days.length, allDays.length),
         scheduler: context
     })
@@ -369,6 +386,7 @@
         event: eventSnippet,
         cell,
         header,
+        resourceHeader,
         empty,
         detail: eventDetail
     })
@@ -663,6 +681,7 @@
                 {anchor}
                 {range}
                 {days}
+                {columns}
                 columnsPerRow={layoutContext.columnsPerRow}
                 events={visibleEvents}
                 scheduler={context}

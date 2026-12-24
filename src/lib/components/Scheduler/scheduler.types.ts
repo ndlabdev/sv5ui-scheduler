@@ -3,7 +3,12 @@ import type { Snippet } from 'svelte'
 import type { HTMLAttributes } from 'svelte/elements'
 import type { ClassNameValue } from 'tailwind-merge'
 import type { PartialLabels } from '../../core/i18n/labels.js'
-import type { EventInput, SchedulerCalendar, SchedulerEvent } from '../../types/event.types.js'
+import type {
+    EventInput,
+    SchedulerCalendar,
+    SchedulerEvent,
+    SchedulerResource
+} from '../../types/event.types.js'
 import type {
     DragSourceData,
     InteractionPlugin,
@@ -25,6 +30,7 @@ import type {
     EventPanelSnippetProps,
     EventSnippetProps,
     HeaderSnippetProps,
+    ResourceHeaderSnippetProps,
     SidebarSnippetProps,
     ToolbarSnippetProps
 } from '../../types/snippet.types.js'
@@ -146,6 +152,23 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * @default []
          */
         calendars?: SchedulerCalendar[]
+
+        /**
+         * Rooms, people or machines events belong to through `resourceId`.
+         * Setting it adds the `resource-day` view to the view switcher, with
+         * one column per resource sorted by `order`. A resource that others
+         * name as `parentId` is drawn as a header above them instead of as a
+         * column.
+         */
+        resources?: SchedulerResource[]
+
+        /**
+         * Add a column to the `resource-day` view for events that belong to
+         * none of the resources, while there are any. `false` leaves those
+         * events out of that view.
+         * @default true
+         */
+        unassigned?: boolean
 
         /**
          * Ids of calendars whose events are hidden. Bindable.
@@ -466,4 +489,10 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * Renders a day column header.
          */
         header?: Snippet<[HeaderSnippetProps]>
+
+        /**
+         * Renders the header above a resource's column in the `resource-day`
+         * view.
+         */
+        resourceHeader?: Snippet<[ResourceHeaderSnippetProps]>
     }
