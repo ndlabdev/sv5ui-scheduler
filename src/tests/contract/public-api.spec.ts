@@ -46,6 +46,8 @@ const PUBLIC_TYPES = [
     'InteractionContext',
     'InteractionPlugin',
     'InteractionPreview',
+    'Placement',
+    'PlacementRefusal',
     'LayoutContext',
     'LayoutStrategy',
     'LoadContext',

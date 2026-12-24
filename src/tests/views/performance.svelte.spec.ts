@@ -12,6 +12,7 @@ const MOUNT_BUDGET_MS = 1500
 const NAVIGATE_BUDGET_MS = 400
 const SERIES = 200
 const YEAR_BUDGET_MS = 600
+const CHECK_BUDGET_MS = 8
 const scale = inject('performanceScale')
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -115,6 +116,46 @@ describe(`${SERIES} daily series`, () => {
             return took
         })
         expect(elapsed).toBeLessThan(YEAR_BUDGET_MS * scale)
+    })
+})
+
+describe('placement rules', () => {
+    it(`answer within ${CHECK_BUDGET_MS}ms for each slot a drag reaches`, async () => {
+        let context!: InteractionContext
+        const plugin: InteractionPlugin = {
+            name: 'probe',
+            attach: (given) => () => void (context = given)
+        }
+        render(Scheduler, {
+            props: {
+                timeZone: ZONE,
+                date: anchor,
+                events: [...week(EVENTS), ...dailySeries(SERIES)],
+                interactions: [plugin],
+                canPlace: () => false
+            }
+        })
+        await settle()
+        const before = context.getEvent('e7')!
+        const slots = Array.from({ length: 40 }, (_, i) => (i + 1) * 30)
+        const elapsed = await best(async () => {
+            const start = performance.now()
+            const refusals = slots.map((minutes) =>
+                context.checkPlacement({
+                    kind: 'move',
+                    eventId: before.id,
+                    before,
+                    after: {
+                        ...before,
+                        start: before.start.add({ minutes }),
+                        end: before.end.add({ minutes })
+                    }
+                })
+            )
+            expect(refusals.every((refusal) => refusal === 'rule')).toBe(true)
+            return (performance.now() - start) / slots.length
+        })
+        expect(elapsed).toBeLessThan(CHECK_BUDGET_MS * scale)
     })
 })
 

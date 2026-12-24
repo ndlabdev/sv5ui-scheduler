@@ -18,6 +18,7 @@ import type {
 } from '../../../types/interaction.types.js'
 import type { SchedulerContext } from '../../../types/context.types.js'
 import type { SchedulerEvent } from '../../../types/event.types.js'
+import type { PlacementRefusal } from '../../../types/placement.types.js'
 import type { TimeScale } from '../../../types/layout.types.js'
 import type { DateRange } from '../../../types/range.types.js'
 
@@ -39,7 +40,8 @@ export interface InteractionStateOptions<T> {
     readonly isGone: (event: SchedulerEvent) => boolean
     readonly bookmark: () => () => void
     readonly events: () => readonly SchedulerEvent<T>[]
-    readonly commit: (request: MutationRequest<T>) => void
+    readonly commit: (request: MutationRequest<T>) => boolean
+    readonly checkPlacement: (request: MutationRequest<T>) => PlacementRefusal | null
     readonly step: (direction: 1 | -1) => void
     readonly navigate: (date: ZonedDateTime, view?: string) => void
     readonly announce: (message: string) => void
@@ -151,6 +153,7 @@ function createInteractionContext<T>(
             return options.events()
         },
         commit: (request) => options.commit(request),
+        checkPlacement: (request) => options.checkPlacement(request),
         setPreview: (next) => state.setPreview(next),
         announce: (message) => options.announce(message)
     }

@@ -1,6 +1,13 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
 
 const afspraken = (count: number) => `${count} ${count === 1 ? 'afspraak' : 'afspraken'}`
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: 'er is al een ander evenement op dit tijdstip',
+    closed: 'buiten de openingstijden',
+    rule: 'deze plek is niet toegestaan'
+}
 
 export const nl: SchedulerLabels = {
     today: 'Vandaag',
@@ -53,6 +60,8 @@ export const nl: SchedulerLabels = {
         updated: (event) => `${event.title} bijgewerkt`,
         selected: (event) => `${event.title} geselecteerd`,
         notEditable: (event) => `${event.title} kan niet worden bewerkt`,
+        refused: (event, reason) =>
+            `${event.title} kan hier niet worden geplaatst: ${REFUSED[reason]}`,
         cancelled: 'Geannuleerd',
         reverted: (event) => `${event.title} kon niet worden opgeslagen, wijziging teruggedraaid`,
         conflict: (event) => `${event.title} is elders bijgewerkt`

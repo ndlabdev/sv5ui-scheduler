@@ -40,6 +40,9 @@ describe('locales', () => {
             labels.announce.resizeStarted(event('T'), 'start'),
             labels.announce.resizeStarted(event('T'), 'end'),
             labels.announce.deleted(event('T')),
+            labels.announce.refused(event('T'), 'overlap'),
+            labels.announce.refused(event('T'), 'closed'),
+            labels.announce.refused(event('T'), 'rule'),
             labels.announce.reverted(event('T')),
             labels.announce.conflict(event('T'))
         ]
@@ -49,6 +52,11 @@ describe('locales', () => {
         expect(labels.announce.resizeStarted(event('T'), 'start')).not.toBe(
             labels.announce.resizeStarted(event('T'), 'end')
         )
+        const reasons = (['overlap', 'closed', 'rule'] as const).map((reason) =>
+            labels.announce.refused(event('Standup'), reason)
+        )
+        expect(new Set(reasons).size).toBe(3)
+        expect(reasons.every((text) => text.includes('Standup'))).toBe(true)
         if (labels !== en) expect(labels.today).not.toBe(en.today)
     })
 

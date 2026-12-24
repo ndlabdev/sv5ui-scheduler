@@ -35,6 +35,8 @@ export type {
     MutationResult
 } from './mutation.types.js'
 
+export type { Placement, PlacementRefusal } from './placement.types.js'
+
 export type { SchedulerLabels } from './labels.types.js'
 
 export type {

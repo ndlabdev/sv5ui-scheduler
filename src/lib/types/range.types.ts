@@ -28,7 +28,8 @@ export interface DateRange {
 
 /**
  * Wall clock hours during which the calendar is considered open. Slots outside
- * them are drawn muted; interactions are not restricted by them.
+ * them are drawn muted. Events can still be placed there unless
+ * `withinBusinessHours` is set.
  */
 export interface BusinessHours {
     /**
@@ -38,6 +39,7 @@ export interface BusinessHours {
 
     /**
      * Closing time in 24 hour `HH:mm` form, exclusive, such as `'17:00'`.
+     * `'24:00'` is the end of the day.
      */
     end: string
 

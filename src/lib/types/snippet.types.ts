@@ -238,9 +238,11 @@ export interface CreatePanelSnippetProps<T = unknown> {
 
     /**
      * Creates the event through the mutation pipeline and closes the panel.
-     * `id` is generated when omitted; `onMutate` may replace it.
+     * `id` is generated when omitted; `onMutate` may replace it. Returns
+     * `false` and leaves the panel open when the placement rules refuse the
+     * event.
      */
-    create: (input: NewEventInput<T>) => void
+    create: (input: NewEventInput<T>) => boolean
 }
 
 /**
@@ -265,9 +267,10 @@ export interface EventPanelSnippetProps<T = unknown> {
      * Applies `changes` to the event through the mutation pipeline, as an
      * `update` mutation: `onMutate` runs, a failure rolls back, and the
      * change is announced. Fields left out keep their value. Does nothing
-     * when `deletable` is `false`.
+     * when `deletable` is `false`. Returns whether the changes were applied:
+     * `false` also when the placement rules refuse the new times.
      */
-    update: (changes: EventChanges<T>) => void
+    update: (changes: EventChanges<T>) => boolean
 
     /**
      * Whether the event may be deleted or updated, following `editable` on

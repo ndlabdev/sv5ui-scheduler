@@ -1,11 +1,13 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it } from 'vitest'
+import type { WeekDay } from '../../types/range.types.js'
 import {
     dayFlags,
     holidaysByDate,
     isBusinessDay,
     isWeekend,
     isoDate,
+    openMinutes,
     parseClock
 } from './day-flags.js'
 
@@ -42,6 +44,15 @@ describe('day flags', () => {
             isHoliday: false,
             isBusinessHours: true
         })
+    })
+
+    it('gives the opening minutes of a business day and null for a closed one', () => {
+        const hours = { start: '09:30', end: '24:00', days: [1] as WeekDay[] }
+        const monday = at('2026-09-14')
+        expect(openMinutes(monday, hours, new Map())).toEqual({ open: 570, close: 1440 })
+        expect(openMinutes(at('2026-09-15'), hours, new Map())).toBeNull()
+        const holidays = holidaysByDate([{ date: '2026-09-14' }])
+        expect(openMinutes(monday, hours, holidays)).toBeNull()
     })
 
     it('indexes holidays by date and parses clock strings', () => {

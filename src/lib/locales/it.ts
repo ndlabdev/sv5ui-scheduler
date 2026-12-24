@@ -1,6 +1,13 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
 
 const eventi = (count: number) => `${count} ${count === 1 ? 'evento' : 'eventi'}`
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: "c'è già un altro evento a quest'ora",
+    closed: "fuori dall'orario di lavoro",
+    rule: 'questa posizione non è consentita'
+}
 
 export const it: SchedulerLabels = {
     today: 'Oggi',
@@ -53,6 +60,8 @@ export const it: SchedulerLabels = {
         updated: (event) => `${event.title} aggiornato`,
         selected: (event) => `${event.title} selezionato`,
         notEditable: (event) => `${event.title} non può essere modificato`,
+        refused: (event, reason) =>
+            `${event.title} non può essere inserito qui: ${REFUSED[reason]}`,
         cancelled: 'Annullato',
         reverted: (event) => `Impossibile salvare ${event.title}, modifica annullata`,
         conflict: (event) => `${event.title} è stato modificato altrove`

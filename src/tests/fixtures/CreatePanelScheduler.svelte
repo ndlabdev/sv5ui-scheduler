@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { ZonedDateTime } from '@internationalized/date'
+    import type { SchedulerProps } from '../../lib/components/Scheduler/scheduler.types.js'
     import type { EventInput } from '../../lib/types/event.types.js'
     import type { SlotSelection } from '../../lib/types/interaction.types.js'
     import type { MutationHandlers } from '../../lib/types/mutation.types.js'
@@ -12,14 +13,16 @@
         initial?: EventInput[]
         date?: ZonedDateTime
         creatable?: boolean
+        rules?: Pick<SchedulerProps, 'allowOverlap' | 'canPlace'>
         onMutate?: MutationHandlers['onMutate']
         onSelectSlot?: (selection: SlotSelection) => void
     }
 
-    let { initial = [], date, creatable = true, onMutate, onSelectSlot }: Props = $props()
+    let { initial = [], date, creatable = true, rules, onMutate, onSelectSlot }: Props = $props()
 
     let events = $state(untrack(() => initial))
     let draft = $state<SlotSelection | null>(null)
+    let created = $state<boolean | null>(null)
 
     export function getEvents() {
         return $state.snapshot(events)
@@ -27,6 +30,10 @@
 
     export function getDraft() {
         return draft
+    }
+
+    export function getCreated() {
+        return created
     }
 
     export function openAt(selection: SlotSelection) {
@@ -42,7 +49,8 @@
     <button
         type="button"
         data-probe-save
-        onclick={() => create({ title: 'Planned', start, end, allDay, color: 'success' })}
+        onclick={() =>
+            (created = create({ title: 'Planned', start, end, allDay, color: 'success' }))}
     >
         Save
     </button>
@@ -54,6 +62,7 @@
         bind:draft
         {date}
         {creatable}
+        {...rules}
         {onMutate}
         {onSelectSlot}
         timeZone="Asia/Ho_Chi_Minh"

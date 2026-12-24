@@ -4,7 +4,8 @@ export const monthGridVariants = tv({
     slots: {
         root: [
             'bg-surface text-on-surface @container flex h-full min-h-0 flex-col overflow-hidden',
-            'data-[sch-gesture=move]:**:cursor-grabbing data-[sch-gesture=move]:cursor-grabbing'
+            'data-[sch-gesture=move]:**:cursor-grabbing data-[sch-gesture=move]:cursor-grabbing',
+            'data-sch-refused:cursor-not-allowed! data-sch-refused:**:cursor-not-allowed!'
         ],
         header: 'border-outline-variant/60 grid shrink-0 border-b',
         weekday: [
@@ -46,6 +47,13 @@ export const monthGridVariants = tv({
             'transition-[top,inset-inline-start,width] duration-75 ease-out motion-reduce:transition-none'
         ],
         ghostChip: 'ring-primary shadow-lg ring-2'
+    },
+    variants: {
+        refused: {
+            true: {
+                ghostChip: 'outline-error outline-2 outline-offset-1 outline-dashed ring-0'
+            }
+        }
     }
 })
 

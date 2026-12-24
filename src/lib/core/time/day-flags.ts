@@ -3,6 +3,7 @@ import type { BusinessHours, Holiday } from '../../types/range.types.js'
 import { weekDayOf } from './week.js'
 
 const ISO_DATE_LENGTH = 10
+const MINUTES_PER_HOUR = 60
 
 export function isoDate(day: ZonedDateTime): string {
     return day.toString().slice(0, ISO_DATE_LENGTH)
@@ -38,6 +39,25 @@ export function dayFlags(
 
 export function holidaysByDate(holidays: readonly Holiday[]): Map<string, Holiday> {
     return new Map(holidays.map((holiday) => [holiday.date, holiday]))
+}
+
+export interface OpenMinutes {
+    readonly open: number
+    readonly close: number
+}
+
+export function openMinutes(
+    day: ZonedDateTime,
+    hours: BusinessHours,
+    holidays: ReadonlyMap<string, Holiday>
+): OpenMinutes | null {
+    if (holidays.has(isoDate(day)) || !isBusinessDay(day, hours)) return null
+    return { open: clockMinutes(hours.start), close: clockMinutes(hours.end) }
+}
+
+function clockMinutes(value: string): number {
+    const { hour, minute } = parseClock(value)
+    return hour * MINUTES_PER_HOUR + minute
 }
 
 export function parseClock(value: string): { hour: number; minute: number } {

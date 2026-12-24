@@ -11,14 +11,19 @@
     import { tick, untrack } from 'svelte'
     import { slide } from 'svelte/transition'
     import { getComponentConfig } from '../../config/config.js'
-    import { announceConflict, announceReverted } from '../../core/a11y/announce.js'
+    import {
+        announceConflict,
+        announceRefused,
+        announceReverted
+    } from '../../core/a11y/announce.js'
     import { mergeLabels, viewLabel } from '../../core/i18n/labels.js'
     import { createPositionMemo } from '../../core/layout/stable.js'
     import { createRegistry, resolveView } from '../../core/registry/registry.js'
     import { EventStore } from '../../core/store/event-store.svelte.js'
     import { createEventFilter } from '../../core/store/filters.js'
     import { isEditable, normalizeEvent } from '../../core/store/normalize.js'
-    import { MutationPipeline } from '../../core/store/mutations.svelte.js'
+    import { MutationPipeline, type MutationRequest } from '../../core/store/mutations.svelte.js'
+    import { checkPlacement } from '../../core/store/placement.js'
     import { createSourceLoader } from '../../core/store/sources.js'
     import { formatDayRange } from '../../core/time/format.js'
     import {
@@ -90,6 +95,9 @@
         toolbar = true,
         creatable = true,
         editable = true,
+        allowOverlap = true,
+        withinBusinessHours = false,
+        canPlace,
         onEventClick,
         onSelectSlot,
         createPanel,
@@ -156,7 +164,8 @@
             return () => (date = from)
         },
         events: () => visibleEvents,
-        commit: (request) => void pipeline.commit(request),
+        commit: commitPlaced,
+        checkPlacement: refusalOf,
         step,
         navigate,
         announce: (message) => announcer.announce(message)
@@ -463,21 +472,45 @@
         draft = null
     }
 
-    function createEvent(input: NewEventInput<T>) {
+    function refusalOf(request: MutationRequest<T>) {
+        return checkPlacement(request, {
+            rules: { allowOverlap, withinBusinessHours, canPlace },
+            timeZone,
+            weekStartsOn,
+            businessHours,
+            holidays,
+            range,
+            query: (span) => store.query(span)
+        })
+    }
+
+    function commitPlaced(request: MutationRequest<T>): boolean {
+        const refusal = refusalOf(request)
+        if (refusal && request.after) {
+            announcer.announce(announceRefused(request.after, refusal, labels))
+            return false
+        }
+        void pipeline.commit(request)
+        return true
+    }
+
+    function createEvent(input: NewEventInput<T>): boolean {
         const after = normalizeEvent(
             { ...input, id: input.id ?? interactionState.nextEventId() },
             timeZone
         )
-        void pipeline.commit({ kind: 'create', eventId: after.id, before: null, after })
+        if (!commitPlaced({ kind: 'create', eventId: after.id, before: null, after })) return false
         announcer.announce(labels.announce.created(after))
+        return true
     }
 
-    function updateEvent(eventId: string, changes: EventChanges<T>) {
+    function updateEvent(eventId: string, changes: EventChanges<T>): boolean {
         const before = store.get(eventId)
-        if (!before || !isEditable(before, editable)) return
+        if (!before || !isEditable(before, editable)) return false
         const after = normalizeEvent({ ...before, ...changes, id: eventId }, timeZone)
-        void pipeline.commit({ kind: 'update', eventId, before, after })
+        if (!commitPlaced({ kind: 'update', eventId, before, after })) return false
         announcer.announce(labels.announce.updated(after))
+        return true
     }
 
     function deleteEvent(eventId: string) {

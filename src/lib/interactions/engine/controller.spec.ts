@@ -2,6 +2,7 @@ import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { InteractionContext, InteractionPreview } from '../../types/interaction.types.js'
+import type { PlacementRefusal } from '../../types/placement.types.js'
 import type { MutationRequest } from '../../core/store/mutations.svelte.js'
 import { defaultLabels } from '../../core/i18n/labels.js'
 import { eachDay } from '../../core/time/range.js'
@@ -26,7 +27,7 @@ const event = (
     ...extra
 })
 
-function harness(options: GestureOptions = {}) {
+function harness(options: GestureOptions = {}, refusal: PlacementRefusal | null = null) {
     const range = { start: at('2026-09-07T00:00'), end: at('2026-09-14T00:00') }
     const commits: MutationRequest[] = []
     const previews: (InteractionPreview | null)[] = []
@@ -68,7 +69,8 @@ function harness(options: GestureOptions = {}) {
         snap: (date) => date,
         getEvent: () => undefined,
         events: [],
-        commit: (request) => void commits.push(request),
+        commit: (request) => commits.push(request) > 0,
+        checkPlacement: () => refusal,
         setPreview: (preview) => void previews.push(preview),
         announce: (message) => void announcements.push(message)
     }
@@ -281,5 +283,37 @@ describe('cancel', () => {
         controller.cancel()
         controller.update(point('2026-09-09T13:00'))
         expect(announcements).toEqual([])
+    })
+})
+
+describe('a refused placement', () => {
+    const standup = event('standup', '2026-09-09T09:00', '2026-09-09T10:00')
+
+    it('marks the preview, but not over the place the event already has', () => {
+        const { controller, previews } = harness({}, 'overlap')
+        controller.beginMove(standup, point('2026-09-09T09:00'))
+        controller.update(point('2026-09-09T11:00'))
+        controller.update(point('2026-09-09T09:00'))
+        expect(previews.map((preview) => preview?.valid)).toEqual([true, false, true])
+    })
+
+    it('reports the reason while the gesture lasts', () => {
+        const { controller } = harness({}, 'closed')
+        controller.beginMove(standup, point('2026-09-09T09:00'))
+        expect(controller.refusal()).toBeNull()
+        controller.update(point('2026-09-09T11:00'))
+        expect(controller.refusal()).toBe('closed')
+        expect(controller.session?.refusal).toBe('closed')
+        controller.abandon()
+        expect(controller.refusal()).toBeNull()
+    })
+
+    it('does not open the create panel, and says why', () => {
+        const { controller, commits, announcements } = harness({ proposeCreate: true }, 'overlap')
+        expect(controller.createAt(point('2026-09-09T09:00'))).toBe(true)
+        expect(commits).toEqual([])
+        expect(announcements).toEqual([
+            defaultLabels.announce.refused({ ...standup, title: defaultLabels.newEvent }, 'overlap')
+        ])
     })
 })

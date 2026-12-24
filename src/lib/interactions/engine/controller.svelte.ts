@@ -1,7 +1,8 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { InteractionContext, InteractionPreview } from '../../types/interaction.types.js'
-import type { MutationKind } from '../../types/mutation.types.js'
-import { announceMutation } from '../../core/a11y/announce.js'
+import type { Mutation, MutationKind } from '../../types/mutation.types.js'
+import type { PlacementRefusal } from '../../types/placement.types.js'
+import { announceMutation, announceRefused } from '../../core/a11y/announce.js'
 import { isEditable } from '../../core/store/normalize.js'
 import {
     applyDraft,
@@ -15,7 +16,7 @@ import {
     type ResizeEdge
 } from './gesture.js'
 
-export interface GestureSession<T = unknown> {
+interface Gesture<T> {
     readonly mode: GestureMode
     readonly anchor: GesturePoint
     readonly event: SchedulerEvent<T>
@@ -23,6 +24,10 @@ export interface GestureSession<T = unknown> {
     readonly draft: DraftRange
     readonly moved: boolean
     readonly external: boolean
+}
+
+export interface GestureSession<T = unknown> extends Gesture<T> {
+    readonly refusal: PlacementRefusal | null
 }
 
 export interface GestureOptions {
@@ -35,6 +40,10 @@ export interface GestureOptions {
 
 export interface CancelOptions {
     readonly stay?: boolean
+}
+
+interface Placing<T> extends Omit<Mutation<T>, 'id'> {
+    readonly after: SchedulerEvent<T>
 }
 
 const MUTATION_KIND: Record<GestureMode, MutationKind> = {
@@ -77,7 +86,7 @@ export class GestureController<T = unknown> {
             end: draft.end,
             allDay: draft.allDay
         }
-        this.#start({
+        this.#show({
             mode: 'create',
             anchor,
             event,
@@ -90,13 +99,13 @@ export class GestureController<T = unknown> {
 
     beginInsert(event: SchedulerEvent<T>, anchor: GesturePoint): void {
         const draft = moveDraft(event, anchor, anchor, this.#moveOptions())
-        this.#start({ mode: 'move', anchor, event, edge: null, draft, moved: true, external: true })
+        this.#show({ mode: 'move', anchor, event, edge: null, draft, moved: true, external: true })
     }
 
     beginMove(event: SchedulerEvent<T>, anchor: GesturePoint): boolean {
         if (!isEditable(event, this.#context().scheduler.editable)) return false
         const draft = moveDraft(event, anchor, anchor, this.#moveOptions())
-        this.#start({
+        this.#show({
             mode: 'move',
             anchor,
             event,
@@ -111,7 +120,7 @@ export class GestureController<T = unknown> {
     beginResize(event: SchedulerEvent<T>, edge: ResizeEdge, anchor: GesturePoint): boolean {
         if (!isEditable(event, this.#context().scheduler.editable)) return false
         const draft = resizeDraft(event, edge, anchor, this.#context().scale.slotMinutes)
-        this.#start({ mode: 'resize', anchor, event, edge, draft, moved: false, external: false })
+        this.#show({ mode: 'resize', anchor, event, edge, draft, moved: false, external: false })
         return true
     }
 
@@ -120,40 +129,48 @@ export class GestureController<T = unknown> {
         if (!session) return
         const draft = this.#draftFor(session, current)
         if (session.moved && sameDraft(session.draft, draft)) return
-        this.#session = { ...session, draft, moved: true }
-        this.#context().setPreview(previewOf(session, draft))
+        this.#show({ ...session, draft, moved: true })
     }
 
     commit(): boolean {
         const session = this.#session
         if (!session) return false
         this.#finish()
-        const inserts = isInsert(session)
-        const event = session.moved ? this.#subject(session) : null
-        if (!event) return false
-        const after = applyDraft(event, session.draft)
+        const mutation = session.moved ? this.#mutationOf(session) : null
+        if (!mutation) return false
+        if (session.mode === 'create' && this.#options().proposeCreate) {
+            return this.#propose(mutation)
+        }
         const context = this.#context()
-        if (this.#propose(session, after)) return true
-        const mutation = {
-            kind: inserts ? 'create' : MUTATION_KIND[session.mode],
-            eventId: event.id,
-            before: inserts ? null : event,
-            after
-        } as const
-        context.commit(mutation)
-        const message = announceMutation(
-            { id: '', ...mutation },
-            {
-                labels: context.scheduler.labels,
-                locale: context.scheduler.locale,
-                hour12: context.scheduler.hour12
-            }
-        )
+        if (!context.commit(mutation)) return false
+        const { labels, locale, hour12 } = context.scheduler
+        const message = announceMutation({ id: '', ...mutation }, { labels, locale, hour12 })
         if (message) context.announce(message)
         return true
     }
 
-    #subject(session: GestureSession<T>): SchedulerEvent<T> | null {
+    refusal(): PlacementRefusal | null {
+        return this.#session ? this.#refusalOf(this.#session) : null
+    }
+
+    #refusalOf(session: Gesture<T>): PlacementRefusal | null {
+        const mutation = this.#mutationOf(session)
+        return mutation && this.#context().checkPlacement(mutation)
+    }
+
+    #mutationOf(session: Gesture<T>): Placing<T> | null {
+        const event = this.#subject(session)
+        if (!event) return null
+        const inserts = isInsert(session)
+        return {
+            kind: inserts ? 'create' : MUTATION_KIND[session.mode],
+            eventId: event.id,
+            before: inserts ? null : event,
+            after: applyDraft(event, session.draft)
+        }
+    }
+
+    #subject(session: Gesture<T>): SchedulerEvent<T> | null {
         if (isInsert(session)) return session.event
         const event = this.#latest(session.event)
         return event && !isUnchanged(event, session.draft) ? event : null
@@ -166,9 +183,15 @@ export class GestureController<T = unknown> {
         return isEditable(stored, context.scheduler.editable) ? stored : null
     }
 
-    #propose(session: GestureSession<T>, after: SchedulerEvent<T>): boolean {
-        if (session.mode !== 'create' || !this.#options().proposeCreate) return false
-        this.#context().selectRange({
+    #propose(mutation: Placing<T>): boolean {
+        const { after } = mutation
+        const context = this.#context()
+        const refusal = context.checkPlacement(mutation)
+        if (refusal) {
+            context.announce(announceRefused(after, refusal, context.scheduler.labels))
+            return false
+        }
+        context.selectRange({
             start: after.start,
             end: after.end,
             allDay: after.allDay === true
@@ -181,7 +204,8 @@ export class GestureController<T = unknown> {
         const session = this.#session
         if (!session) return false
         this.#session = { ...session, moved: true }
-        return this.commit()
+        this.commit()
+        return true
     }
 
     cancel({ stay = false }: CancelOptions = {}): void {
@@ -196,9 +220,10 @@ export class GestureController<T = unknown> {
         if (this.#session) this.#finish()
     }
 
-    #start(session: GestureSession<T>): void {
-        this.#session = session
-        this.#context().setPreview(previewOf(session, session.draft))
+    #show(session: Gesture<T>): void {
+        const refusal = this.#refusalOf(session)
+        this.#session = { ...session, refusal }
+        this.#context().setPreview(previewOf(session, refusal === null))
     }
 
     #finish(): void {
@@ -207,7 +232,7 @@ export class GestureController<T = unknown> {
         this.#context().setPreview(null)
     }
 
-    #draftFor(session: GestureSession<T>, current: GesturePoint): DraftRange {
+    #draftFor(session: Gesture<T>, current: GesturePoint): DraftRange {
         const slotMinutes = this.#context().scale.slotMinutes
         if (session.mode === 'create') return createDraft(session.anchor, current, slotMinutes)
         if (session.mode === 'move')
@@ -223,17 +248,17 @@ export class GestureController<T = unknown> {
     }
 }
 
-function isInsert(session: GestureSession): boolean {
-    return session.mode === 'create' || session.external
+function isInsert({ mode, external }: Pick<GestureSession, 'mode' | 'external'>): boolean {
+    return mode === 'create' || external
 }
 
 function sameDraft(a: DraftRange, b: DraftRange): boolean {
     return a.allDay === b.allDay && a.start.compare(b.start) === 0 && a.end.compare(b.end) === 0
 }
 
-function previewOf<T>(session: GestureSession<T>, draft: DraftRange): InteractionPreview<T> {
-    const event = applyDraft(session.event, draft)
+function previewOf<T>(session: Gesture<T>, valid: boolean): InteractionPreview<T> {
+    const event = applyDraft(session.event, session.draft)
     return session.external
-        ? { kind: 'create', event, external: true }
-        : { kind: session.mode, event }
+        ? { kind: 'create', event, valid, external: true }
+        : { kind: session.mode, event, valid }
 }

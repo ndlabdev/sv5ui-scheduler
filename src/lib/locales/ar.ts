@@ -1,4 +1,5 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
 
 const rules = new Intl.PluralRules('ar')
 const FORMS: Record<string, (count: number) => string> = {
@@ -9,6 +10,12 @@ const FORMS: Record<string, (count: number) => string> = {
     many: (count) => `${count} حدثًا`
 }
 const ahdath = (count: number) => (FORMS[rules.select(count)] ?? ((n) => `${n} حدث`))(count)
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: 'يوجد حدث آخر في هذا الوقت',
+    closed: 'الوقت خارج ساعات العمل',
+    rule: 'هذا المكان غير مسموح به'
+}
 
 export const ar: SchedulerLabels = {
     today: 'اليوم',
@@ -60,6 +67,7 @@ export const ar: SchedulerLabels = {
         updated: (event) => `تم تحديث ${event.title}`,
         selected: (event) => `تم تحديد ${event.title}`,
         notEditable: (event) => `لا يمكن تعديل ${event.title}`,
+        refused: (event, reason) => `لا يمكن وضع ${event.title} هنا: ${REFUSED[reason]}`,
         cancelled: 'تم الإلغاء',
         reverted: (event) => `تعذر حفظ ${event.title}، تم التراجع عن التغيير`,
         conflict: (event) => `تم تحديث ${event.title} في مكان آخر`

@@ -23,6 +23,7 @@
         focus: GridFocus | null
         draggingId: string | null
         gesture: 'create' | 'move' | 'resize' | null
+        refused: boolean
         selectedEventId: string | null
         scheduler: SchedulerContext
         snippets: ViewSnippets<T>
@@ -42,6 +43,7 @@
         focus,
         draggingId,
         gesture,
+        refused,
         selectedEventId,
         scheduler,
         snippets,
@@ -172,11 +174,11 @@
                 >
                     <EventChip
                         event={position.event}
-                        color={eventColor(position.event, scheduler.calendars)}
+                        color={refused ? 'error' : eventColor(position.event, scheduler.calendars)}
                         {position}
                         variant="solid"
                         size="sm"
-                        class={classes.ghostChip({ class: 'h-full' })}
+                        class={classes.ghostChip({ refused, class: 'h-full' })}
                         locale={scheduler.locale}
                         hour12={scheduler.hour12}
                     />

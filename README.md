@@ -110,6 +110,28 @@ Recurring series are expanded for the visible range only. `byDay` limits a daily
 - Changes to different events run in parallel; changes to the same event run in order. A confirmed save survives a refetch of `events` that lands while it is in flight.
 - A change made while an earlier save of the same event is in flight stays on screen, and is sent with the `id` and `data` the server answered with.
 
+### Placement rules
+
+Refuse a place while the user is still dragging, instead of rolling back after the drop:
+
+```svelte
+<Scheduler
+    bind:events
+    businessHours={{ start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }}
+    allowOverlap={false}
+    withinBusinessHours
+    canPlace={({ event, overlapping }) => event.calendarId !== 'visits' || overlapping.length < 2}
+/>
+```
+
+- `allowOverlap={false}` keeps events from sharing time. Events that only touch are fine, background events never block, all-day events block only all-day events, and events block each other only within the same `resourceId`.
+- `withinBusinessHours` keeps timed events inside `businessHours` and off holidays. All-day events are not restricted.
+- `canPlace` is your own rule, asked after the other two. It receives `{ kind, event, before, start, end, allDay, overlapping }` and answers at once.
+
+The rules cover dragging, resizing, creating, the keyboard, drag sources, and `create` and `update` from your panels, which return `false` when refused. A refused place is drawn in the error colour; dropping there sends no mutation and the reason is announced. An event that is already in a refused place stays there until it is moved.
+
+The rules know only the events that are loaded, hidden ones included, and check a recurring event in the visible range. Keep the server as the authority and reject in `onMutate`.
+
 ### Your own editor
 
 Pass `createPanel` and a panel opens inside the calendar after a drag over empty slots or Enter on a focused slot. A plain click only reports through `onSelectSlot`. `draft` is bindable, so your own button can open the panel.
@@ -124,7 +146,7 @@ Pass `createPanel` and a panel opens inside the calendar after a drag over empty
 {/snippet}
 ```
 
-`create` saves through the same pipeline as drag and drop. To use your own dialog instead, leave `createPanel` out and listen to `onSelectSlot` and `onEventClick` with `detail={false}`.
+`create` saves through the same pipeline as drag and drop. It returns `false` and keeps the panel open when a placement rule refuses the event. To use your own dialog instead, leave `createPanel` out and listen to `onSelectSlot` and `onEventClick` with `detail={false}`.
 
 ### Details in a panel
 
@@ -172,6 +194,7 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 | `locale`, `hour12`, `labels`, `dir`                |                 | BCP 47 locale, 12 or 24 hour clock, a label pack, `rtl`                                                                                     |
 | `creatable`                                        | `true`          | Create by dragging over empty slots or pressing Enter                                                                                       |
 | `editable`                                         | `true`          | Move, resize and delete. `false` locks every event                                                                                          |
+| `allowOverlap`, `withinBusinessHours`, `canPlace`  | `true`, `false` | Where events may be placed, see [Placement rules](#placement-rules)                                                                         |
 | `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
 | `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |
 | `sidebar`                                          | `false`         | Date navigator, search, calendar list and drag list; a slide-over below `sidebarBreakpoint`                                                 |
@@ -265,7 +288,7 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 | Escape             | Cancel a drag, a move or a resize, or clear the selection           |
 | Delete             | Delete the selected event; a locked one announces why it stays      |
 
-After M or R, the arrow keys, Home, End, Page Up and Page Down change the event, Enter saves it as one change and Escape puts it back. In the month view the arrow keys go by day and week and the event keeps its time. A click or Tab also cancels.
+After M or R, the arrow keys, Home, End, Page Up and Page Down change the event, Enter saves it as one change and Escape puts it back. Over a place the placement rules refuse, Enter says why and the event stays in hand. In the month view the arrow keys go by day and week and the event keeps its time. A click or Tab also cancels.
 
 ## Requirements
 
