@@ -87,9 +87,15 @@ The identity check in `finally` keeps a newer chain from being deleted by an old
 
 Copying a `Map` per mutation is O(n). At core scale (thousands of events) this is well under a frame. The class boundary exists so the storage can move to a structurally shared map later without changing callers. Do not optimise this before a benchmark shows it matters.
 
-## Recurrence expansion (when it lands)
+## Recurrence expansion
 
-Expand lazily and bounded: iterate occurrences from the rule's start, skip until `range.start`, stop at `range.end`, `count` or `until`, whichever comes first. Never materialise an unbounded rule. Apply `exDates` after generation by comparing zoned instants.
+Each rule is a sequence of periods (a day, week, month, year, or week-based year for `byWeekNo`), and every `by*` field is a predicate on the days of a period. What RFC 5545 calls expanding is the predicate without a default from the start; what it calls limiting is the same predicate. Per period: collect the matching dates in order, apply `bySetPos`, then drop dates before the start.
+
+- The walk is bounded by a number of periods computed from the end of the range, never by a date it has to find. A rule that never matches, such as 30 February, must end.
+- Without `count` it starts at the period before the range. With `count` it starts at the first occurrence.
+- `rDates` are instants merged after the walk; `exDates` are removed last, comparing instants.
+
+Complexity: O(p * d) for p periods walked and d days in each, with week days tested on integers before a date is built.
 
 ## Choosing and proving
 

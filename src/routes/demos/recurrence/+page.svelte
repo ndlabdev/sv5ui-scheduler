@@ -26,9 +26,29 @@
             id: 'budget',
             title: 'Budget review',
             calendarId: 'work',
-            start: timeAt(-30, '14:00'),
-            end: timeAt(-30, '15:00'),
-            recurrence: { freq: 'monthly' }
+            start: timeAt(-60, '14:00'),
+            end: timeAt(-60, '15:00'),
+            recurrence: { freq: 'monthly', byDay: [{ day: 2, ordinal: 2 }] }
+        },
+        {
+            id: 'payroll',
+            title: 'Payroll',
+            calendarId: 'travel',
+            start: timeAt(-60, '16:00'),
+            end: timeAt(-60, '16:30'),
+            recurrence: { freq: 'monthly', byDay: [1, 2, 3, 4, 5], bySetPos: [-1] }
+        },
+        {
+            id: 'invoices',
+            title: 'Invoices',
+            calendarId: 'learning',
+            start: timeAt(-60, '11:00'),
+            end: timeAt(-60, '11:30'),
+            recurrence: {
+                freq: 'monthly',
+                byMonthDay: [1, 15],
+                rDates: [timeAt(3, '11:00')]
+            }
         },
         {
             id: 'yoga',
@@ -82,9 +102,21 @@
         },
         {
             title: 'Budget review',
-            rule: "{ freq: 'monthly' }",
-            description: 'On the same day every month.',
+            rule: "{ freq: 'monthly', byDay: [{ day: 2, ordinal: 2 }] }",
+            description: 'The second Tuesday of every month.',
             color: 'primary'
+        },
+        {
+            title: 'Payroll',
+            rule: "{ freq: 'monthly', byDay: [1, 2, 3, 4, 5], bySetPos: [-1] }",
+            description: 'The last working day of every month.',
+            color: 'warning'
+        },
+        {
+            title: 'Invoices',
+            rule: "{ freq: 'monthly', byMonthDay: [1, 15], rDates: ['...'] }",
+            description: 'The 1st and the 15th, plus one extra Thursday this week.',
+            color: 'tertiary'
         },
         {
             title: 'Yoga class',

@@ -87,12 +87,38 @@ The scheduler fills the height its layout gives it and scrolls inside. Without a
 | `color`        | `'primary'`, `'secondary'`, `'tertiary'`, `'success'`, `'warning'`, `'error'`, `'info'`, `'surface'` | Overrides the calendar colour                                                                                              |
 | `background`   | `boolean`                                                                                            | Drawn behind other events, never editable                                                                                  |
 | `editable`     | `boolean`                                                                                            | `false` locks this event                                                                                                   |
-| `recurrence`   | `RecurrenceRuleInput`                                                                                | `freq`, `interval`, `byDay`, `count`, `until`, `exDates`                                                                   |
+| `recurrence`   | `RecurrenceRuleInput`                                                                                | See [Recurring events](#recurring-events)                                                                                  |
 | `data`         | `T`                                                                                                  | Your own payload, typed through `EventInput<T>`, handed to every snippet                                                   |
 
 A change to any field, `recurrence` included, reaches the calendar. `data` is compared by reference, so assign a new object rather than editing it in place. Events the scheduler hands back carry `ZonedDateTime` values: send `event.start.toAbsoluteString()` to an API that stores UTC.
 
-Recurring series are expanded for the visible range only. `byDay` limits a daily rule, and weekly, monthly and yearly rules repeat on every listed weekday. A series given as a `ZonedDateTime` repeats in its own zone, and `until` and `exDates` written as strings are read in that zone. Occurrences are read only; edit the series. Other RFC 5545 fields are accepted, reported once in development and ignored.
+### Recurring events
+
+`recurrence` follows the grammar of RFC 5545 for daily and longer frequencies, and series are expanded for the visible range only:
+
+```ts
+// Tuesdays and Thursdays, six times
+{ freq: 'weekly', byDay: [2, 4], count: 6 }
+
+// The second Tuesday of every month
+{ freq: 'monthly', byDay: [{ day: 2, ordinal: 2 }] }
+
+// The last working day of every month
+{ freq: 'monthly', byDay: [1, 2, 3, 4, 5], bySetPos: [-1] }
+
+// The 1st and the 15th, plus one extra date and without another
+{ freq: 'monthly', byMonthDay: [1, 15], rDates: ['2026-10-20T09:00'], exDates: ['2026-11-01T09:00'] }
+```
+
+| Field                                 | Notes                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `interval`, `count`, `until`          | `count` includes dates removed by `exDates`; neither `count` nor `until` affects `rDates` |
+| `byDay`                               | Week days, or `{ day, ordinal }` in monthly and yearly rules                              |
+| `byMonthDay`, `byYearDay`, `byWeekNo` | Negative values count from the end. The last two are for yearly rules                     |
+| `byMonth`, `bySetPos`                 | Limit the months, or pick the nth date of each period                                     |
+| `rDates`, `exDates`                   | Extra and removed occurrences                                                             |
+
+A date has to match every `by*` field. Days a month does not have are skipped, and an event whose own start does not match its rule is not shown there. A field its frequency does not allow is reported once in development and ignored. A series given as a `ZonedDateTime` repeats in its own zone, and `until`, `exDates` and `rDates` written as strings are read in that zone. Occurrences are read only; edit the series.
 
 ## Saving changes
 
