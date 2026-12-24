@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Scheduler**: recurring events support `byMonth`, `byMonthDay`, `byYearDay`, `byWeekNo`, `bySetPos`, `rDates` and week days with an ordinal, such as the second Tuesday or the last working day of the month. The development warning now names only fields that the frequency does not allow.
+- **Scheduler**: recurring events support `byMonth`, `byMonthDay`, `byYearDay`, `byWeekNo`, `bySetPos`, `rDates` and week days with an ordinal, such as the second Tuesday or the last working day of the month. The development warning now names only fields that the frequency does not allow. ([#91](https://github.com/ndlabdev/sv5ui-scheduler/pull/91))
 - **Scheduler**: events can be moved and resized from the keyboard in the week, day and month views. M moves the selected or focused event, R changes its end and Shift + R its start; the arrow keys and Page Up, Page Down change it, Enter saves one change and Escape puts it back. Each step is announced. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Labels**: `announce` has `moveStarted`, `resizeStarted` and `resizedStart`, translated in every label pack. A complete label object written by hand has to add them. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **WeekView**, **DayView**: dragging across the all-day row, or Enter on one of its cells, creates an all-day event. Arrow Up on the first slot enters the row. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
