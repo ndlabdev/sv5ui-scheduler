@@ -1,8 +1,15 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
 
 const rules = new Intl.PluralRules('ru')
 const FORMS: Record<string, string> = { one: 'событие', few: 'события', many: 'событий' }
 const sobytiya = (count: number) => `${count} ${FORMS[rules.select(count)] ?? 'события'}`
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: 'в это время уже есть другое событие',
+    closed: 'это нерабочее время',
+    rule: 'это место недоступно'
+}
 
 export const ru: SchedulerLabels = {
     today: 'Сегодня',
@@ -55,6 +62,7 @@ export const ru: SchedulerLabels = {
         updated: (event) => `Обновлено: ${event.title}`,
         selected: (event) => `Выбрано: ${event.title}`,
         notEditable: (event) => `Нельзя изменить: ${event.title}`,
+        refused: (event, reason) => `Нельзя разместить ${event.title} здесь: ${REFUSED[reason]}`,
         cancelled: 'Отменено',
         reverted: (event) => `Не удалось сохранить ${event.title}, изменение отменено`,
         conflict: (event) => `${event.title} изменено в другом месте`

@@ -80,6 +80,12 @@ describe('offHoursBlocks', () => {
         expect(offHoursBlocks(wednesday, scale, undefined, new Map())).toEqual([])
     })
 
+    it('leaves the last hour open when the day closes at 24:00', () => {
+        expect(offHoursBlocks(wednesday, scale, { ...hours, end: '24:00' }, new Map())).toEqual([
+            { top: 0, height: 432 }
+        ])
+    })
+
     it('drops a block without height', () => {
         expect(offHoursBlocks(wednesday, scale, { ...hours, start: '00:00' }, new Map())).toEqual([
             { top: 816, height: 336 }

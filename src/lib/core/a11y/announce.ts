@@ -1,6 +1,7 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { SchedulerLabels } from '../../types/labels.types.js'
 import type { Mutation } from '../../types/mutation.types.js'
+import type { PlacementRefusal } from '../../types/placement.types.js'
 import type { ZonedDateTime } from '@internationalized/date'
 import { formatLongDate, formatTime, formatTimeRange } from '../time/format.js'
 import { isSameDay } from '../time/zone.js'
@@ -70,6 +71,14 @@ export function announceReverted<T>(event: SchedulerEvent<T>, context: AnnounceC
 
 export function announceConflict<T>(event: SchedulerEvent<T>, context: AnnounceContext): string {
     return context.labels.announce.conflict(event)
+}
+
+export function announceRefused<T>(
+    event: SchedulerEvent<T>,
+    reason: PlacementRefusal,
+    labels: SchedulerLabels
+): string {
+    return labels.announce.refused({ ...event, title: event.title || labels.newEvent }, reason)
 }
 
 export function describeEvent<T>(event: SchedulerEvent<T>, context: AnnounceContext): string {

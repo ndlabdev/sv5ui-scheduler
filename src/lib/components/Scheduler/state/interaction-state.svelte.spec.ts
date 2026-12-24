@@ -41,7 +41,8 @@ function setup(attached = true) {
         )
     })
     const spies = {
-        commit: vi.fn(),
+        commit: vi.fn(() => true),
+        checkPlacement: vi.fn(() => null),
         step: vi.fn(),
         navigate: vi.fn(),
         announce: vi.fn(),

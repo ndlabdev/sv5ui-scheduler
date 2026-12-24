@@ -58,6 +58,7 @@
     const laidOut = $derived(splitPositions(positioned))
     const layers = $derived(layersByDay(laidOut.timed, days.length))
     const draggingId = $derived(draggedEventId(preview))
+    const refused = $derived(preview?.valid === false)
     const maxRows = $derived(
         scheduler.compact && scheduler.allDayMaxRows !== null
             ? Math.min(scheduler.allDayMaxRows, COMPACT_ALL_DAY_ROWS)
@@ -116,7 +117,12 @@
     })
 </script>
 
-<div class={classes.root()} data-sch-time-grid data-sch-gesture={preview?.kind}>
+<div
+    class={classes.root()}
+    data-sch-time-grid
+    data-sch-gesture={preview?.kind}
+    data-sch-refused={refused || undefined}
+>
     {#if single}
         <DayTitle
             day={days[0]}
@@ -153,6 +159,7 @@
                 {focus}
                 {draggingId}
                 gesture={preview?.kind ?? null}
+                {refused}
                 {selectedEventId}
                 {scheduler}
                 {snippets}
@@ -219,13 +226,16 @@
                             >
                                 <EventChip
                                     event={position.event}
-                                    color={eventColor(position.event, scheduler.calendars)}
+                                    color={refused
+                                        ? 'error'
+                                        : eventColor(position.event, scheduler.calendars)}
                                     {position}
                                     locale={scheduler.locale}
                                     hour12={scheduler.hour12}
                                     size={position.height < COMPACT_HEIGHT ? 'sm' : 'md'}
                                     showTime={position.height >= COMPACT_HEIGHT}
                                     class={classes.ghostChip({
+                                        refused,
                                         class: [
                                             'h-full',
                                             position.height < TINY_HEIGHT ? TINY_CHIP : ''

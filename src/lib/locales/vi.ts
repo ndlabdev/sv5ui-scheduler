@@ -1,4 +1,11 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: 'đã có sự kiện khác vào giờ này',
+    closed: 'ngoài giờ làm việc',
+    rule: 'vị trí này không được phép'
+}
 
 export const vi: SchedulerLabels = {
     today: 'Hôm nay',
@@ -51,6 +58,7 @@ export const vi: SchedulerLabels = {
         updated: (event) => `Đã cập nhật ${event.title}`,
         selected: (event) => `Đã chọn ${event.title}`,
         notEditable: (event) => `Không thể sửa ${event.title}`,
+        refused: (event, reason) => `Không thể đặt ${event.title} ở đây: ${REFUSED[reason]}`,
         cancelled: 'Đã huỷ',
         reverted: (event) => `Không lưu được ${event.title}, đã hoàn tác`,
         conflict: (event) => `${event.title} đã bị thay đổi ở nơi khác`

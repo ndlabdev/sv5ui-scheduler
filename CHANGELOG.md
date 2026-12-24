@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Scheduler**: recurring events support `byMonth`, `byMonthDay`, `byYearDay`, `byWeekNo`, `bySetPos`, `rDates` and week days with an ordinal, such as the second Tuesday or the last working day of the month. The development warning now names only fields that the frequency does not allow. ([#91](https://github.com/ndlabdev/sv5ui-scheduler/pull/91))
+- **Scheduler**: placement rules. `allowOverlap={false}` refuses events that share time, `withinBusinessHours` refuses timed events outside `businessHours`, and `canPlace` is a rule of your own. They apply to dragging, resizing, creating, the keyboard, drag sources and both panels. A refused place turns the ghost to the error colour, sends no mutation and is announced with the reason. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
+- **Interactions**: `InteractionContext` has `checkPlacement`, and its `commit` returns `false` for a refused change. `InteractionPreview` has `valid` for views of your own. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
+- **Labels**: `announce.refused`, translated in every label pack. A complete label object written by hand has to add it. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **Scheduler**: events can be moved and resized from the keyboard in the week, day and month views. M moves the selected or focused event, R changes its end and Shift + R its start; the arrow keys and Page Up, Page Down change it, Enter saves one change and Escape puts it back. Each step is announced. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Labels**: `announce` has `moveStarted`, `resizeStarted` and `resizedStart`, translated in every label pack. A complete label object written by hand has to add them. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **WeekView**, **DayView**: dragging across the all-day row, or Enter on one of its cells, creates an all-day event. Arrow Up on the first slot enters the row. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
@@ -18,12 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Scheduler**: `create` in `createPanel` and `update` in `eventPanel` return whether the change was made. The create panel stays open after a refusal. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **WeekView**, **DayView**: the all-day row is always drawn, so an event can be dropped there at any time. Set `allDayRow="auto"` to draw it only while it holds an event or one is dragged. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Scheduler**: recurring events are expanded once per range and kept while the series stays the same, so changing one event no longer redraws the occurrences of every series. The first view of a year with many series is several times faster. ([#87](https://github.com/ndlabdev/sv5ui-scheduler/pull/87))
 
 ### Fixed
 
+- **WeekView**, **DayView**: `businessHours` that end at `24:00` no longer shade the last hour of the day. ([#90](https://github.com/ndlabdev/sv5ui-scheduler/pull/90))
 - **WeekView**, **DayView**: the time slots stay under the pointer when the all-day row grows or shrinks during a drag. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: on a day the clocks change, a timed event dropped on the other side of the change lands on the slot under the pointer instead of an hour away. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **MonthView**: resizing the end of a timed event that ends at midnight starts from the last day it covers, so it no longer shrinks as soon as it is grabbed. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))

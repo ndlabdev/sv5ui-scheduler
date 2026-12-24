@@ -1,4 +1,11 @@
 import type { SchedulerLabels } from '../types/labels.types.js'
+import type { PlacementRefusal } from '../types/placement.types.js'
+
+const REFUSED: Record<PlacementRefusal, string> = {
+    overlap: '同じ時間に別の予定があります',
+    closed: '営業時間外です',
+    rule: 'この場所は許可されていません'
+}
 
 export const ja: SchedulerLabels = {
     today: '今日',
@@ -50,6 +57,7 @@ export const ja: SchedulerLabels = {
         updated: (event) => `${event.title} を更新しました`,
         selected: (event) => `${event.title} を選択しました`,
         notEditable: (event) => `${event.title} は編集できません`,
+        refused: (event, reason) => `${event.title} はここに配置できません: ${REFUSED[reason]}`,
         cancelled: 'キャンセルしました',
         reverted: (event) => `${event.title} を保存できなかったため、変更を元に戻しました`,
         conflict: (event) => `${event.title} は別の場所で更新されました`

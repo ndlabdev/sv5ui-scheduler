@@ -1,4 +1,5 @@
 import type { SchedulerEvent } from './event.types.js'
+import type { PlacementRefusal } from './placement.types.js'
 
 /**
  * Every string the scheduler displays or announces. Supply a full set per
@@ -154,6 +155,12 @@ export interface SchedulerLabels {
         updated: (event: SchedulerEvent) => string
         selected: (event: SchedulerEvent) => string
         notEditable: (event: SchedulerEvent) => string
+
+        /**
+         * The event cannot go where it was dropped or moved to, and `reason`
+         * says which rule refused it.
+         */
+        refused: (event: SchedulerEvent, reason: PlacementRefusal) => string
         cancelled: string
         reverted: (event: SchedulerEvent) => string
         conflict: (event: SchedulerEvent) => string

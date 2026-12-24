@@ -64,6 +64,12 @@ export const demoGroups: DemoGroup[] = [
                 href: resolve('/demos/drag-and-drop')
             },
             {
+                title: 'Placement rules',
+                description: 'Refuse overlaps, closed hours or any place your own rule rejects.',
+                icon: 'lucide:shield-check',
+                href: resolve('/demos/placement-rules')
+            },
+            {
                 title: 'Event editor',
                 description:
                     'Open your own form when the user picks a slot, drags a range or presses a button.',

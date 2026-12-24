@@ -10,6 +10,7 @@ import type {
     SlotSelection
 } from '../../types/interaction.types.js'
 import type { LayoutStrategy } from '../../types/layout.types.js'
+import type { Placement } from '../../types/placement.types.js'
 import type { StoreMiddleware } from '../../types/mutation.types.js'
 import type { ViewDefinition } from '../../types/view.types.js'
 import type { MutationHandlers } from '../../types/mutation.types.js'
@@ -258,6 +259,37 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
          * @default true
          */
         editable?: boolean
+
+        /**
+         * Let events share time. `false` refuses to create, move or resize an
+         * event onto another one: the ghost turns to the error colour, dropping
+         * it there changes nothing and the reason is announced. Events that
+         * only touch do not overlap, background events never block, all-day
+         * events block only all-day events, and events block each other only
+         * within the same `resourceId`. Events hidden by a filter still count.
+         * Only loaded events are known, so with `source` the server has to
+         * check as well. A recurring event is checked in the visible range.
+         * @default true
+         */
+        allowOverlap?: boolean
+
+        /**
+         * Refuse to place timed events outside `businessHours`, holidays
+         * included. All-day events are not restricted. Has no effect without
+         * `businessHours`.
+         * @default false
+         */
+        withinBusinessHours?: boolean
+
+        /**
+         * Your own rule for where events may go, asked after `allowOverlap`
+         * and `withinBusinessHours` each time a dragged event reaches another
+         * slot and again before it is saved. Return `false` to refuse. It has
+         * to answer at once; check with a server in `onMutate`. It is not asked
+         * about events the application sets, or about an update that keeps the
+         * times, `recurrence`, `resourceId`, `calendarId` and `background`.
+         */
+        canPlace?: (placement: Placement<T>) => boolean
 
         /**
          * Called when an event is clicked or activated with the keyboard,
