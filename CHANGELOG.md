@@ -9,10 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Scheduler**: the `timeline-day`, `timeline-week` and `timeline-month` views, where time runs sideways and every resource has a row. Events are created, moved to another time or row and resized by pointer, touch and keyboard. Rows grow with the events that share their time, and only the rows near the visible ones are drawn, so hundreds of resources stay fast.
-- **Scheduler**: resources with children can be collapsed in the timelines, and their row then shows when the children are busy. `collapsedResources` holds the collapsed ids and is bindable. `timelineSlotMinutes` sets the slot size, and the `resourceLabel` snippet draws the start of a row.
-- **Views**: `byResource: 'rows'` gives a view of your own one row per resource, with the `timeline` and `timeline-days` layouts. Views, layouts and interactions receive the `rows`.
-- **Labels**: `timelineDay`, `timelineWeek` and `timelineMonth`, translated in every label pack. A complete label object written by hand has to add them.
+- **Scheduler**: the `timeline-day`, `timeline-week` and `timeline-month` views, where time runs sideways and every resource has a row. Events are created, moved to another time or row and resized by pointer, touch and keyboard. Rows grow with the events that share their time, and only the rows near the visible ones are drawn, so hundreds of resources stay fast. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
+- **Scheduler**: resources with children can be collapsed in the timelines, and their row then shows when the children are busy. `collapsedResources` holds the collapsed ids and is bindable. `timelineSlotMinutes` sets the slot size, and the `resourceLabel` snippet draws the start of a row. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
+- **Views**: `byResource: 'rows'` gives a view of your own one row per resource, with the `timeline` and `timeline-days` layouts. Views, layouts and interactions receive the `rows`. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
+- **Labels**: `timelineDay`, `timelineWeek` and `timelineMonth`, translated in every label pack. A complete label object written by hand has to add them. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
 - **Scheduler**: `resources` and the `resource-day` view, a day with one column per room, person or machine. Events are created in a column and moved between columns by pointer, touch and keyboard, and `resourceId` reaches `onMutate`. Resources with children become headers above them, events without a known resource get a column of their own unless `unassigned` is `false`, and many columns scroll sideways while the hours and headers stay in place. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Scheduler**: the `resourceHeader` snippet draws the header of a resource. `onSelectSlot`, `draft` and `createPanel` carry the `resourceId` of the picked column. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Views**: `ViewDefinition` has `byResource`. `'columns'` splits a view of your own that uses the `time-grid` layout, and views, layouts and interactions receive the `columns`. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Types**: `PositionedEvent`, which layouts return and the `event` snippet receives as `position`, has a third kind, `timeline`. Code that handles every kind has to add it.
+- **Types**: `PositionedEvent`, which layouts return and the `event` snippet receives as `position`, has a third kind, `timeline`. Code that handles every kind has to add it. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
 - **Mutations**: a `move` can change `resourceId` in a view split by resource. A handler that sends only the times of a moved event has to send this field too. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Scheduler**: occurrences are no longer read only. `onMutate` can now receive a `create` with `seriesId` and `originalStart`, which the server has to store and return, and changes with `related`. Set `occurrenceEdit={false}` to keep occurrences read only. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Source**: a `source` has to return events whose `originalStart` is in the requested range, also when they were moved out of it. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
