@@ -81,6 +81,8 @@
         slotHeight = 24,
         dayStartHour = 0,
         dayEndHour = 24,
+        allDayRow = 'always',
+        allDayMaxRows = 3,
         views = [],
         layouts = [],
         middleware = [],
@@ -233,6 +235,12 @@
         },
         get hiddenDays() {
             return hidden
+        },
+        get allDayRow() {
+            return allDayRow
+        },
+        get allDayMaxRows() {
+            return allDayMaxRows
         },
         get editable() {
             return editable

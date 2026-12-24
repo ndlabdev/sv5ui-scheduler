@@ -1,5 +1,5 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
-import type { InteractionContext } from '../../types/interaction.types.js'
+import type { InteractionContext, InteractionPreview } from '../../types/interaction.types.js'
 import type { MutationKind } from '../../types/mutation.types.js'
 import { announceMutation } from '../../core/a11y/announce.js'
 import { isEditable } from '../../core/store/normalize.js'
@@ -121,10 +121,7 @@ export class GestureController<T = unknown> {
         const draft = this.#draftFor(session, current)
         if (session.moved && sameDraft(session.draft, draft)) return
         this.#session = { ...session, draft, moved: true }
-        this.#context().setPreview({
-            kind: previewKind(session),
-            event: applyDraft(session.event, draft)
-        })
+        this.#context().setPreview(previewOf(session, draft))
     }
 
     commit(): boolean {
@@ -201,10 +198,7 @@ export class GestureController<T = unknown> {
 
     #start(session: GestureSession<T>): void {
         this.#session = session
-        this.#context().setPreview({
-            kind: previewKind(session),
-            event: applyDraft(session.event, session.draft)
-        })
+        this.#context().setPreview(previewOf(session, session.draft))
     }
 
     #finish(): void {
@@ -237,6 +231,9 @@ function sameDraft(a: DraftRange, b: DraftRange): boolean {
     return a.allDay === b.allDay && a.start.compare(b.start) === 0 && a.end.compare(b.end) === 0
 }
 
-function previewKind(session: GestureSession): GestureMode {
-    return session.external ? 'create' : session.mode
+function previewOf<T>(session: GestureSession<T>, draft: DraftRange): InteractionPreview<T> {
+    const event = applyDraft(session.event, draft)
+    return session.external
+        ? { kind: 'create', event, external: true }
+        : { kind: session.mode, event }
 }

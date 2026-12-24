@@ -7,7 +7,12 @@ import { minutesOfDay, type GesturePoint } from '../engine/gesture.js'
 const MINUTES_PER_HOUR = 60
 const DEFAULT_MINUTES = 540
 const TIMED_CELL = '[data-sch-day-index]:not([data-sch-all-day])'
+const ALL_DAY_CELL = '[data-sch-day-index][data-sch-all-day]'
 const DAY_CELL = '[data-sch-day-cell]'
+
+export function focusTarget(node: HTMLElement): HTMLElement {
+    return node.querySelector<HTMLElement>('[data-sch-focus-target]') ?? node
+}
 
 export function isTimeGrid(node: HTMLElement): boolean {
     return node.querySelector(TIMED_CELL) !== null
@@ -17,6 +22,10 @@ export function isDayGrid(node: HTMLElement): boolean {
     return node.querySelector(DAY_CELL) !== null
 }
 
+export function hasAllDayRow(node: HTMLElement): boolean {
+    return isTimeGrid(node) && node.querySelector(ALL_DAY_CELL) !== null
+}
+
 export function shapeOf<T>(context: InteractionContext<T>, node: HTMLElement): GridShape {
     return {
         days: context.days.length,
@@ -24,7 +33,8 @@ export function shapeOf<T>(context: InteractionContext<T>, node: HTMLElement): G
         slotMinutes: context.scale.slotMinutes,
         firstMinute: context.scale.startHour * MINUTES_PER_HOUR,
         minutesPerDay: context.scale.endHour * MINUTES_PER_HOUR,
-        rtl: getComputedStyle(node).direction === 'rtl'
+        rtl: getComputedStyle(node).direction === 'rtl',
+        allDayRow: hasAllDayRow(node)
     }
 }
 
@@ -32,7 +42,8 @@ export function currentFocus<T>(context: InteractionContext<T>, node: HTMLElemen
     const shape = shapeOf(context, node)
     const timed = isTimeGrid(node)
     if (context.focus) {
-        const minutes = timed ? (context.focus.minutes ?? DEFAULT_MINUTES) : null
+        const wholeDay = !timed || (context.focus.minutes === null && shape.allDayRow)
+        const minutes = wholeDay ? null : (context.focus.minutes ?? DEFAULT_MINUTES)
         return clampFocus({ ...context.focus, minutes }, shape)
     }
     const today = context.days.findIndex((day) => isSameDay(day, context.scheduler.now))

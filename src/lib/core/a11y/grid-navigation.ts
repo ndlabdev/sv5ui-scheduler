@@ -9,6 +9,7 @@ export interface GridShape {
     readonly firstMinute?: number
     readonly minutesPerDay: number
     readonly rtl?: boolean
+    readonly allDayRow?: boolean
 }
 
 export type NavigationKey =
@@ -39,14 +40,16 @@ type Handler = (focus: GridFocus, shape: GridShape) => NavigationResult
 const HANDLERS: Record<NavigationKey, Handler> = {
     ArrowLeft: (focus, shape) => moveColumn(focus, shape.rtl ? 1 : -1, shape),
     ArrowRight: (focus, shape) => moveColumn(focus, shape.rtl ? -1 : 1, shape),
-    ArrowUp: (focus, shape) =>
-        focus.minutes === null
-            ? moveColumn(focus, -shape.columnsPerRow, shape)
-            : moveSlot(focus, -1, shape),
-    ArrowDown: (focus, shape) =>
-        focus.minutes === null
-            ? moveColumn(focus, shape.columnsPerRow, shape)
-            : moveSlot(focus, 1, shape),
+    ArrowUp: (focus, shape) => {
+        if (focus.minutes !== null) return moveSlot(focus, -1, shape)
+        return shape.allDayRow ? stay(focus) : moveColumn(focus, -shape.columnsPerRow, shape)
+    },
+    ArrowDown: (focus, shape) => {
+        if (focus.minutes !== null) return moveSlot(focus, 1, shape)
+        return shape.allDayRow
+            ? stay({ ...focus, minutes: firstSlot(shape) })
+            : moveColumn(focus, shape.columnsPerRow, shape)
+    },
     Home: (focus, shape) =>
         focus.minutes === null
             ? stay(startOfRow(focus, shape))
@@ -81,7 +84,9 @@ function moveColumn(focus: GridFocus, delta: number, shape: GridShape): Navigati
 
 function moveSlot(focus: GridFocus, direction: 1 | -1, shape: GridShape): NavigationResult {
     const minutes = (focus.minutes ?? 0) + direction * shape.slotMinutes
-    if (minutes < firstSlot(shape)) return stay({ ...focus, minutes: firstSlot(shape) })
+    if (minutes < firstSlot(shape)) {
+        return stay({ ...focus, minutes: shape.allDayRow ? null : firstSlot(shape) })
+    }
     if (minutes > lastSlot(shape)) return stay({ ...focus, minutes: lastSlot(shape) })
     return stay({ ...focus, minutes })
 }

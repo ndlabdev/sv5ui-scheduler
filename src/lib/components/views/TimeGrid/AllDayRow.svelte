@@ -2,17 +2,20 @@
     import type { ZonedDateTime } from '@internationalized/date'
     import { eventColor } from '../../../core/store/filters.js'
     import { isEditable } from '../../../core/store/normalize.js'
+    import { spansOnDay } from '../../../core/layout/spans.js'
     import { isoDate } from '../../../core/time/day-flags.js'
     import type { SchedulerContext } from '../../../types/context.types.js'
     import type { GridFocus } from '../../../types/interaction.types.js'
     import type { ViewProps, ViewSnippets } from '../../../types/view.types.js'
     import EventChip from '../../event/EventChip/EventChip.svelte'
+    import EventOverflow from '../../event/EventOverflow/EventOverflow.svelte'
     import EventPopover from '../../event/EventPopover/EventPopover.svelte'
     import EventTrigger from '../../shared/EventTrigger.svelte'
     import { BODY_COLUMNS, dayColumns, type AllDayLayout } from './time-grid.js'
     import { timeGridVariants } from './time-grid.variants.js'
 
     interface Props {
+        ref: HTMLElement | null
         days: ZonedDateTime[]
         view: string
         layout: AllDayLayout<T>
@@ -31,6 +34,7 @@
     }
 
     let {
+        ref = $bindable(),
         days,
         view,
         layout,
@@ -49,7 +53,8 @@
     }: Props = $props()
 
     const classes = timeGridVariants()
-    const rows = $derived(Math.max(layout.laneCount, 1))
+    const lanes = $derived(Math.max(layout.laneCount, 1))
+    const rows = $derived(lanes + (layout.overflow.size > 0 ? 1 : 0))
 
     function eventProps(position: AllDayLayout<T>['spans'][number]) {
         return {
@@ -63,7 +68,14 @@
     }
 </script>
 
-<div class={classes.allDayRow()} style:grid-template-columns={BODY_COLUMNS}>
+<div
+    bind:this={ref}
+    class={classes.allDayRow()}
+    style:grid-template-columns={BODY_COLUMNS}
+    role="group"
+    aria-label={scheduler.labels.allDay}
+    data-sch-all-day-row
+>
     <div class={classes.allDayLabel()}>{scheduler.labels.allDay}</div>
     <div class={classes.allDayCells()} style:grid-template-columns={dayColumns(days.length)}>
         {#each days as day, dayIndex (isoDate(day))}
@@ -75,6 +87,22 @@
             >
                 {#if focus && focus.minutes === null && focus.dayIndex === dayIndex}
                     <div class={classes.focusRing({ class: 'inset-y-0' })} data-sch-focus></div>
+                {/if}
+                {#if layout.overflow.has(dayIndex)}
+                    <EventOverflow
+                        {day}
+                        count={layout.overflow.get(dayIndex) ?? 0}
+                        spans={() => spansOnDay(layout.all, dayIndex, days.length)}
+                        {eventProps}
+                        {selectedEventId}
+                        {scheduler}
+                        {snippets}
+                        {detailPopover}
+                        {onDeleteEvent}
+                        {onOpenEvent}
+                        {onSelectEvent}
+                        class={classes.allDayMore()}
+                    />
                 {/if}
             </div>
         {/each}

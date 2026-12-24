@@ -35,6 +35,7 @@ export const timeGridVariants = tv({
         allDayLabel: [
             'text-on-surface-variant flex items-center justify-end pe-2 text-[10px] font-medium tracking-wide uppercase'
         ],
+        allDayMore: 'absolute inset-x-0.5 bottom-1.5 z-10 justify-center',
         allDayCells: 'relative grid',
         allDayCell: 'border-outline-variant/60 relative border-s',
         allDayEvents: 'pointer-events-none absolute inset-0 grid gap-y-1 py-1',
@@ -45,6 +46,7 @@ export const timeGridVariants = tv({
         ],
         allDayEventLifted: 'invisible',
         allDayGhost: 'pointer-events-none z-20 min-w-0 px-0.5',
+        surface: 'group/surface flex min-h-0 flex-1 flex-col select-none',
         body: 'relative min-h-0 flex-1',
         scroll: 'h-full',
         bodyGrid: 'grid pb-2',
@@ -53,7 +55,7 @@ export const timeGridVariants = tv({
             'text-on-surface-variant absolute end-2 -translate-y-1/2 text-[11px] leading-none tabular-nums select-none',
         hourStrong: 'text-on-surface-variant font-medium',
         hourFaint: 'text-outline',
-        columns: 'relative grid select-none focus-visible:outline-none',
+        columns: 'relative grid focus-visible:outline-none',
         column: 'border-outline-variant/60 relative border-s',
         offHours: 'bg-surface-container-low/60 pointer-events-none absolute inset-x-0',
         background: [
@@ -73,7 +75,7 @@ export const timeGridVariants = tv({
         ghostChip: 'ring-primary shadow-lg ring-2',
         focusRing: [
             'ring-primary pointer-events-none invisible absolute inset-x-0 z-10 rounded-sm ring-2 ring-inset',
-            '[[role=application]:focus-visible_&]:visible'
+            'group-has-[[role=application]:focus-visible]/surface:visible'
         ],
         nowLine: 'pointer-events-none absolute inset-x-0 z-20 flex items-center',
         nowDot: 'bg-error -ms-1 size-2 shrink-0 rounded-full',

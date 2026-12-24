@@ -15,6 +15,7 @@
     let startHour = $state('0')
     let endHour = $state('24')
     let hideWeekends = $state(false)
+    let allDayRow = $state<'always' | 'auto' | 'hidden'>('always')
 
     let compactEvents = $state<EventInput[]>(teamEvents())
 
@@ -49,6 +50,12 @@
         { label: 'Saturday', value: '6' }
     ]
 
+    const allDayItems = [
+        { label: 'Always', value: 'always' },
+        { label: 'When it holds events', value: 'auto' },
+        { label: 'Hidden', value: 'hidden' }
+    ]
+
     const days = $derived(span === 'calendar' ? undefined : Number(span))
     const firstDay = $derived(Number(weekStartsOn) as WeekDay)
 
@@ -65,6 +72,8 @@
             startHour !== '0' ? `    dayStartHour={${startHour}}` : null,
             endHour !== '24' ? `    dayEndHour={${endHour}}` : null,
             hideWeekends ? '    hiddenDays={[0, 6]}' : null,
+            allDayRow === 'auto' ? '    allDayRow="auto"' : null,
+            allDayRow === 'hidden' ? '    allDayRow={false}' : null,
             '/>'
         ]
             .filter((line) => line !== null)
@@ -117,6 +126,9 @@
                     <Select items={endHourItems} bind:value={endHour} class="w-24" />
                 </div>
             </FormField>
+            <FormField label="All-day row" class="w-52">
+                <Select items={allDayItems} bind:value={allDayRow} />
+            </FormField>
             <FormField label="Hide weekends">
                 <Switch bind:checked={hideWeekends} />
             </FormField>
@@ -135,6 +147,7 @@
             dayStartHour={Number(startHour)}
             dayEndHour={Number(endHour)}
             hiddenDays={hideWeekends ? [0, 6] : []}
+            allDayRow={allDayRow === 'hidden' ? false : allDayRow}
             class="h-full"
         />
     </DemoCard>

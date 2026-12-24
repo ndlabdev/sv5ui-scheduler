@@ -11,14 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Scheduler**: events can be moved and resized from the keyboard in the week, day and month views. M moves the selected or focused event, R changes its end and Shift + R its start; the arrow keys and Page Up, Page Down change it, Enter saves one change and Escape puts it back. Each step is announced. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Labels**: `announce` has `moveStarted`, `resizeStarted` and `resizedStart`, translated in every label pack. A complete label object written by hand has to add them. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
+- **WeekView**, **DayView**: dragging across the all-day row, or Enter on one of its cells, creates an all-day event. Arrow Up on the first slot enters the row. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
+- **Scheduler**: `allDayMaxRows` limits the rows of all-day events, `3` by default and at most `2` in the compact layout. The rest collapse behind a +N link that lists the day. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
+- **Scheduler**: `allDayRow` accepts `'always'`, `'auto'` and `false`. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 
 ### Changed
 
+- **WeekView**, **DayView**: the all-day row is always drawn, so an event can be dropped there at any time. Set `allDayRow="auto"` to draw it only while it holds an event or one is dragged. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: a move or resize that changes the day is announced with the date, and an all-day event with its date instead of midnight. The focused slot is scrolled into view when the arrow keys leave the visible hours. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Scheduler**: recurring events are expanded once per range and kept while the series stays the same, so changing one event no longer redraws the occurrences of every series. The first view of a year with many series is several times faster. ([#87](https://github.com/ndlabdev/sv5ui-scheduler/pull/87))
 
 ### Fixed
 
+- **WeekView**, **DayView**: the time slots stay under the pointer when the all-day row grows or shrinks during a drag. ([#89](https://github.com/ndlabdev/sv5ui-scheduler/pull/89))
 - **Scheduler**: on a day the clocks change, a timed event dropped on the other side of the change lands on the slot under the pointer instead of an hour away. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **MonthView**: resizing the end of a timed event that ends at midnight starts from the last day it covers, so it no longer shrinks as soon as it is grabbed. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))
 - **Scheduler**: a drag keeps the details of an event that was refreshed meanwhile, and saves nothing when the event was deleted or locked. ([#88](https://github.com/ndlabdev/sv5ui-scheduler/pull/88))

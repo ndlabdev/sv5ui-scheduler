@@ -6,6 +6,7 @@ import type { BusinessHours } from '../../../types/range.types.js'
 import type { ViewPreview } from '../../../types/view.types.js'
 import {
     allDayLayout,
+    showsAllDayRow,
     columnTint,
     draggedEventId,
     ghostColumn,
@@ -165,7 +166,57 @@ describe('all day row', () => {
 
     it('keeps the laid out spans and counts their lanes when idle', () => {
         const spans = [span('a', 0), span('b', 1)]
-        expect(allDayLayout(spans, null, null)).toEqual({ spans, ghosts: [], laneCount: 2 })
+        expect(allDayLayout({ spans, preview: null, maxRows: 3, dayCount: 7 })).toEqual({
+            all: spans,
+            spans,
+            ghosts: [],
+            laneCount: 2,
+            overflow: new Map()
+        })
+    })
+
+    it.each([
+        [2, ['a', 'b'], 2, 1],
+        [0, ['a'], 1, 2],
+        [null, ['a', 'b', 'c'], 3, 0]
+    ])('with maxRows %s shows %j and counts the rest', (maxRows, shown, laneCount, more) => {
+        const spans = [span('a', 0), span('b', 1), span('c', 2)]
+        const layout = allDayLayout({ spans, preview: null, maxRows, dayCount: 7 })
+        expect(layout.spans.map((p) => p.event.id)).toEqual(shown)
+        expect(layout.all).toHaveLength(3)
+        expect(layout.laneCount).toBe(laneCount)
+        expect(layout.overflow.get(spans[0].startColumn) ?? 0).toBe(more)
+    })
+
+    it('keeps the ghost inside the limit', () => {
+        const preview: ViewPreview = {
+            kind: 'create',
+            event: span('new', 0).event,
+            positioned: [span('new', 0)]
+        }
+        const spans = [span('a', 0), span('b', 1)]
+        const layout = allDayLayout({ spans, preview, maxRows: 1, dayCount: 7 })
+        expect(layout.ghosts.map((p) => p.lane)).toEqual([0])
+        expect(layout.laneCount).toBe(1)
+    })
+
+    it('decides when the row is drawn', () => {
+        const { event } = span('a', 0)
+        const empty = allDayLayout({ spans: [], preview: null, maxRows: 3, dayCount: 7 })
+        const held = allDayLayout({ spans: [span('a', 0)], preview: null, maxRows: 3, dayCount: 7 })
+        const preview = (kind: ViewPreview['kind'], external?: boolean): ViewPreview => ({
+            kind,
+            event,
+            external,
+            positioned: []
+        })
+        expect(showsAllDayRow('always', empty, null)).toBe(true)
+        expect(showsAllDayRow(false, held, preview('move'))).toBe(false)
+        expect(showsAllDayRow('auto', empty, null)).toBe(false)
+        expect(showsAllDayRow('auto', held, null)).toBe(true)
+        expect(showsAllDayRow('auto', empty, preview('move'))).toBe(true)
+        expect(showsAllDayRow('auto', empty, preview('create', true))).toBe(true)
+        expect(showsAllDayRow('auto', empty, preview('create'))).toBe(false)
     })
 
     it('adds a created ghost and counts its lane', () => {
@@ -174,7 +225,12 @@ describe('all day row', () => {
             event: span('new', 0).event,
             positioned: [span('new', 0)]
         }
-        const layout = allDayLayout([span('a', 0)], preview, null)
+        const layout = allDayLayout({
+            spans: [span('a', 0)],
+            preview,
+            maxRows: 3,
+            dayCount: 7
+        })
         expect(layout.ghosts.map((p) => p.event.id)).toEqual(['new'])
         const lanes = [...layout.spans, ...layout.ghosts].map((p) => p.lane)
         expect(layout.laneCount).toBe(Math.max(...lanes) + 1)
@@ -186,7 +242,12 @@ describe('all day row', () => {
             event: span('a', 0).event,
             positioned: [span('a', 0)]
         }
-        const layout = allDayLayout([span('a', 0), span('b', 1)], preview, 'a')
+        const layout = allDayLayout({
+            spans: [span('a', 0), span('b', 1)],
+            preview,
+            maxRows: 3,
+            dayCount: 7
+        })
         expect(layout.spans.at(-1)?.event.id).toBe('a')
     })
 

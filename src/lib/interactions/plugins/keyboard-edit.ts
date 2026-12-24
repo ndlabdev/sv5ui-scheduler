@@ -28,6 +28,7 @@ import {
 import {
     currentFocus,
     focusAt,
+    hasAllDayRow,
     isDayGrid,
     isTimeGrid,
     revealFocus,
@@ -41,6 +42,7 @@ const PAGING: readonly string[] = ['PageUp', 'PageDown']
 interface Grid<T> {
     readonly context: InteractionContext<T>
     readonly node: HTMLElement
+    readonly target: HTMLElement
 }
 
 interface Subject<T> {
@@ -90,7 +92,8 @@ export class KeyboardEdit<T> {
             context.announce(announce.notEditable(event))
             return
         }
-        node.focus({ preventScroll: true })
+        if (isWholeDay(event) && isTimeGrid(node) && !hasAllDayRow(node)) return
+        grid.target.focus({ preventScroll: true })
         context.select(event.id)
         this.#controller.bookmark()
         const run = { ...grid, ...subject, focus: openingFocus(grid, subject) }
@@ -205,7 +208,10 @@ function travel<T>(run: Run<T>, key: NavigationKey): Trip {
     const byDay = isDayGrid(node)
     if (focus.minutes === null && !byDay && VERTICAL.includes(key)) return stay
 
-    const { focus: next, step } = navigate(focus, key, shapeOf(context, node))
+    const { focus: next, step } = navigate(focus, key, {
+        ...shapeOf(context, node),
+        allDayRow: false
+    })
     if (step === 0) return { ...stay, focus: next }
     const [first] = context.days
     const from = context.days[focus.dayIndex]

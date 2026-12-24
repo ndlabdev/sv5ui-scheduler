@@ -88,6 +88,23 @@ describe('accessibility', () => {
         expect(await audit(document.body)).toEqual([])
     })
 
+    it('the open overflow list of the all-day row has no axe violations', async () => {
+        const events = Array.from({ length: 5 }, (_, i) => ({
+            id: `day${i}`,
+            title: `Day ${i}`,
+            start: '2026-09-09',
+            end: '2026-09-10',
+            allDay: true
+        }))
+        const { container } = mount({ events })
+        expect(await audit(container)).toEqual([])
+        tap(container.querySelector<HTMLElement>('[data-sch-more="2026-09-09"]')!)
+        await settle()
+        expect(document.querySelectorAll('[data-sch-more-list] button')).toHaveLength(5)
+        await animationsDone()
+        expect(await audit(document.body)).toEqual([])
+    })
+
     it('the month view keeps contrast inside the column of today', async () => {
         vi.setSystemTime(new Date('2026-09-07T03:00:00Z'))
         const { container } = mount({ view: 'month' })

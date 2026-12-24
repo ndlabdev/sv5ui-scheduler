@@ -45,6 +45,18 @@ export interface SchedulerContext {
     hiddenDays: WeekDay[]
 
     /**
+     * When the week and day views draw the row for all-day events. `'auto'`
+     * draws it while it holds an event or one is dragged.
+     */
+    allDayRow: 'always' | 'auto' | false
+
+    /**
+     * Rows of all-day events shown before the rest collapse behind a +N link.
+     * `null` shows every row.
+     */
+    allDayMaxRows: number | null
+
+    /**
      * Whether events may be moved, resized or deleted through the UI at all.
      * `false` overrides `editable` on every event.
      */

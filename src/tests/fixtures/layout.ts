@@ -33,6 +33,8 @@ export const scheduler: SchedulerContext = {
     holidays: [],
     calendars: [],
     weekNumbers: false,
+    allDayRow: 'always',
+    allDayMaxRows: 3,
     hiddenDays: [],
     editable: true,
     direction: 'ltr',

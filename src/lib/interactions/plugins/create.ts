@@ -1,7 +1,7 @@
 import type { HitTarget, InteractionPlugin } from '../../types/interaction.types.js'
 import type { GestureController } from '../engine/controller.svelte.js'
 import { minutesOfDay } from '../engine/gesture.js'
-import { eventIdAt, isInteractiveTarget } from '../../dom/targets.js'
+import { eventIdAt, isInteractiveTarget, isScrollbar } from '../../dom/targets.js'
 import { isPrimaryButton, pointerDrag } from '../engine/pointer.js'
 
 export function createInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
@@ -16,8 +16,7 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
             const stopDrag = pointerDrag(node, {
                 onStart: ({ event }) => {
                     if (controller.active || !isPrimaryButton(event)) return false
-                    if (eventIdAt(event.target) || isInteractiveTarget(event.target, node))
-                        return false
+                    if (!isEmptySpot(event.target, node)) return false
                     anchor = context.hitTest(event.clientX, event.clientY)
                     if (!anchor) return false
                     context.select(null)
@@ -40,7 +39,7 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
                     controller.commit()
                 },
                 onTap: (event) => {
-                    if (eventIdAt(event.target) || isInteractiveTarget(event.target, node)) return
+                    if (!isEmptySpot(event.target, node)) return
                     const hit = context.hitTest(event.clientX, event.clientY)
                     if (hit) pick(hit)
                 }
@@ -48,4 +47,8 @@ export function createInteraction<T>(controller: GestureController<T>): Interact
             return stopDrag
         }
     }
+}
+
+function isEmptySpot(target: EventTarget | null, node: HTMLElement): boolean {
+    return !eventIdAt(target) && !isInteractiveTarget(target, node) && !isScrollbar(target)
 }

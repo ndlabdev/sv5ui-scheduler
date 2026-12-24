@@ -15,7 +15,14 @@ import { isEditable } from '../../core/store/normalize.js'
 import type { GestureController } from '../engine/controller.svelte.js'
 import type { ResizeEdge } from '../engine/gesture.js'
 import { KeyboardEdit } from './keyboard-edit.js'
-import { currentFocus, pointFor, revealFocus, shapeOf } from './keyboard-focus.js'
+import {
+    currentFocus,
+    focusTarget,
+    hasAllDayRow,
+    pointFor,
+    revealFocus,
+    shapeOf
+} from './keyboard-focus.js'
 
 const MOVE = { letter: 'm', code: 'KeyM' }
 const RESIZE = { letter: 'r', code: 'KeyR' }
@@ -25,9 +32,10 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
     return {
         name: 'keyboard',
         attach: (context) => (node) => {
-            if (!node.hasAttribute('tabindex')) node.tabIndex = 0
-            node.setAttribute('role', 'application')
-            node.setAttribute('aria-label', context.scheduler.labels.grid(context.viewLabel))
+            const target = focusTarget(node)
+            if (!target.hasAttribute('tabindex')) target.tabIndex = 0
+            target.setAttribute('role', 'application')
+            target.setAttribute('aria-label', context.scheduler.labels.grid(context.viewLabel))
 
             useEventListener(node, 'keydown', (event) => {
                 if (belongsToChild(event, node)) return
@@ -37,19 +45,24 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
                       handleKey(event, context, controller, node)
                 if (handled) event.preventDefault()
             })
-            useEventListener(node, 'focus', () => {
+            useEventListener(node, 'mousedown', (event) => {
+                if (!isEmptyCellOutside(event.target, target)) return
+                event.preventDefault()
+                target.focus({ preventScroll: true })
+            })
+            useEventListener(target, 'focus', () => {
                 context.setFocus(currentFocus(context, node))
             })
-            useEventListener(node, 'blur', () => {
+            useEventListener(target, 'blur', () => {
                 queueMicrotask(() => {
-                    if (node.ownerDocument.activeElement !== node) edit.leave()
+                    if (target.ownerDocument.activeElement !== target) edit.leave()
                     if (!controller.active) context.setFocus(null)
                 })
             })
             useEventListener(node.ownerDocument, 'pointerdown', () => edit.leave(), {
                 capture: true
             })
-            return edit.mount({ context, node })
+            return edit.mount({ context, node, target })
         },
         attachEvent: (context, position) => (node) => {
             useEventListener(node, 'keydown', (event) => {
@@ -59,6 +72,11 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
             })
         }
     }
+}
+
+function isEmptyCellOutside(element: EventTarget | null, target: HTMLElement): boolean {
+    if (!(element instanceof Element) || target.contains(element)) return false
+    return element.closest('[data-sch-day-index]') !== null && !element.closest('button')
 }
 
 function hasModifier(event: KeyboardEvent): boolean {
@@ -159,7 +177,7 @@ function remove<T>(context: InteractionContext<T>): boolean {
 }
 
 function selectAtFocus<T>(context: InteractionContext<T>, node: HTMLElement): boolean {
-    const candidates = eventsAt(currentFocus(context, node), context)
+    const candidates = eventsAt(currentFocus(context, node), context, hasAllDayRow(node))
     if (candidates.length === 0) return false
     const current = candidates.findIndex((event) => event.id === context.selectedEventId)
     const next = candidates[(current + 1) % candidates.length]
@@ -168,14 +186,18 @@ function selectAtFocus<T>(context: InteractionContext<T>, node: HTMLElement): bo
     return true
 }
 
-function eventsAt<T>(focus: GridFocus, context: InteractionContext<T>): SchedulerEvent<T>[] {
+function eventsAt<T>(
+    focus: GridFocus,
+    context: InteractionContext<T>,
+    allDayRow: boolean
+): SchedulerEvent<T>[] {
     const day = context.days[focus.dayIndex]
     if (!day) return []
     const dayEnd = day.add({ days: 1 })
     const onDay = context.events.filter(
         (event) => isBefore(event.start, dayEnd) && isAfter(event.end, day)
     )
-    if (focus.minutes === null) return onDay
+    if (focus.minutes === null) return allDayRow ? onDay.filter(isWholeDay) : onDay
     const slotStart = atClockMinutes(day, focus.minutes)
     const slotEnd = atClockMinutes(day, focus.minutes + context.scale.slotMinutes)
     return onDay.filter(

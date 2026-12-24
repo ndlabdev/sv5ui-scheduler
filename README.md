@@ -155,30 +155,31 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 
 ## Props
 
-| Prop                                               | Default     |                                                                                             |
-| -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
-| `view`                                             | `'week'`    | `month`, `week`, `day`, `year`, `agenda` or a registered view. Bindable                     |
-| `date`                                             | today       | Date the visible range is computed from. Bindable                                           |
-| `days`                                             |             | Number of days the week view shows, for example `3` or `14`                                 |
-| `weekStartsOn`                                     | `1`         | `0` is Sunday                                                                               |
-| `hiddenDays`                                       | `[]`        | Week days left out of the week and month views, for example `[0, 6]`                        |
-| `dayStartHour`, `dayEndHour`                       | `0`, `24`   | Hours the week and day views draw                                                           |
-| `slotMinutes`, `slotHeight`                        | `30`, `24`  | Size of a time slot                                                                         |
-| `weekNumbers`                                      | `false`     | ISO 8601 week numbers                                                                       |
-| `businessHours`                                    |             | `{ start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }`; other time is shaded             |
-| `holidays`                                         | `[]`        | `{ date, title }`; tinted and named in every view                                           |
-| `timeZone`                                         | device zone | Any IANA zone; changes at runtime without a refetch. Set it when rendering on the server    |
-| `locale`, `hour12`, `labels`, `dir`                |             | BCP 47 locale, 12 or 24 hour clock, a label pack, `rtl`                                     |
-| `creatable`                                        | `true`      | Create by dragging over empty slots or pressing Enter                                       |
-| `editable`                                         | `true`      | Move, resize and delete. `false` locks every event                                          |
-| `detail`                                           | `'popover'` | `'popover'`, `'slideover'` or `false`                                                       |
-| `calendars`, `hiddenCalendars`, `search`, `filter` |             | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                |
-| `sidebar`                                          | `false`     | Date navigator, search, calendar list and drag list; a slide-over below `sidebarBreakpoint` |
-| `dragSources`                                      | `[]`        | Items the sidebar lists; dropping one on the grid creates an event                          |
-| `toolbar`                                          | `true`      | `false` hides it; a snippet replaces it                                                     |
-| `height`                                           |             | Pixels or any CSS length                                                                    |
-| `compactBreakpoint`, `compactDays`                 | `640`, `3`  | The phone layout switch and its week length                                                 |
-| `onEventClick`, `onSelectSlot`                     |             | A click on an event, a click or Enter on an empty slot                                      |
+| Prop                                               | Default         |                                                                                                                                             |
+| -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `view`                                             | `'week'`        | `month`, `week`, `day`, `year`, `agenda` or a registered view. Bindable                                                                     |
+| `date`                                             | today           | Date the visible range is computed from. Bindable                                                                                           |
+| `days`                                             |                 | Number of days the week view shows, for example `3` or `14`                                                                                 |
+| `weekStartsOn`                                     | `1`             | `0` is Sunday                                                                                                                               |
+| `hiddenDays`                                       | `[]`            | Week days left out of the week and month views, for example `[0, 6]`                                                                        |
+| `dayStartHour`, `dayEndHour`                       | `0`, `24`       | Hours the week and day views draw                                                                                                           |
+| `allDayRow`, `allDayMaxRows`                       | `'always'`, `3` | `'auto'` shows the row above the time slots only while it holds something, `false` hides it. More rows collapse behind +N; `null` shows all |
+| `slotMinutes`, `slotHeight`                        | `30`, `24`      | Size of a time slot                                                                                                                         |
+| `weekNumbers`                                      | `false`         | ISO 8601 week numbers                                                                                                                       |
+| `businessHours`                                    |                 | `{ start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }`; other time is shaded                                                             |
+| `holidays`                                         | `[]`            | `{ date, title }`; tinted and named in every view                                                                                           |
+| `timeZone`                                         | device zone     | Any IANA zone; changes at runtime without a refetch. Set it when rendering on the server                                                    |
+| `locale`, `hour12`, `labels`, `dir`                |                 | BCP 47 locale, 12 or 24 hour clock, a label pack, `rtl`                                                                                     |
+| `creatable`                                        | `true`          | Create by dragging over empty slots or pressing Enter                                                                                       |
+| `editable`                                         | `true`          | Move, resize and delete. `false` locks every event                                                                                          |
+| `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
+| `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |
+| `sidebar`                                          | `false`         | Date navigator, search, calendar list and drag list; a slide-over below `sidebarBreakpoint`                                                 |
+| `dragSources`                                      | `[]`            | Items the sidebar lists; dropping one on the grid creates an event                                                                          |
+| `toolbar`                                          | `true`          | `false` hides it; a snippet replaces it                                                                                                     |
+| `height`                                           |                 | Pixels or any CSS length                                                                                                                    |
+| `compactBreakpoint`, `compactDays`                 | `640`, `3`      | The phone layout switch and its week length                                                                                                 |
+| `onEventClick`, `onSelectSlot`                     |                 | A click on an event, a click or Enter on an empty slot                                                                                      |
 
 Label packs: `ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `vi`, `zh` from `@sv5ui/scheduler/locales`. Partial packs fall back to English.
 
@@ -254,6 +255,7 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 | Keys               | Action                                                              |
 | ------------------ | ------------------------------------------------------------------- |
 | Arrow keys         | Move between slots and days; past the edge the view steps a period  |
+| Up, Down           | From the first slot, Up enters the all-day row; Down leaves it      |
 | Home, End          | First or last slot of the day, or start or end of the week          |
 | Page Up, Page Down | Previous or next period                                             |
 | Enter              | Create an event at the focused slot, or report it to `onSelectSlot` |

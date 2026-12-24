@@ -62,6 +62,23 @@ describe('time grid', () => {
     })
 })
 
+describe('time grid with an all-day row', () => {
+    const shape: GridShape = { ...week, firstMinute: 420, allDayRow: true }
+
+    it('enters the row from the first slot and leaves it to the first slot', () => {
+        expect(navigate(slot(2, 420), 'ArrowUp', shape)).toEqual({ focus: cell(2), step: 0 })
+        expect(navigate(cell(2), 'ArrowUp', shape)).toEqual({ focus: cell(2), step: 0 })
+        expect(navigate(cell(2), 'ArrowDown', shape)).toEqual({ focus: slot(2, 420), step: 0 })
+    })
+
+    it('moves between days and to the ends of the row', () => {
+        expect(navigate(cell(2), 'ArrowRight', shape)).toEqual({ focus: cell(3), step: 0 })
+        expect(navigate(cell(6), 'ArrowRight', shape)).toEqual({ focus: cell(0), step: 1 })
+        expect(navigate(cell(2), 'Home', shape)).toEqual({ focus: cell(0), step: 0 })
+        expect(navigate(cell(2), 'End', shape)).toEqual({ focus: cell(6), step: 0 })
+    })
+})
+
 describe('month grid', () => {
     it('moves one day with left and right', () => {
         expect(navigate(cell(8), 'ArrowRight', month)).toEqual({ focus: cell(9), step: 0 })

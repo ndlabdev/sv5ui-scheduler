@@ -1,4 +1,5 @@
 import type { ZonedDateTime } from '@internationalized/date'
+import { tick } from 'svelte'
 import type { MutationRequest } from '../../../core/store/mutations.svelte.js'
 import { GestureController } from '../../../interactions/engine/controller.svelte.js'
 import {
@@ -6,6 +7,7 @@ import {
     resolveHit,
     type ColumnRect
 } from '../../../interactions/engine/hit-test.js'
+import { isWholeDay } from '../../../core/layout/segments.js'
 import { snapToSlot } from '../../../interactions/engine/snap.js'
 import type {
     GridFocus,
@@ -82,8 +84,11 @@ export class InteractionState<T> {
     }
 
     setPreview(next: InteractionPreview<T> | null): void {
+        const mayResizeRow = !next || !this.preview || [next, this.preview].some(isAcrossDays)
         this.preview = next
-        if (!next) this.#columns = null
+        if (!mayResizeRow) return
+        this.#columns = null
+        void tick().then(() => this.invalidateColumns())
     }
 
     invalidateColumns(): void {
@@ -94,6 +99,10 @@ export class InteractionState<T> {
         this.#created += 1
         return `event-${Date.now().toString(36)}-${this.#created}`
     }
+}
+
+function isAcrossDays({ event }: InteractionPreview): boolean {
+    return isWholeDay(event)
 }
 
 function createInteractionContext<T>(
