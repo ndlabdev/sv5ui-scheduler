@@ -40,6 +40,13 @@ export const demoGroups: DemoGroup[] = [
                 href: resolve('/demos/views')
             },
             {
+                title: 'Resources',
+                description:
+                    'A day with one column per room or person, and events moved between them.',
+                icon: 'lucide:columns-3',
+                href: resolve('/demos/resources')
+            },
+            {
                 title: 'Business hours',
                 description: 'Working hours, holidays, background events and week numbers.',
                 icon: 'lucide:briefcase-business',

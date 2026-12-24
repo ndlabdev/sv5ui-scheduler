@@ -3,6 +3,7 @@ import type { InteractionContext, InteractionPreview } from '../../types/interac
 import type { Mutation, MutationKind } from '../../types/mutation.types.js'
 import type { PlacementRefusal } from '../../types/placement.types.js'
 import { announceMutation, announceRefused } from '../../core/a11y/announce.js'
+import { announceContextOf } from './describe.js'
 import { isEditable } from '../../core/store/normalize.js'
 import {
     applyDraft,
@@ -10,6 +11,7 @@ import {
     isUnchanged,
     moveDraft,
     resizeDraft,
+    selectionOf,
     type DraftRange,
     type GestureMode,
     type GesturePoint,
@@ -143,8 +145,7 @@ export class GestureController<T = unknown> {
         }
         const context = this.#context()
         if (!context.commit(mutation)) return false
-        const { labels, locale, hour12 } = context.scheduler
-        const message = announceMutation({ id: '', ...mutation }, { labels, locale, hour12 })
+        const message = announceMutation({ id: '', ...mutation }, announceContextOf(context))
         if (message) context.announce(message)
         return true
     }
@@ -191,11 +192,8 @@ export class GestureController<T = unknown> {
             context.announce(announceRefused(after, refusal, context.scheduler.labels))
             return false
         }
-        context.selectRange({
-            start: after.start,
-            end: after.end,
-            allDay: after.allDay === true
-        })
+        const { start, end, allDay, resourceId } = after
+        context.selectRange(selectionOf({ start, end, allDay: allDay === true, resourceId }))
         return true
     }
 
@@ -253,7 +251,12 @@ function isInsert({ mode, external }: Pick<GestureSession, 'mode' | 'external'>)
 }
 
 function sameDraft(a: DraftRange, b: DraftRange): boolean {
-    return a.allDay === b.allDay && a.start.compare(b.start) === 0 && a.end.compare(b.end) === 0
+    return (
+        a.allDay === b.allDay &&
+        a.resourceId === b.resourceId &&
+        a.start.compare(b.start) === 0 &&
+        a.end.compare(b.end) === 0
+    )
 }
 
 function previewOf<T>(session: Gesture<T>, valid: boolean): InteractionPreview<T> {

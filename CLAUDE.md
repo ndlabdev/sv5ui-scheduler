@@ -61,7 +61,7 @@ src/lib/
     plugins/            create, move, resize, keyboard, external, builtin
   components/
     Scheduler/          root component; state/ holds its runes classes, parts/ its Toolbar
-    views/              the five views, TimeGrid (internal, split into parts), builtin.ts
+    views/              the six views, TimeGrid (internal, split into parts), builtin.ts
     sidebar/            DateNavigator, CalendarList, SearchBox, DragSourceList, DefaultSidebar
     event/              EventChip, EventPopover
     shared/             internal parts used by more than one component

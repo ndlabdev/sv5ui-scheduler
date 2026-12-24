@@ -1,5 +1,12 @@
 import { tick } from 'svelte'
-import { clampFocus, type GridShape } from '../../core/a11y/grid-navigation.js'
+import {
+    clampFocus,
+    navigate,
+    type GridShape,
+    type NavigationKey,
+    type NavigationResult
+} from '../../core/a11y/grid-navigation.js'
+import { columnIndexOf, columnResourceId } from '../../core/layout/columns.js'
 import { atClockMinutes, isAfter, isSameDay } from '../../core/time/zone.js'
 import type { GridFocus, InteractionContext } from '../../types/interaction.types.js'
 import { minutesOfDay, type GesturePoint } from '../engine/gesture.js'
@@ -28,8 +35,8 @@ export function hasAllDayRow(node: HTMLElement): boolean {
 
 export function shapeOf<T>(context: InteractionContext<T>, node: HTMLElement): GridShape {
     return {
-        days: context.days.length,
-        columnsPerRow: context.columnsPerRow,
+        days: (context.columns ?? context.days).length,
+        columnsPerRow: context.columns?.length ?? context.columnsPerRow,
         slotMinutes: context.scale.slotMinutes,
         firstMinute: context.scale.startHour * MINUTES_PER_HOUR,
         minutesPerDay: context.scale.endHour * MINUTES_PER_HOUR,
@@ -38,16 +45,58 @@ export function shapeOf<T>(context: InteractionContext<T>, node: HTMLElement): G
     }
 }
 
+function onColumn<T>(
+    focus: GridFocus,
+    context: InteractionContext<T>,
+    change: (column: GridFocus) => GridFocus
+): GridFocus {
+    const { dayIndex, minutes } = change({
+        dayIndex: columnIndexOf(focus, context.columns),
+        minutes: focus.minutes
+    })
+    const column = context.columns?.[dayIndex]
+    return column
+        ? { dayIndex: column.dayIndex, minutes, resourceId: columnResourceId(column) }
+        : { dayIndex, minutes }
+}
+
+export function clampToGrid<T>(
+    focus: GridFocus,
+    context: InteractionContext<T>,
+    node: HTMLElement
+): GridFocus {
+    return onColumn(focus, context, (column) => clampFocus(column, shapeOf(context, node)))
+}
+
+export interface FocusMove<T> {
+    readonly context: InteractionContext<T>
+    readonly shape: GridShape
+    readonly key: NavigationKey
+}
+
+export function navigateGrid<T>(
+    focus: GridFocus,
+    { context, shape, key }: FocusMove<T>
+): NavigationResult {
+    let step: NavigationResult['step'] = 0
+    const next = onColumn(focus, context, (column) => {
+        const result = navigate(column, key, shape)
+        step = result.step
+        return result.focus
+    })
+    return { focus: next, step }
+}
+
 export function currentFocus<T>(context: InteractionContext<T>, node: HTMLElement): GridFocus {
     const shape = shapeOf(context, node)
     const timed = isTimeGrid(node)
     if (context.focus) {
         const wholeDay = !timed || (context.focus.minutes === null && shape.allDayRow)
         const minutes = wholeDay ? null : (context.focus.minutes ?? DEFAULT_MINUTES)
-        return clampFocus({ ...context.focus, minutes }, shape)
+        return clampToGrid({ ...context.focus, minutes }, context, node)
     }
     const today = context.days.findIndex((day) => isSameDay(day, context.scheduler.now))
-    return clampFocus({ dayIndex: today, minutes: timed ? DEFAULT_MINUTES : null }, shape)
+    return clampToGrid({ dayIndex: today, minutes: timed ? DEFAULT_MINUTES : null }, context, node)
 }
 
 export function focusAt<T>(
@@ -60,13 +109,14 @@ export function focusAt<T>(
     )
     const dayIndex = shown === -1 ? context.days.length - 1 : shown
     const minutes = point.allDay ? null : minutesOfDay(point.date)
-    return clampFocus({ dayIndex, minutes }, shapeOf(context, node))
+    return clampToGrid({ dayIndex, minutes, resourceId: point.resourceId }, context, node)
 }
 
 export function pointFor<T>(focus: GridFocus, context: InteractionContext<T>): GesturePoint {
     const day = context.days[focus.dayIndex] ?? context.days[0]
-    if (focus.minutes === null) return { date: day, allDay: true }
-    return { date: atClockMinutes(day, focus.minutes), allDay: false }
+    const { minutes, resourceId } = focus
+    if (minutes === null) return { date: day, allDay: true, resourceId }
+    return { date: atClockMinutes(day, minutes), allDay: false, resourceId }
 }
 
 export function revealFocus(node: HTMLElement): void {

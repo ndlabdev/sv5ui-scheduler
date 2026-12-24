@@ -42,8 +42,9 @@ export interface SchedulerEvent<T = unknown> {
     allDay?: boolean
 
     /**
-     * Identifier of a `SchedulerResource`. Stored and returned unchanged; the
-     * built-in views do not group by resource.
+     * Identifier of the `SchedulerResource` the event belongs to. The
+     * `resource-day` view shows the event in that column, and dragging it to
+     * another column changes this field.
      */
     resourceId?: string
 
@@ -146,8 +147,8 @@ export interface SchedulerCalendar {
 }
 
 /**
- * Something events can be assigned to: a room, a person, a machine. Declared
- * here so `resourceId` has a home; the built-in views do not render resources.
+ * Something events can be assigned to through `resourceId`: a room, a person,
+ * a machine. The `resource-day` view draws one column for each.
  */
 export interface SchedulerResource {
     id: string
@@ -155,7 +156,9 @@ export interface SchedulerResource {
     title: string
 
     /**
-     * Identifier of the parent resource when resources form a tree.
+     * Identifier of the parent resource when resources form a tree. A parent
+     * is drawn as a header above its children; only resources without
+     * children are columns.
      */
     parentId?: string
 
@@ -165,7 +168,8 @@ export interface SchedulerResource {
     capacity?: number
 
     /**
-     * Sort position among siblings. Lower first.
+     * Sort position among siblings. Lower first; resources without one follow
+     * in the order they were passed.
      */
     order?: number
 }

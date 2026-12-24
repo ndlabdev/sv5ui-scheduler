@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Scheduler**: `resources` and the `resource-day` view, a day with one column per room, person or machine. Events are created in a column and moved between columns by pointer, touch and keyboard, and `resourceId` reaches `onMutate`. Resources with children become headers above them, events without a known resource get a column of their own unless `unassigned` is `false`, and many columns scroll sideways while the hours and headers stay in place.
+- **Scheduler**: the `resourceHeader` snippet draws the header of a resource. `onSelectSlot`, `draft` and `createPanel` carry the `resourceId` of the picked column.
+- **Views**: `ViewDefinition` has `byResource`, which splits a view of your own that uses the `time-grid` layout. Views, layouts and interactions receive the `columns`.
+- **Labels**: `resourceDay` and `unassigned`, translated in every label pack. A complete label object written by hand has to add them.
 - **Scheduler**: one occurrence of a recurring event can be moved, resized, edited and deleted. The scheduler asks whether the change applies to this event, to this and following events, or to all events; `occurrenceEdit` answers in advance, decides per change or turns it off. An event with `seriesId` and `originalStart` replaces one occurrence. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Mutations**: `related` lists the other events a change has to be saved with. They are applied, saved and rolled back together. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Labels**: `recurring`, translated in every label pack. A complete label object written by hand has to add it. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
@@ -24,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Mutations**: a `move` can change `resourceId` in a view split by resource. A handler that sends only the times of a moved event has to send this field too.
 - **Scheduler**: occurrences are no longer read only. `onMutate` can now receive a `create` with `seriesId` and `originalStart`, which the server has to store and return, and changes with `related`. Set `occurrenceEdit={false}` to keep occurrences read only. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Source**: a `source` has to return events whose `originalStart` is in the requested range, also when they were moved out of it. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
 - **Mutations**: changes to one series and to the events that replace its occurrences are saved one after another. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
@@ -34,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scheduler**: an event held at the edge of the grid keeps scrolling it while the pointer is over the scrollbar.
 - **Scheduler**: a drag goes on when `events` is refreshed meanwhile, and is saved once, where the pointer is released. It used to end and be saved half way. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
 - **Scheduler**: a drag that is taken away, by `pointercancel`, by a change of view or by removing the scheduler, puts the event back and saves nothing. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
 - **WeekView**, **DayView**: refreshing `events` no longer scrolls the hours back when the props are passed as one object. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))

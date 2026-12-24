@@ -4,6 +4,7 @@ import type { TimeScale } from '../../types/layout.types.js'
 
 export interface ColumnRect {
     readonly dayIndex: number
+    readonly resourceId?: string | null
     readonly left: number
     readonly right: number
     readonly top: number
@@ -38,6 +39,7 @@ export function resolveHit(input: HitTestInput): HitTarget | null {
     return {
         date,
         dayIndex: column.dayIndex,
+        ...(column.resourceId !== undefined && { resourceId: column.resourceId }),
         allDay: column.allDay,
         keepsTime: column.keepsTime,
         eventId: input.eventId ?? null
@@ -51,6 +53,7 @@ export function collectColumnRects(root: HTMLElement): ColumnRect[] {
         if (rect.bottom <= rect.top || rect.right <= rect.left) continue
         rects.push({
             dayIndex: Number(element.dataset.schDayIndex),
+            ...resourceOf(element),
             ...rect,
             originTop: element.getBoundingClientRect().top,
             allDay: element.dataset.schAllDay !== undefined,
@@ -58,6 +61,11 @@ export function collectColumnRects(root: HTMLElement): ColumnRect[] {
         })
     }
     return rects
+}
+
+function resourceOf({ dataset }: HTMLElement): Pick<ColumnRect, 'resourceId'> {
+    if (dataset.schResource !== undefined) return { resourceId: dataset.schResource }
+    return dataset.schUnassigned === undefined ? {} : { resourceId: null }
 }
 
 function visibleRect(element: HTMLElement, root: HTMLElement) {

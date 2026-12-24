@@ -49,6 +49,7 @@ export type {
     EventPanelSnippetProps,
     EventSnippetProps,
     HeaderSnippetProps,
+    ResourceHeaderSnippetProps,
     SidebarSnippetProps,
     ToolbarSnippetProps
 } from './snippet.types.js'
@@ -63,6 +64,7 @@ export type {
     SlotSelection
 } from './interaction.types.js'
 export type {
+    GridColumn,
     LayoutContext,
     LayoutStrategy,
     PositionedEvent,

@@ -19,7 +19,7 @@ import type {
 import type { SchedulerContext } from '../../../types/context.types.js'
 import type { SchedulerEvent } from '../../../types/event.types.js'
 import type { PlacementRefusal } from '../../../types/placement.types.js'
-import type { TimeScale } from '../../../types/layout.types.js'
+import type { GridColumn, TimeScale } from '../../../types/layout.types.js'
 import type { DateRange } from '../../../types/range.types.js'
 
 export interface InteractionStateOptions<T> {
@@ -28,13 +28,14 @@ export interface InteractionStateOptions<T> {
     readonly viewLabel: () => string
     readonly range: () => DateRange
     readonly days: () => ZonedDateTime[]
+    readonly columns?: () => GridColumn[] | undefined
     readonly columnsPerRow: () => number
     readonly scale: () => TimeScale
     readonly scheduler: () => SchedulerContext
     readonly slotMinutes: () => number
     readonly creatable: () => boolean
     readonly proposeCreate: () => boolean
-    readonly selectSlot: (point: Pick<HitTarget, 'date' | 'allDay'>) => void
+    readonly selectSlot: (point: Pick<HitTarget, 'date' | 'allDay' | 'resourceId'>) => void
     readonly selectRange: (selection: SlotSelection) => void
     readonly findEvent: (eventId: string) => SchedulerEvent<T> | undefined
     readonly isGone: (event: SchedulerEvent) => boolean
@@ -123,6 +124,9 @@ function createInteractionContext<T>(
         },
         get days() {
             return options.days()
+        },
+        get columns() {
+            return options.columns?.()
         },
         get columnsPerRow() {
             return options.columnsPerRow()

@@ -8,6 +8,7 @@ import SearchScheduler from '../fixtures/SearchScheduler.svelte'
 import { ZONE, anchor, frame, settle } from '../fixtures/dom.js'
 
 const EVENTS = 500
+const RESOURCES = 20
 const MOUNT_BUDGET_MS = 1500
 const NAVIGATE_BUDGET_MS = 400
 const SERIES = 200
@@ -52,6 +53,32 @@ async function best(run: () => Promise<number>): Promise<number> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) fastest = Math.min(fastest, await run())
     return fastest
 }
+
+describe(`a day of ${EVENTS} events in ${RESOURCES} resources`, () => {
+    const resources = Array.from({ length: RESOURCES }, (_, i) => ({ id: `r${i}`, title: `R${i}` }))
+    const events = week(EVENTS).map((event, i) => ({
+        ...event,
+        start: `2026-09-09${String(event.start).slice(10)}`,
+        end: `2026-09-09${String(event.end).slice(10)}`,
+        resourceId: `r${i % RESOURCES}`
+    }))
+
+    it(`mounts within ${MOUNT_BUDGET_MS}ms and renders every event`, async () => {
+        const elapsed = await best(async () => {
+            let screen: ReturnType<typeof render> | undefined
+            const took = await timed(() => {
+                screen = render(Scheduler, {
+                    props: { timeZone: ZONE, date: anchor, view: 'resource-day', resources, events }
+                })
+                screen.container.style.height = '720px'
+            })
+            expect(screen!.container.querySelectorAll('[data-sch-event]')).toHaveLength(EVENTS)
+            screen!.unmount()
+            return took
+        })
+        expect(elapsed).toBeLessThan(MOUNT_BUDGET_MS * scale)
+    })
+})
 
 describe(`a week of ${EVENTS} events`, () => {
     it(`mounts within ${MOUNT_BUDGET_MS}ms and renders every event`, async () => {

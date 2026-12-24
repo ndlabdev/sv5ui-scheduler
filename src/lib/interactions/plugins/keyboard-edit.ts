@@ -1,10 +1,5 @@
-import { announceRefused, describeTimes } from '../../core/a11y/announce.js'
-import {
-    clampFocus,
-    isNavigationKey,
-    navigate,
-    type NavigationKey
-} from '../../core/a11y/grid-navigation.js'
+import { announceRefused, describeTimes, withResource } from '../../core/a11y/announce.js'
+import { isNavigationKey, navigate, type NavigationKey } from '../../core/a11y/grid-navigation.js'
 import { isWholeDay } from '../../core/layout/segments.js'
 import { isEditable } from '../../core/store/normalize.js'
 import { weekDayOf } from '../../core/time/week.js'
@@ -19,6 +14,7 @@ import {
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { GridFocus, InteractionContext } from '../../types/interaction.types.js'
 import type { GestureController } from '../engine/controller.svelte.js'
+import { announceContextOf } from '../engine/describe.js'
 import {
     lastCoveredDay,
     type DraftRange,
@@ -26,11 +22,13 @@ import {
     type ResizeEdge
 } from '../engine/gesture.js'
 import {
+    clampToGrid,
     currentFocus,
     focusAt,
     hasAllDayRow,
     isDayGrid,
     isTimeGrid,
+    navigateGrid,
     revealFocus,
     shapeOf
 } from './keyboard-focus.js'
@@ -136,8 +134,8 @@ export class KeyboardEdit<T> {
         } else trip.undo()
         const session = this.#controller.session
         if (!session) return
-        const times = describeDraft(session.draft, run.context)
         const { event, refusal } = session
+        const times = describeDraft({ resourceId: event.resourceId, ...session.draft }, run.context)
         const { labels } = run.context.scheduler
         run.context.announce(
             refusal ? `${times}. ${announceRefused(event, refusal, labels)}` : times
@@ -163,7 +161,7 @@ export class KeyboardEdit<T> {
         this.#run = null
         this.#controller.cancel()
         const timed = isTimed(run)
-        context.setFocus(focusAt({ date: event.start, allDay: !timed }, context, node))
+        context.setFocus(focusAt({ ...placeOf(event), allDay: !timed }, context, node))
         context.setFocus(currentFocus(context, node))
         revealFocus(node)
     }
@@ -190,7 +188,11 @@ function openingFocus<T>(grid: Grid<T>, { event, edge }: Subject<T>): GridFocus 
     const lastHeld = timed ? lastSlot : edgeDay(event, 'end')
     const date = edge === 'end' ? lastHeld : event.start
     if ((edge || timed) && !isShown(date, context.days)) context.navigate(date)
-    return focusAt({ date, allDay: !timed }, context, node)
+    return focusAt({ ...placeOf(event), date, allDay: !timed }, context, node)
+}
+
+function placeOf({ start, resourceId }: SchedulerEvent): Pick<GesturePoint, 'date' | 'resourceId'> {
+    return { date: start, resourceId: resourceId ?? null }
 }
 
 function isShown(date: SchedulerEvent['start'], days: readonly SchedulerEvent['start'][]): boolean {
@@ -200,9 +202,12 @@ function isShown(date: SchedulerEvent['start'], days: readonly SchedulerEvent['s
 
 function pointAt<T>({ context, node, edge }: Run<T>, focus: GridFocus): GesturePoint {
     const day = context.days[focus.dayIndex]
-    if (focus.minutes === null) return { date: day, allDay: true, keepsTime: isDayGrid(node) }
+    const { minutes, resourceId } = focus
+    if (minutes === null) {
+        return { date: day, allDay: true, keepsTime: isDayGrid(node), resourceId }
+    }
     const covered = edge === 'end' ? context.scale.slotMinutes : 0
-    return { date: atClockMinutes(day, focus.minutes + covered), allDay: false }
+    return { date: atClockMinutes(day, minutes + covered), allDay: false, resourceId }
 }
 
 function keepsLength<T>({ event, edge }: Run<T>, point: GesturePoint): boolean {
@@ -219,10 +224,7 @@ function travel<T>(run: Run<T>, key: NavigationKey): Trip {
     const byDay = isDayGrid(node)
     if (focus.minutes === null && !byDay && VERTICAL.includes(key)) return stay
 
-    const { focus: next, step } = navigate(focus, key, {
-        ...shapeOf(context, node),
-        allDayRow: false
-    })
+    const { focus: next, step } = nextFocus(run, key)
     if (step === 0) return { ...stay, focus: next }
     const [first] = context.days
     const from = context.days[focus.dayIndex]
@@ -231,7 +233,14 @@ function travel<T>(run: Run<T>, key: NavigationKey): Trip {
     const undo = () => context.step(step === 1 ? -1 : 1)
     const target = byDay ? dayAfterStep({ from, key, step }, context) : -1
     const landed = target === -1 ? next : { ...next, dayIndex: target }
-    return { focus: clampFocus(landed, shapeOf(context, node)), undo }
+    return { focus: clampToGrid(landed, context, node), undo }
+}
+
+function nextFocus<T>({ context, node, focus, edge }: Run<T>, key: NavigationKey) {
+    const shape = { ...shapeOf(context, node), allDayRow: false }
+    if (!edge || !context.columns) return navigateGrid(focus, { context, shape, key })
+    const days = context.days.length
+    return navigate(focus, key, { ...shape, days, columnsPerRow: days })
 }
 
 interface DayStep {
@@ -255,7 +264,7 @@ function dayAfterStep<T>({ from, key, step }: DayStep, context: InteractionConte
     return context.days.findIndex((day) => isSameDay(day, target))
 }
 
-function describeDraft<T>(draft: DraftRange, { scheduler }: InteractionContext<T>): string {
-    const { labels, locale, hour12 } = scheduler
-    return describeTimes(draft, { labels, locale, hour12 })
+function describeDraft<T>(draft: DraftRange, context: InteractionContext<T>): string {
+    const announceContext = announceContextOf(context)
+    return withResource(describeTimes(draft, announceContext), draft.resourceId, announceContext)
 }

@@ -24,6 +24,19 @@ describe('server render', () => {
         expect(body).toContain('Sep 7')
     })
 
+    it('renders the resource columns', () => {
+        const { body } = render(Scheduler, {
+            props: {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                date: parseZonedDateTime('2026-09-09T12:00[Asia/Ho_Chi_Minh]'),
+                view: 'resource-day',
+                resources: [{ id: 'a', title: 'Room A' }]
+            }
+        })
+        expect(body).toContain('Room A')
+        expect(body).toContain('data-sch-resource="a"')
+    })
+
     it('renders the week view for a view name no registered view carries', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
         const { body } = render(Scheduler, {

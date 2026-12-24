@@ -14,6 +14,11 @@ export interface SchedulerLabels {
     day: string
     agenda: string
     year: string
+
+    /**
+     * Name of the `resource-day` view.
+     */
+    resourceDay: string
     allDay: string
 
     /**
@@ -51,6 +56,11 @@ export interface SchedulerLabels {
      * Heading of the list of items waiting to be dragged onto the calendar.
      */
     unscheduled: string
+
+    /**
+     * Heading of the column for events that belong to none of the resources.
+     */
+    unassigned: string
     newEvent: string
 
     /**

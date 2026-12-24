@@ -5,6 +5,7 @@
     import { dayFlags, isoDate } from '../../../core/time/day-flags.js'
     import { isSameDay } from '../../../core/time/zone.js'
     import type { SchedulerContext } from '../../../types/context.types.js'
+    import type { SchedulerResource } from '../../../types/event.types.js'
     import type { TimePosition, TimeScale } from '../../../types/layout.types.js'
     import type { Holiday } from '../../../types/range.types.js'
     import type { ViewProps, ViewSnippets } from '../../../types/view.types.js'
@@ -23,6 +24,7 @@
     interface Props {
         day: ZonedDateTime
         dayIndex: number
+        resource?: SchedulerResource | null
         view: string
         anchor: ZonedDateTime
         scheduler: SchedulerContext
@@ -33,6 +35,7 @@
         holidays: Map<string, Holiday>
         isToday: boolean
         nowTop: number | null
+        nowDot: boolean
         focusTop: number | null
         single: boolean
         draggingId: string | null
@@ -48,6 +51,7 @@
     let {
         day,
         dayIndex,
+        resource,
         view,
         anchor,
         scheduler,
@@ -58,6 +62,7 @@
         holidays,
         isToday,
         nowTop,
+        nowDot,
         focusTop,
         single,
         draggingId,
@@ -80,7 +85,8 @@
             isToday,
             isAnchor: isSameDay(day, anchor),
             ...dayFlags(day, holidays, scheduler.businessHours),
-            isOutside: false
+            isOutside: false,
+            resource
         }
     }
 
@@ -100,6 +106,12 @@
     class={classes.column({ class: tint })}
     data-sch-day={isoDate(day)}
     data-sch-day-index={dayIndex}
+    data-sch-resource={resource?.id}
+    data-sch-unassigned={resource === null ? '' : undefined}
+    role={resource === undefined ? undefined : 'group'}
+    aria-label={resource === undefined
+        ? undefined
+        : (resource?.title ?? scheduler.labels.unassigned)}
 >
     {#each offHours as block (block.top)}
         <div
@@ -189,7 +201,7 @@
     {/if}
     {#if nowTop !== null}
         <div class={classes.nowLine()} style:top="{nowTop}px" data-sch-now>
-            <span class={classes.nowDot()}></span>
+            <span class={classes.nowDot({ class: nowDot ? '' : 'invisible -me-1' })}></span>
             <span class={classes.nowRule()}></span>
         </div>
     {/if}

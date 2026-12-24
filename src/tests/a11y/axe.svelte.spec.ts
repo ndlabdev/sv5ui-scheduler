@@ -65,6 +65,20 @@ describe('accessibility', () => {
         }
     )
 
+    it.each([4, 20])('the resource view with %i columns has no axe violations', async (count) => {
+        const resources = Array.from({ length: count }, (_, i) => ({
+            id: `r${i}`,
+            title: `Room ${i}`,
+            parentId: i < 2 ? 'floor' : undefined
+        }))
+        const { container } = mount({
+            view: 'resource-day',
+            resources: [{ id: 'floor', title: 'Floor' }, ...resources],
+            events: events.map((event, i) => ({ ...event, resourceId: i % 2 ? 'r1' : undefined }))
+        })
+        expect(await audit(container)).toEqual([])
+    })
+
     it('the empty week has no axe violations', async () => {
         const { container } = mount({ events: [], date: anchor.add({ weeks: 3 }) })
         expect(await audit(container)).toEqual([])

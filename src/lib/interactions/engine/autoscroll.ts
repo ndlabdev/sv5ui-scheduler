@@ -1,5 +1,6 @@
 const EDGE = 48
 const MAX_STEP = 14
+const SCROLLS = ['auto', 'scroll']
 
 export interface AutoScrollTarget {
     readonly x: number
@@ -11,6 +12,36 @@ export interface AutoScroller {
     stop: () => void
 }
 
+interface Axis {
+    readonly position: 'scrollTop' | 'scrollLeft'
+    readonly scrolls: (node: HTMLElement) => boolean
+    readonly delta: (container: HTMLElement, target: AutoScrollTarget) => number
+}
+
+const AXES: readonly Axis[] = [
+    {
+        position: 'scrollTop',
+        scrolls: (node) =>
+            SCROLLS.includes(getComputedStyle(node).overflowY) &&
+            node.scrollHeight > node.clientHeight,
+        delta: (container, { y }) => {
+            const { top, bottom } = container.getBoundingClientRect()
+            return velocity(y, top, bottom)
+        }
+    },
+    {
+        position: 'scrollLeft',
+        scrolls: (node) =>
+            node.matches('[data-sch-scroll-x]') && node.scrollWidth > node.clientWidth,
+        delta: (container, { x }) => {
+            const { left, right } = container.getBoundingClientRect()
+            const pinned = pinnedWidth(container)
+            const isRtl = getComputedStyle(container).direction === 'rtl'
+            return isRtl ? velocity(x, left, right - pinned) : velocity(x, left + pinned, right)
+        }
+    }
+]
+
 export function createAutoScroller(
     view: Window,
     onScrolled: (target: AutoScrollTarget) => void
@@ -21,11 +52,13 @@ export function createAutoScroller(
     function step(): void {
         frame = 0
         if (!last) return
-        const container = scrollableAt(view.document, last.x, last.y)
-        const delta = container ? velocity(container.getBoundingClientRect(), last.y) : 0
-        if (!container || delta === 0 || !canScroll(container, delta)) return
-        container.scrollTop += delta
-        onScrolled(last)
+        const target = last
+        const under = view.document
+            .elementsFromPoint(target.x, target.y)
+            .filter((node) => node instanceof HTMLElement)
+        const scrolled = AXES.map((axis) => scrollAlong(axis, under, target))
+        if (!scrolled.includes(true)) return
+        onScrolled(target)
         frame = view.requestAnimationFrame(step)
     }
 
@@ -42,27 +75,21 @@ export function createAutoScroller(
     }
 }
 
-function velocity(rect: DOMRect, y: number): number {
-    if (y < rect.top || y > rect.bottom) return 0
-    if (y - rect.top < EDGE) return -Math.ceil(((EDGE - (y - rect.top)) / EDGE) * MAX_STEP)
-    if (rect.bottom - y < EDGE) return Math.ceil(((EDGE - (rect.bottom - y)) / EDGE) * MAX_STEP)
+function scrollAlong(axis: Axis, under: HTMLElement[], target: AutoScrollTarget): boolean {
+    const container = under.find(axis.scrolls)
+    if (!container) return false
+    const before = container[axis.position]
+    container[axis.position] += axis.delta(container, target)
+    return Math.abs(container[axis.position] - before) >= 1
+}
+
+function velocity(at: number, start: number, end: number): number {
+    if (at < start || at > end) return 0
+    if (at - start < EDGE) return -Math.ceil(((EDGE - (at - start)) / EDGE) * MAX_STEP)
+    if (end - at < EDGE) return Math.ceil(((EDGE - (end - at)) / EDGE) * MAX_STEP)
     return 0
 }
 
-function canScroll(container: HTMLElement, delta: number): boolean {
-    if (delta < 0) return container.scrollTop > 0
-    return container.scrollTop + container.clientHeight < container.scrollHeight - 1
-}
-
-function scrollableAt(document: Document, x: number, y: number): HTMLElement | null {
-    for (
-        let node = document.elementFromPoint(x, y) as HTMLElement | null;
-        node;
-        node = node.parentElement
-    ) {
-        const overflow = getComputedStyle(node).overflowY
-        if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight)
-            return node
-    }
-    return null
+function pinnedWidth(container: HTMLElement): number {
+    return container.querySelector<HTMLElement>('[data-sch-pinned]')?.offsetWidth ?? 0
 }

@@ -10,6 +10,7 @@ export interface AnnounceContext {
     readonly labels: SchedulerLabels
     readonly locale: string
     readonly hour12?: boolean
+    readonly resourceName?: (resourceId: string | null | undefined) => string
 }
 
 type Announcer = <T>(mutation: Mutation<T>, context: AnnounceContext) => string | null
@@ -36,7 +37,18 @@ function onlyStartChanged(before: SchedulerEvent, after: SchedulerEvent): boolea
 
 function announceMoved<T>({ before, after }: Mutation<T>, context: AnnounceContext) {
     if (!after) return null
-    return context.labels.announce.moved(after, changedTime(after, 'start', { before, context }))
+    const start = changedTime(after, 'start', { before, context })
+    const changesResource = before?.resourceId !== after.resourceId
+    const place = changesResource ? withResource(start, after.resourceId, context) : start
+    return context.labels.announce.moved(after, place)
+}
+
+export function withResource(
+    text: string,
+    resourceId: string | null | undefined,
+    { resourceName }: AnnounceContext
+): string {
+    return resourceName ? `${text}, ${resourceName(resourceId)}` : text
 }
 
 interface Change<T> {
@@ -82,7 +94,8 @@ export function announceRefused<T>(
 }
 
 export function describeEvent<T>(event: SchedulerEvent<T>, context: AnnounceContext): string {
-    return context.labels.event(event, time(event.start, context), time(event.end, context))
+    const text = context.labels.event(event, time(event.start, context), time(event.end, context))
+    return withResource(text, event.resourceId, context)
 }
 
 export function describeTimes(

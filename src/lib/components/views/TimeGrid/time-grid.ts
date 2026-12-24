@@ -1,8 +1,11 @@
 import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
+import { columnOf, columnResourceId } from '../../../core/layout/columns.js'
 import { insertSpans, overflowByCell } from '../../../core/layout/spans.js'
-import { openMinutes, parseClock } from '../../../core/time/day-flags.js'
+import { isoDate, openMinutes, parseClock } from '../../../core/time/day-flags.js'
 import { formatHourParts } from '../../../core/time/format.js'
+import type { SchedulerResource } from '../../../types/event.types.js'
 import type {
+    GridColumn,
     PositionedEvent,
     SpanPosition,
     TimePosition,
@@ -19,6 +22,7 @@ export const TINY_HEIGHT = 20
 export const TINY_CHIP = 'justify-center py-0 text-[10px] leading-3'
 export const BODY_COLUMNS = '4rem minmax(0, 1fr)'
 
+const SPLIT_COLUMN = '8rem'
 const DEFAULT_SCROLL_HOUR = 7
 const NOW_LABEL_CLEARANCE = 12
 const MINUTES_PER_HOUR = 60
@@ -58,6 +62,85 @@ export interface ScrollInput<T> {
     single: boolean
 }
 
+export interface ViewColumn extends Omit<GridColumn, 'resource' | 'parents'> {
+    key: string
+    resource?: SchedulerResource | null
+}
+
+export interface ResourceHeading {
+    key: string
+    resource: SchedulerResource | null
+    isParent: boolean
+    level: number
+    start: number
+    span: number
+}
+
+export interface ResourceHeadings {
+    levels: number
+    cells: ResourceHeading[]
+}
+
+export function viewColumns(
+    days: readonly ZonedDateTime[],
+    columns: readonly GridColumn[] | undefined
+): ViewColumn[] {
+    if (!columns) return days.map((day, dayIndex) => ({ key: isoDate(day), day, dayIndex }))
+    return columns.map(({ day, dayIndex, resource }) => ({
+        key: `${isoDate(day)}${columnKey({ resource })}`,
+        day,
+        dayIndex,
+        resource
+    }))
+}
+
+function columnKey(column: Pick<GridColumn, 'resource'>): string {
+    const id = columnResourceId(column)
+    return id === null ? '/' : `/${id}/`
+}
+
+export function resourceHeadings(
+    columns: readonly GridColumn[],
+    dayCount: number
+): ResourceHeadings {
+    const groups = columns.filter(({ dayIndex }) => dayIndex === 0)
+    const depth = Math.max(...groups.map(({ parents }) => parents.length), 0)
+    const cells: ResourceHeading[] = []
+    groups.forEach(({ resource, parents }, index) => {
+        const start = index * dayCount
+        parents.forEach((parent, level) => {
+            const last = cells.findLast((cell) => cell.isParent && cell.level === level)
+            const continues = last?.resource?.id === parent.id && last.start + last.span === start
+            if (continues) last.span += dayCount
+            else {
+                const key = `parent:${level}:${start}`
+                cells.push({ key, resource: parent, isParent: true, level, start, span: dayCount })
+            }
+        })
+        cells.push({
+            key: `leaf:${start}`,
+            resource,
+            isParent: false,
+            level: parents.length,
+            start,
+            span: dayCount
+        })
+    })
+    return { levels: depth + 1, cells }
+}
+
+export function splitColumns(count: number): string {
+    return `repeat(${count}, minmax(${SPLIT_COLUMN}, 1fr))`
+}
+
+export function splitHeaderColumns(count: number): string {
+    return `4rem ${splitColumns(count)}`
+}
+
+export function splitWidth(count: number): string {
+    return `calc(4rem + ${count} * ${SPLIT_COLUMN})`
+}
+
 export function dayColumns(count: number): string {
     return `repeat(${count}, minmax(0, 1fr))`
 }
@@ -88,15 +171,18 @@ export function splitPositions<T>(positioned: readonly PositionedEvent<T>[]) {
 
 export function layersByDay<T>(
     timed: readonly TimePosition<T>[],
-    dayCount: number
+    columnCount: number
 ): DayLayers<T>[] {
-    return Array.from({ length: dayCount }, (_, dayIndex) => {
-        const inDay = timed.filter((p) => p.dayIndex === dayIndex)
-        return {
-            background: inDay.filter((p) => p.event.background),
-            foreground: inDay.filter((p) => !p.event.background)
-        }
-    })
+    const layers: DayLayers<T>[] = Array.from({ length: columnCount }, () => ({
+        background: [],
+        foreground: []
+    }))
+    for (const position of timed) {
+        const inColumn = layers.at(columnOf(position))
+        const layer = position.event.background ? inColumn?.background : inColumn?.foreground
+        layer?.push(position)
+    }
+    return layers
 }
 
 export function draggedEventId<T>(preview: ViewPreview<T> | null): string | null {
@@ -193,10 +279,10 @@ export function scrollTop<T>(input: ScrollInput<T>): number {
     return Math.max(target - hourHeight(input.scale) / 2, 0)
 }
 
-export function ghostColumn<T>(position: TimePosition<T>, dayCount: number) {
+export function ghostColumn<T>(position: TimePosition<T>, columnCount: number) {
     return {
-        start: `${((position.dayIndex + position.left) * 100) / dayCount}%`,
-        width: `${(position.width * 100) / dayCount}%`
+        start: `${((columnOf(position) + position.left) * 100) / columnCount}%`,
+        width: `${(position.width * 100) / columnCount}%`
     }
 }
 

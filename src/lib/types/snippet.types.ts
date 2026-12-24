@@ -1,5 +1,10 @@
 import type { ZonedDateTime } from '@internationalized/date'
-import type { EventChanges, NewEventInput, SchedulerEvent } from './event.types.js'
+import type {
+    EventChanges,
+    NewEventInput,
+    SchedulerEvent,
+    SchedulerResource
+} from './event.types.js'
 import type { PositionedEvent } from './layout.types.js'
 import type { SchedulerContext } from './context.types.js'
 import type { DateRange, Holiday } from './range.types.js'
@@ -54,6 +59,12 @@ export interface CellSnippetProps {
      * Belongs to the previous or next month in the month view.
      */
     isOutside: boolean
+
+    /**
+     * Resource of the column in a view split by resource, `null` for the
+     * column of events without one. `undefined` in every other view.
+     */
+    resource?: SchedulerResource | null
 }
 
 /**
@@ -80,6 +91,22 @@ export interface HeaderSnippetProps {
      * The holiday on this day, if any.
      */
     holiday?: Holiday
+}
+
+/**
+ * Argument of the `resourceHeader` snippet, rendered once per resource above
+ * its column.
+ */
+export interface ResourceHeaderSnippetProps {
+    /**
+     * `null` above the column of events that belong to none of the resources.
+     */
+    resource: SchedulerResource | null
+
+    /**
+     * First day shown.
+     */
+    date: ZonedDateTime
 }
 
 /**
@@ -230,6 +257,12 @@ export interface CreatePanelSnippetProps<T = unknown> {
      * A whole day or several days were picked rather than a time range.
      */
     allDay: boolean
+
+    /**
+     * Resource whose column was picked, in a view split by resource. `create`
+     * uses it unless the input names a `resourceId` of its own.
+     */
+    resourceId?: string
 
     /**
      * Closes the panel without creating anything.

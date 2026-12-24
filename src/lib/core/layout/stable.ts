@@ -41,6 +41,7 @@ function samePosition<T>(a: PositionedEvent<T>, b: PositionedEvent<T>): boolean 
 function sameTime<T>(a: TimePosition<T>, b: TimePosition<T>): boolean {
     return (
         a.dayIndex === b.dayIndex &&
+        a.columnIndex === b.columnIndex &&
         a.top === b.top &&
         a.height === b.height &&
         a.left === b.left &&

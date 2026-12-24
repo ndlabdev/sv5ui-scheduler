@@ -1,6 +1,6 @@
 import type { ZonedDateTime } from '@internationalized/date'
 import type { SchedulerContext } from './context.types.js'
-import type { SchedulerEvent } from './event.types.js'
+import type { SchedulerEvent, SchedulerResource } from './event.types.js'
 import type { DateRange } from './range.types.js'
 
 /**
@@ -54,6 +54,34 @@ export interface TimeScale {
 }
 
 /**
+ * One column of a time grid that is split by resource: one resource on one
+ * day. The days of a resource stand next to each other.
+ */
+export interface GridColumn {
+    /**
+     * Start of the day.
+     */
+    day: ZonedDateTime
+
+    /**
+     * Index of `day` in the rendered days.
+     */
+    dayIndex: number
+
+    /**
+     * `null` for the column of events that belong to none of the resources
+     * shown.
+     */
+    resource: SchedulerResource | null
+
+    /**
+     * Resources above this one, the outermost first. The view draws them as
+     * headers spanning their columns.
+     */
+    parents: SchedulerResource[]
+}
+
+/**
  * Placement of one event segment in the time grid, in one day column.
  * `top` and `height` are pixels from `TimeScale`; `left` and `width` are
  * fractions of the column width so columns can resize without relayout.
@@ -67,6 +95,12 @@ export interface TimePosition<T = unknown> {
      * Index of the day column inside the rendered range.
      */
     dayIndex: number
+
+    /**
+     * Index of the column in `columns`. Set only while the grid is split by
+     * resource; otherwise `dayIndex` is the column.
+     */
+    columnIndex?: number
 
     /**
      * Start of this segment, clipped to the day. Equals `event.start` unless
@@ -101,7 +135,8 @@ export interface TimePosition<T = unknown> {
 /**
  * Placement of one event segment across whole-day cells: a row of the month
  * grid or the all-day row of the time grid. Columns are day indexes inside
- * the row; `lane` is the vertical slot within the row.
+ * the row, or indexes of `columns` while the grid is split by resource; `lane`
+ * is the vertical slot within the row.
  */
 export interface SpanPosition<T = unknown> {
     kind: 'span'
@@ -145,6 +180,12 @@ export interface LayoutContext {
      * Start of each rendered day column, in order.
      */
     days: ZonedDateTime[]
+
+    /**
+     * Columns of a grid split by resource, in order. Omitted while every day
+     * is one column.
+     */
+    columns?: GridColumn[]
 
     /**
      * How many of `days` form one row. The month grid uses `7`; the time grid

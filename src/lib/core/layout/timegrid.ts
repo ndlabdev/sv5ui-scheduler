@@ -2,6 +2,7 @@ import type { SchedulerEvent } from '../../types/event.types.js'
 import type { LayoutContext, TimePosition, TimeScale } from '../../types/layout.types.js'
 import type { DateRange } from '../../types/range.types.js'
 import { isSameDay } from '../time/zone.js'
+import { placeInColumns, type ColumnSegment } from './columns.js'
 import { assignColumns, type ColumnPlacement } from './overlap.js'
 import { isWholeDay, segmentsInRange, type EventSegment } from './segments.js'
 
@@ -13,11 +14,12 @@ export function layoutTimeGrid<T>(
     context: LayoutContext
 ): TimePosition<T>[] {
     const timed = events.filter((event) => !isWholeDay(event))
-    const segments = segmentsInRange(timed, range, context.days)
+    const segments = placeInColumns(segmentsInRange(timed, range, context.days), context)
+    const columnCount = (context.columns ?? context.days).length
     const positions: TimePosition<T>[] = []
 
-    for (const daySegments of groupByDay(segments, context.days.length)) {
-        const visible = daySegments.filter((segment) => isVisible(segment, context.scale))
+    for (const inColumn of groupByColumn(segments, columnCount)) {
+        const visible = inColumn.filter((segment) => isVisible(segment, context.scale))
         const foreground = visible.filter((segment) => !segment.event.background)
         const placements = assignColumns(
             foreground.map((segment) => ({
@@ -33,9 +35,12 @@ export function layoutTimeGrid<T>(
     return positions
 }
 
-function groupByDay<T>(segments: EventSegment<T>[], dayCount: number): EventSegment<T>[][] {
-    const groups: EventSegment<T>[][] = Array.from({ length: dayCount }, () => [])
-    for (const segment of segments) groups[segment.dayIndex].push(segment)
+function groupByColumn<T>(
+    segments: readonly ColumnSegment<T>[],
+    columnCount: number
+): ColumnSegment<T>[][] {
+    const groups: ColumnSegment<T>[][] = Array.from({ length: columnCount }, () => [])
+    for (const segment of segments) groups[segment.columnIndex].push(segment)
     return groups
 }
 
@@ -60,7 +65,7 @@ function clampPixel(pixel: number, scale: TimeScale): number {
 }
 
 function toPosition<T>(
-    segment: EventSegment<T>,
+    segment: ColumnSegment<T>,
     placement: ColumnPlacement,
     context: LayoutContext
 ): TimePosition<T> {
@@ -71,6 +76,7 @@ function toPosition<T>(
         kind: 'time',
         event: segment.event,
         dayIndex: segment.dayIndex,
+        ...(context.columns && { columnIndex: segment.columnIndex }),
         segmentStart: segment.start,
         segmentEnd: segment.end,
         top,
