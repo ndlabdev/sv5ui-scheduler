@@ -40,6 +40,16 @@ const RULES: [string, RecurrenceRule, string?][] = [
         { freq: 'weekly', byDay: [1, 4], exDates: [at('2026-03-09T09:00')] }
     ],
     ['monthly with a count', { freq: 'monthly', count: 7 }],
+    ['the last working day', { freq: 'monthly', byDay: [1, 2, 3, 4, 5], bySetPos: [-1] }],
+    [
+        'the second Tuesday with extra dates',
+        {
+            freq: 'monthly',
+            byDay: [{ day: 2, ordinal: 2 }],
+            rDates: [at('2026-02-20T14:00'), at('2026-07-04T00:30')],
+            exDates: [at('2026-05-12T09:00')]
+        }
+    ],
     ['every third day until June', { freq: 'daily', interval: 3, until: at('2026-06-01T00:00') }]
 ]
 

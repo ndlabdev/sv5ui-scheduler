@@ -2,126 +2,141 @@ import type { CalendarDate } from '@internationalized/date'
 import type { WeekDay } from '../../types/range.types.js'
 import type { RecurrenceRule } from '../../types/recurrence.types.js'
 import { weekDayOf } from '../time/week.js'
+import { datesIn, daysInYear, filtersOf, type DateFilters, type Period } from './filters.js'
 
 export interface DateOptions {
     readonly weekStartsOn: WeekDay
     readonly horizon: CalendarDate
+    readonly last: CalendarDate
 }
 
 interface Walk {
+    readonly elapsed: (date: CalendarDate) => number
+    readonly periodAt: (units: number) => Period
+    readonly filters: DateFilters
+}
+
+interface WalkInput {
     readonly origin: CalendarDate
-    readonly interval: number
-    readonly weekDays: readonly WeekDay[] | null
+    readonly filters: DateFilters
     readonly weekStartsOn: WeekDay
-    readonly unitsToSkip: (units: number) => number
-    readonly horizon: CalendarDate
+    readonly firstWeekDay: WeekDay
 }
 
 const DAYS_PER_WEEK = 7
 const MONTHS_PER_YEAR = 12
+const MONDAY = 1
+const DAY_IN_FIRST_WEEK = 4
 
-const WALKS: Record<RecurrenceRule['freq'], (walk: Walk) => Generator<CalendarDate>> = {
+const WALKS: Record<RecurrenceRule['freq'], (input: WalkInput) => Walk> = {
     daily,
     weekly,
     monthly,
     yearly
 }
 
-export function occurrenceDates(
+export function* occurrenceDates(
     origin: CalendarDate,
     rule: RecurrenceRule,
-    options: DateOptions
+    { weekStartsOn, horizon, last }: DateOptions
 ): Generator<CalendarDate> {
     const interval = Math.max(Math.floor(rule.interval ?? 1), 1)
-    const counts = rule.count !== undefined
-    return WALKS[rule.freq]({
+    const { elapsed, periodAt, filters } = WALKS[rule.freq]({
         origin,
-        interval,
-        weekDays: plainWeekDays(rule.byDay),
-        weekStartsOn: rule.weekStart ?? options.weekStartsOn,
-        unitsToSkip: (units) =>
-            counts ? 0 : Math.max(Math.floor((units - 1) / interval), 0) * interval,
-        horizon: options.horizon
+        filters: filtersOf(rule),
+        weekStartsOn: rule.weekStart ?? weekStartsOn,
+        firstWeekDay: rule.weekStart ?? MONDAY
     })
-}
-
-function* daily({ origin, interval, weekDays, unitsToSkip, horizon }: Walk) {
-    if (weekDays && !landsOn(weekDays, origin, interval)) return
-    const { calendar } = origin
-    const first = calendar.toJulianDay(origin)
-    for (let days = unitsToSkip(horizon.compare(origin)); ; days += interval) {
-        const date = calendar.fromJulianDay(first + days)
-        if (!weekDays || weekDays.includes(weekDayOf(date))) yield date
-    }
-}
-
-function* weekly({ origin, interval, weekDays, weekStartsOn, unitsToSkip, horizon }: Walk) {
-    const offsets = (weekDays ?? [weekDayOf(origin)])
-        .map((day) => daysAfter(weekStartsOn, day))
-        .sort((a, b) => a - b)
-    const firstWeek = origin.subtract({ days: daysAfter(weekStartsOn, weekDayOf(origin)) })
-    const elapsed = Math.floor(horizon.compare(firstWeek) / DAYS_PER_WEEK)
-    for (let weeks = unitsToSkip(elapsed); ; weeks += interval) {
-        for (const offset of offsets) {
-            const date = firstWeek.add({ days: weeks * DAYS_PER_WEEK + offset })
+    const skipped = Math.max(Math.floor((elapsed(horizon) - 1) / interval), 0) * interval
+    const end = elapsed(last) + 1
+    for (let units = rule.count === undefined ? skipped : 0; units <= end; units += interval) {
+        for (const date of datesIn(periodAt(units), filters)) {
             if (date.compare(origin) >= 0) yield date
         }
     }
 }
 
-function* monthly({ origin, interval, weekDays, unitsToSkip, horizon }: Walk) {
-    const elapsed = (horizon.year - origin.year) * MONTHS_PER_YEAR + horizon.month - origin.month
-    for (let months = unitsToSkip(elapsed); ; months += interval) {
-        if (weekDays) {
-            const first = origin.set({ day: 1 }).add({ months })
-            yield* weekDaysWithin(first, first.calendar.getDaysInMonth(first), weekDays, origin)
-            continue
+function daily({ origin, filters }: WalkInput): Walk {
+    const { calendar } = origin
+    const first = calendar.toJulianDay(origin)
+    return {
+        filters,
+        elapsed: (date) => date.compare(origin),
+        periodAt: (days) => ({ first: calendar.fromJulianDay(first + days), length: 1 })
+    }
+}
+
+function weekly({ origin, filters, weekStartsOn }: WalkInput): Walk {
+    const firstWeek = weekStart(origin, weekStartsOn)
+    return {
+        filters: { ...filters, weekDays: filters.weekDays ?? [weekDayOf(origin)] },
+        elapsed: (date) => Math.floor(date.compare(firstWeek) / DAYS_PER_WEEK),
+        periodAt: (weeks) => ({
+            first: firstWeek.add({ days: weeks * DAYS_PER_WEEK }),
+            length: DAYS_PER_WEEK
+        })
+    }
+}
+
+function monthly({ origin, filters }: WalkInput): Walk {
+    const elapsed = (date: CalendarDate) =>
+        (date.year - origin.year) * MONTHS_PER_YEAR + date.month - origin.month
+    if (!filters.weekDays && !filters.monthDays) {
+        return { filters, elapsed, periodAt: (months) => sameDay(origin, origin.add({ months })) }
+    }
+    const firstMonth = origin.set({ day: 1 })
+    return {
+        filters,
+        elapsed,
+        periodAt: (months) => {
+            const first = firstMonth.add({ months })
+            return { first, length: first.calendar.getDaysInMonth(first) }
         }
-        const date = origin.add({ months })
-        if (date.day === origin.day) yield date
     }
 }
 
-function* yearly({ origin, interval, weekDays, unitsToSkip, horizon }: Walk) {
-    for (let years = unitsToSkip(horizon.year - origin.year); ; years += interval) {
-        if (weekDays) {
-            const first = origin.set({ month: 1, day: 1 }).add({ years })
-            const length = first.add({ years: 1 }).compare(first)
-            yield* weekDaysWithin(first, length, weekDays, origin)
-            continue
+function yearly(input: WalkInput): Walk {
+    const { origin, filters } = input
+    if (filters.weeks) return byWeekYear(input)
+    const elapsed = (date: CalendarDate) => date.year - origin.year
+    const { months, yearDays, monthDays, weekDays } = filters
+    const picksDays = Boolean(yearDays || monthDays || weekDays)
+    if (!picksDays && !months) {
+        return { filters, elapsed, periodAt: (years) => sameDay(origin, origin.add({ years })) }
+    }
+    const firstYear = origin.set({ month: 1, day: 1 })
+    return {
+        filters: picksDays ? filters : { ...filters, monthDays: [origin.day] },
+        elapsed,
+        periodAt: (years) => {
+            const first = firstYear.add({ years })
+            return { first, length: daysInYear(first) }
         }
-        const date = origin.add({ years })
-        if (date.day === origin.day) yield date
     }
 }
 
-function* weekDaysWithin(
-    first: CalendarDate,
-    length: number,
-    weekDays: readonly WeekDay[],
-    origin: CalendarDate
-): Generator<CalendarDate> {
-    const lead = weekDayOf(first)
-    for (let days = 0; days < length; days++) {
-        if (!weekDays.some((day) => day === (lead + days) % DAYS_PER_WEEK)) continue
-        const date = first.add({ days })
-        if (date.compare(origin) >= 0) yield date
+function byWeekYear({ origin, filters, firstWeekDay }: WalkInput): Walk {
+    const { yearDays, monthDays, weekDays } = filters
+    const picksDays = Boolean(yearDays || monthDays || weekDays)
+    const startOfYear = origin.set({ month: 1, day: DAY_IN_FIRST_WEEK })
+    const firstWeekOf = (years: number) => weekStart(startOfYear.add({ years }), firstWeekDay)
+    const shift =
+        origin.compare(firstWeekOf(0)) < 0 ? -1 : origin.compare(firstWeekOf(1)) < 0 ? 0 : 1
+    return {
+        filters: picksDays ? filters : { ...filters, weekDays: [weekDayOf(origin)] },
+        elapsed: (date) => date.year - origin.year - shift,
+        periodAt: (years) => {
+            const first = firstWeekOf(years + shift)
+            return { first, length: firstWeekOf(years + shift + 1).compare(first) }
+        }
     }
 }
 
-function landsOn(weekDays: readonly WeekDay[], origin: CalendarDate, interval: number): boolean {
-    const lead = weekDayOf(origin)
-    return Array.from(
-        { length: DAYS_PER_WEEK },
-        (_, step) => (lead + step * interval) % DAYS_PER_WEEK
-    ).some((day) => weekDays.some((weekDay) => weekDay === day))
+function sameDay(origin: CalendarDate, date: CalendarDate): Period {
+    return { first: date, length: date.day === origin.day ? 1 : 0 }
 }
 
-function daysAfter(weekStartsOn: WeekDay, day: WeekDay): number {
-    return (day - weekStartsOn + DAYS_PER_WEEK) % DAYS_PER_WEEK
-}
-
-function plainWeekDays(byDay: RecurrenceRule['byDay']): WeekDay[] | null {
-    const days = (byDay ?? []).filter((day): day is WeekDay => typeof day === 'number')
-    return days.length > 0 ? [...new Set(days)] : null
+function weekStart(date: CalendarDate, weekStartsOn: WeekDay): CalendarDate {
+    const lead = (weekDayOf(date) - weekStartsOn + DAYS_PER_WEEK) % DAYS_PER_WEEK
+    return date.subtract({ days: lead })
 }

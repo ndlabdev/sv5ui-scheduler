@@ -6,7 +6,8 @@ import { warnOnce } from '../utils/dev.js'
 import { overlaps } from '../time/range.js'
 import { zonedAt } from '../time/offsets.js'
 import { occurrenceDates } from './dates.js'
-import { instant, spanResolver, type InstantSpan } from './spans.js'
+import { unsupportedFields } from './filters.js'
+import { instant, spanAt, spanResolver, type InstantSpan } from './spans.js'
 
 export interface ExpandOptions {
     readonly weekStartsOn: WeekDay
@@ -19,21 +20,6 @@ export interface Occurrence<T = unknown> extends InstantSpan {
 }
 
 export const DEFAULT_LIMIT = 1000
-
-const UNSUPPORTED: readonly (keyof RecurrenceRule)[] = [
-    'rDates',
-    'bySetPos',
-    'byMonthDay',
-    'byMonth',
-    'byWeekNo',
-    'byYearDay'
-]
-
-export function unsupportedFields(rule: RecurrenceRule): string[] {
-    const fields = UNSUPPORTED.filter((field) => rule[field] !== undefined).map(String)
-    if (rule.byDay?.some((day) => typeof day !== 'number')) fields.push('byDay ordinals')
-    return fields
-}
 
 export function expandSeries<T>(
     series: SchedulerEvent<T>,
@@ -60,14 +46,29 @@ function occurrencesOf<T>(
     const bounds = { startMs: instant(range.start), endMs: instant(range.end) }
     const excluded = new Set((rule.exDates ?? []).map(instant))
     const occurrenceAt = occurrenceFactory(series, zone)
-    const occurrences: Occurrence<T>[] = []
+    const isShown = ({ startMs, endMs }: InstantSpan) =>
+        startMs < bounds.endMs && endMs > bounds.startMs && !excluded.has(startMs)
+    const spans: InstantSpan[] = []
 
     for (const span of spansFrom(series, rule, options.weekStartsOn, range)) {
-        if (occurrences.length >= limit || span.startMs >= bounds.endMs) break
-        if (excluded.has(span.startMs)) continue
-        if (span.endMs > bounds.startMs) occurrences.push({ ...span, event: occurrenceAt(span) })
+        if (spans.length >= limit || span.startMs >= bounds.endMs) break
+        if (isShown(span)) spans.push(span)
     }
-    return occurrences
+    return withExtraDates(spans, series, rule)
+        .filter(isShown)
+        .slice(0, limit)
+        .map((span) => ({ ...span, event: occurrenceAt(span) }))
+}
+
+function withExtraDates(
+    spans: InstantSpan[],
+    series: DateRange,
+    { rDates = [] }: RecurrenceRule
+): InstantSpan[] {
+    if (rDates.length === 0) return spans
+    const extra = rDates.map((date) => spanAt(series, date))
+    const byStart = new Map([...extra, ...spans].map((span) => [span.startMs, span]))
+    return [...byStart.values()].sort((a, b) => a.startMs - b.startMs)
 }
 
 function horizonOf(series: DateRange, range: DateRange): CalendarDate {
@@ -84,11 +85,12 @@ function* spansFrom(
 ): Generator<InstantSpan> {
     const first = toCalendarDate(series.start)
     const horizon = horizonOf(series, range)
+    const last = toCalendarDate(toTimeZone(range.end, series.start.timeZone))
     const skipped = horizon.compare(first)
     const spanAfter = spanResolver(series)
     const untilMs = rule.until ? instant(rule.until) : Infinity
     let counted = 0
-    for (const date of occurrenceDates(first, rule, { weekStartsOn, horizon })) {
+    for (const date of occurrenceDates(first, rule, { weekStartsOn, horizon, last })) {
         counted += 1
         if (rule.count !== undefined && counted > rule.count) return
         const days = date.compare(first)
@@ -119,6 +121,6 @@ function warnUnsupported(id: string, rule: RecurrenceRule): void {
     if (fields.length === 0) return
     warnOnce(
         `recurrence:${id}`,
-        `Event "${id}" uses recurrence fields the built-in engine does not evaluate: ${fields.join(', ')}.`
+        `Event "${id}" uses recurrence fields that a ${rule.freq} rule does not allow, so they are ignored: ${fields.join(', ')}.`
     )
 }

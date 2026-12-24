@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SchedulerEvent } from '../../types/event.types.js'
 import type { RecurrenceRule } from '../../types/recurrence.types.js'
 import { resetWarnings } from '../utils/dev.js'
-import { expandSeries as expand, unsupportedFields } from './expand.js'
+import { expandSeries as expand } from './expand.js'
 
 const ZONE = 'America/New_York'
 const at = (iso: string) => parseZonedDateTime(`${iso}[${ZONE}]`)
@@ -409,36 +409,8 @@ describe('occurrences', () => {
     })
 })
 
-describe('unsupported fields', () => {
-    it('are listed by name', () => {
-        expect(unsupportedFields({ freq: 'monthly', byMonthDay: [1], bySetPos: [-1] })).toEqual([
-            'bySetPos',
-            'byMonthDay'
-        ])
-        expect(unsupportedFields({ freq: 'weekly', byDay: [{ day: 1, ordinal: -1 }] })).toEqual([
-            'byDay ordinals'
-        ])
-        expect(unsupportedFields({ freq: 'daily' })).toEqual([])
-    })
-
-    it('are warned about once per series in development and otherwise ignored', () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-        const rule: RecurrenceRule = { freq: 'monthly', byMonthDay: [1, 15] }
-        expandSeries(
-            series(rule, '2026-01-15T09:00', '2026-01-15T10:00'),
-            range('2026-01-01T00:00', '2026-03-01T00:00'),
-            options
-        )
-        expandSeries(
-            series(rule, '2026-01-15T09:00', '2026-01-15T10:00'),
-            range('2026-01-01T00:00', '2026-03-01T00:00'),
-            options
-        )
-        expect(warn).toHaveBeenCalledTimes(1)
-        expect(warn.mock.calls[0][0]).toContain('byMonthDay')
-    })
-
-    it('fall back to the plain weekday when byDay holds only ordinals', () => {
+describe('ordinals of a weekly rule', () => {
+    it('are ignored, which leaves the weekday of the start', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined)
         const out = expandSeries(
             series({ freq: 'weekly', byDay: [{ day: 3, ordinal: 1 }] }),
