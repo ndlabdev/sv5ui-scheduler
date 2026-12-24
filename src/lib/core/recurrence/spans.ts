@@ -1,4 +1,4 @@
-import { toCalendarDate, type ZonedDateTime } from '@internationalized/date'
+import { toCalendarDate, toTimeZone, type ZonedDateTime } from '@internationalized/date'
 import type { DateRange } from '../../types/range.types.js'
 import { DAY_MS, steadyOffset } from '../time/offsets.js'
 
@@ -22,6 +22,12 @@ export function spanResolver({ start, end }: DateRange): (days: number) => Insta
         const shifted = start.add({ days })
         return { startMs: instant(shifted), endMs: instant(shift(shifted, duration)) }
     }
+}
+
+export function spanAt(series: DateRange, date: ZonedDateTime): InstantSpan {
+    const start = toTimeZone(date, series.start.timeZone)
+    const end = shift(start, wallDuration(series.start, series.end))
+    return { startMs: instant(start), endMs: instant(end) }
 }
 
 export function instant(date: ZonedDateTime): number {
