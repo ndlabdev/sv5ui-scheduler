@@ -79,6 +79,9 @@ export const fr: SchedulerLabels = {
             `${event.title} ne peut pas être placé ici : ${REFUSED[reason]}`,
         cancelled: 'Annulé',
         reverted: (event) => `Impossible d'enregistrer ${event.title}, modification annulée`,
-        conflict: (event) => `${event.title} a été modifié ailleurs`
+        conflict: (event) => `${event.title} a été modifié ailleurs`,
+        undone: (event) => `Modification de ${event.title} annulée`,
+        redone: (event) => `Modification de ${event.title} rétablie`,
+        outdated: (event) => `${event.title} a changé entre-temps, rien n'a été restauré`
     }
 }

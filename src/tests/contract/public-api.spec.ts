@@ -56,6 +56,7 @@ const PUBLIC_TYPES = [
     'Mutation',
     'MutationHandlers',
     'MutationKind',
+    'MutationOrigin',
     'MutationResult',
     'OccurrenceChange',
     'OccurrenceEdit',

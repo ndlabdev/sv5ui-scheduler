@@ -316,6 +316,20 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
         occurrenceEdit?: OccurrenceEdit<T>
 
         /**
+         * How many of the user's changes can be undone, with `undo()` on the
+         * component, from the `toolbar` snippet, or with Ctrl or Cmd + Z in the
+         * grid, and Shift added to redo. `0` turns it off.
+         *
+         * An undo is a new change and reaches `onMutate` with `origin` set to
+         * `'undo'`. It puts back only the fields the change touched, and is
+         * left out when they were changed elsewhere since or `allowOverlap` or
+         * `canPlace` refuse the earlier place. Changes the application makes to
+         * `events` are not recorded, and another `source` clears the history.
+         * @default 0
+         */
+        historyLimit?: number
+
+        /**
          * Let events share time. `false` refuses to create, move or resize an
          * event onto another one: the ghost turns to the error colour, dropping
          * it there changes nothing and the reason is announced. Events that
@@ -447,10 +461,10 @@ export type SchedulerProps<T = unknown> = Omit<HTMLAttributes<HTMLDivElement>, '
         class?: ClassNameValue
 
         /**
-         * Extra controls at the end of the toolbar, such as share or filter
-         * buttons.
+         * Extra controls at the end of the toolbar, such as share, filter or
+         * undo buttons. Receives the same argument as the `toolbar` snippet.
          */
-        toolbarActions?: Snippet
+        toolbarActions?: Snippet<[ToolbarSnippetProps]>
 
         /**
          * Replaces the message the week, day and agenda views show, centred in

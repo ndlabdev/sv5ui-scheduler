@@ -175,14 +175,24 @@ export interface InteractionContext<T = unknown> {
      * the placement rules refuse it: nothing changes and the reason is
      * announced.
      */
-    commit: (mutation: Omit<Mutation<T>, 'id' | 'related'>) => boolean
+    commit: (mutation: Omit<Mutation<T>, 'id' | 'related' | 'origin'>) => boolean
 
     /**
      * Ask the placement rules (`allowOverlap`, `withinBusinessHours` and
      * `canPlace`) about a change without making it. `null` means it is
      * allowed.
      */
-    checkPlacement: (mutation: Omit<Mutation<T>, 'id' | 'related'>) => PlacementRefusal | null
+    checkPlacement: (
+        mutation: Omit<Mutation<T>, 'id' | 'related' | 'origin'>
+    ) => PlacementRefusal | null
+
+    /**
+     * Take the last change back, or make the last one taken back again.
+     * Return `false` when there is nothing to undo or redo, or when the change
+     * no longer fits because the event was changed elsewhere since.
+     */
+    undo: () => boolean
+    redo: () => boolean
 
     /**
      * Preview state read by views while a gesture is in progress. Set to

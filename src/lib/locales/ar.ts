@@ -85,6 +85,9 @@ export const ar: SchedulerLabels = {
         refused: (event, reason) => `لا يمكن وضع ${event.title} هنا: ${REFUSED[reason]}`,
         cancelled: 'تم الإلغاء',
         reverted: (event) => `تعذر حفظ ${event.title}، تم التراجع عن التغيير`,
-        conflict: (event) => `تم تحديث ${event.title} في مكان آخر`
+        conflict: (event) => `تم تحديث ${event.title} في مكان آخر`,
+        undone: (event) => `تم التراجع عن تغيير ${event.title}`,
+        redone: (event) => `تمت إعادة تغيير ${event.title}`,
+        outdated: (event) => `تغيّر ${event.title} منذ ذلك الحين، ولم تتم استعادة أي شيء`
     }
 }

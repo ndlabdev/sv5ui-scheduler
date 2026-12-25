@@ -42,7 +42,11 @@
         },
         { keys: ['R'], action: 'Change its end the same way. Hold Shift to change its start.' },
         { keys: ['Esc'], action: 'Cancel a drag, a move or a resize, or clear the selection.' },
-        { keys: ['Delete'], action: 'Delete the selected event.' }
+        { keys: ['Delete'], action: 'Delete the selected event.' },
+        {
+            keys: ['Ctrl', 'Z'],
+            action: 'Undo the last change. Hold Shift to redo. Cmd works too.'
+        }
     ]
 
     $effect(() => {

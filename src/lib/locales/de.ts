@@ -80,6 +80,10 @@ export const de: SchedulerLabels = {
         cancelled: 'Abgebrochen',
         reverted: (event) =>
             `${event.title} konnte nicht gespeichert werden, Änderung rückgängig gemacht`,
-        conflict: (event) => `${event.title} wurde an anderer Stelle geändert`
+        conflict: (event) => `${event.title} wurde an anderer Stelle geändert`,
+        undone: (event) => `Änderung an ${event.title} rückgängig gemacht`,
+        redone: (event) => `Änderung an ${event.title} wiederhergestellt`,
+        outdated: (event) =>
+            `${event.title} wurde inzwischen geändert, nichts wurde wiederhergestellt`
     }
 }

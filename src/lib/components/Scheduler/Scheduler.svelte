@@ -22,10 +22,11 @@
     import { createPositionMemo } from '../../core/layout/stable.js'
     import { createRegistry, resolveView } from '../../core/registry/registry.js'
     import { EventStore } from '../../core/store/event-store.svelte.js'
+    import { ChangeHistory } from '../../core/store/history.svelte.js'
     import { createEventFilter } from '../../core/store/filters.js'
     import { isEditable, normalizeEvent } from '../../core/store/normalize.js'
     import { MutationPipeline, type MutationRequest } from '../../core/store/mutations.svelte.js'
-    import { checkPlacement } from '../../core/store/placement.js'
+    import { checkPlacement, type PlacementRules } from '../../core/store/placement.js'
     import { createSourceLoader } from '../../core/store/sources.js'
     import { formatDayRange } from '../../core/time/format.js'
     import {
@@ -38,6 +39,7 @@
     import { createTimeScale } from '../../core/time/scale.js'
     import { slotSelection } from '../../interactions/engine/gesture.js'
     import { toZoned } from '../../core/time/zone.js'
+    import { focusGrid } from '../../dom/targets.js'
     import { composeAttachments } from '../../interactions/engine/attachments.js'
     import { createBuiltinInteractions } from '../../interactions/plugins/builtin.js'
     import { captureEvent, playReturn } from '../../interactions/engine/motion.js'
@@ -61,6 +63,7 @@
     import { OccurrenceEditing } from './state/occurrence-editing.svelte.js'
     import { SidebarState } from './state/sidebar-state.svelte.js'
     import { SourceLoading } from './state/source-loading.svelte.js'
+    import { UndoRedo } from './state/undo-redo.svelte.js'
     import { schedulerDefaults, schedulerVariants } from './scheduler.variants.js'
 
     const config = getComponentConfig('scheduler', schedulerDefaults)
@@ -104,6 +107,7 @@
         creatable = true,
         editable = true,
         occurrenceEdit = 'ask',
+        historyLimit = 0,
         allowOverlap = true,
         withinBusinessHours = false,
         canPlace,
@@ -180,6 +184,8 @@
         events: () => visibleEvents,
         commit: commitPlaced,
         checkPlacement: refusalOf,
+        undo: () => undoRedo.undo(),
+        redo: () => undoRedo.redo(),
         step,
         navigate,
         announce: (message) => occurrences.announce(message)
@@ -197,10 +203,29 @@
             const subject = mutation.before ?? mutation.after
             if (subject) announcer.announce(announceReverted(subject, context))
         },
-        willKeepServer: (_, server) => {
+        willKeepServer: (mutation, server) => {
             returnToPlace(server.id)
             announcer.announce(announceConflict(server, context))
-        }
+            history.overruled(mutation, server)
+        },
+        onRenamed: (from, to) => history.renamed(from, to),
+        onDataReplaced: (replaced) => history.dataReplaced(replaced)
+    })
+    const history = new ChangeHistory<T>({
+        limit: () => historyLimit,
+        find: (eventId) => store.get(eventId) ?? loader?.find(eventId),
+        replacements: (seriesId) => store.replacements(seriesId),
+        start: (request) => pipeline.start(request)
+    })
+    const undoRedo = new UndoRedo<T>({
+        history,
+        isAllowed: () => editable,
+        isBusy: () => interactionState.gesture.active || occurrences.open,
+        refusalOf: (request) => refusalOf(request, { withinBusinessHours: false }),
+        reveal,
+        refused: (event, refusal) => announcer.announce(announceRefused(event, refusal, labels)),
+        announce: (message) => announcer.announce(message),
+        labels: () => labels
     })
     const occurrences: OccurrenceEditing<T> = new OccurrenceEditing<T>({
         mode: () => occurrenceEdit,
@@ -209,8 +234,11 @@
         newEventId: () => interactionState.nextEventId(),
         findEvent: (eventId) => pipeline.find(eventId),
         isPlaceable,
-        save: (request) => void pipeline.commit(request),
-        focusEvent,
+        save: (request, seen) => {
+            keepFocus(request.eventId)
+            history.commit(request, seen)
+        },
+        focusEvent: focusEventOrGrid,
         refuse: (event) => announcer.announce(labels.announce.notEditable(event)),
         setPreview: (preview) => interactionState.setPreview(preview),
         announce: (message) => announcer.announce(message),
@@ -355,6 +383,10 @@
         store,
         onError: (error) => onLoadError?.(error)
     })
+    $effect(() => {
+        void source
+        return () => history.clear()
+    })
 
     const layoutContext = $derived({
         scale,
@@ -464,6 +496,14 @@
         get compact() {
             return compact
         },
+        get canUndo() {
+            return undoRedo.canUndo
+        },
+        get canRedo() {
+            return undoRedo.canRedo
+        },
+        undo,
+        redo,
         step,
         today: goToday,
         navigate,
@@ -527,6 +567,12 @@
         panelOpen = false
     }
 
+    function leavePanel(event: Event) {
+        if (currentPanelEvent || !ref) return
+        event.preventDefault()
+        focusGrid(ref)
+    }
+
     function openPanel(eventId: string) {
         const target = findEvent(eventId)
         if (!target) return
@@ -543,9 +589,12 @@
         draft = null
     }
 
-    function refusalOf(request: MutationRequest<T>) {
+    function refusalOf(
+        request: MutationRequest<T>,
+        rules?: Partial<Pick<PlacementRules<T>, 'withinBusinessHours'>>
+    ) {
         return checkPlacement(request, {
-            rules: { allowOverlap, withinBusinessHours, canPlace },
+            rules: { allowOverlap, withinBusinessHours, canPlace, ...rules },
             timeZone,
             weekStartsOn,
             businessHours,
@@ -554,6 +603,22 @@
             query: (span) => store.query(span),
             replacements: (seriesId) => store.replacements(seriesId)
         })
+    }
+
+    export function undo(): boolean {
+        return undoRedo.undo()
+    }
+
+    export function redo(): boolean {
+        return undoRedo.redo()
+    }
+
+    function reveal(event: SchedulerEvent<T>, { eventId, after }: MutationRequest<T>) {
+        if (after === null && interactionState.selectedEventId === eventId) {
+            interactionState.selectedEventId = null
+        }
+        if (overlaps(event, range)) returnToPlace(eventId)
+        else navigate(toZoned(event.start, timeZone))
     }
 
     function commitPlaced(request: MutationRequest<T>): boolean {
@@ -570,7 +635,24 @@
     }
 
     function focusEvent(eventId: string) {
-        ref?.querySelector<HTMLElement>(`[data-sch-event-id="${CSS.escape(eventId)}"]`)?.focus()
+        const chip = ref?.querySelector<HTMLElement>(`[data-sch-event-id="${CSS.escape(eventId)}"]`)
+        chip?.focus({ preventScroll: true })
+    }
+
+    function isFocusLost(): boolean {
+        const page = ref?.ownerDocument
+        return page !== undefined && page.activeElement === page.body
+    }
+
+    function focusEventOrGrid(eventId: string) {
+        focusEvent(eventId)
+        if (ref && isFocusLost()) focusGrid(ref)
+    }
+
+    function keepFocus(eventId: string) {
+        void tick().then(() => {
+            if (isFocusLost()) focusEventOrGrid(eventId)
+        })
     }
 
     function createEvent(input: NewEventInput<T>): boolean {
@@ -690,6 +772,7 @@
             onMenu={sidebar || onMenu ? toggleSidebar : undefined}
             menuOpen={sidebar ? panel.expanded : undefined}
             actions={toolbarActions}
+            actionProps={toolbarProps}
         />
     {:else if toolbar}
         {@render toolbar(toolbarProps)}
@@ -784,6 +867,7 @@
             detail={eventDetail}
             panel={eventPanel}
             onClose={closePanel}
+            onReturnFocus={leavePanel}
             onDelete={deleteEvent}
             onUpdate={updateEvent}
         />

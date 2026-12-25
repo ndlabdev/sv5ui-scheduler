@@ -109,6 +109,13 @@ export const demoGroups: DemoGroup[] = [
                 href: resolve('/demos/mutations')
             },
             {
+                title: 'Undo and redo',
+                description:
+                    'Take changes back with a button or the keyboard; every undo is saved too.',
+                icon: 'lucide:undo-2',
+                href: resolve('/demos/undo-redo')
+            },
+            {
                 title: 'Async source',
                 description:
                     'Load only the visible range from a slow API, with caching and errors.',

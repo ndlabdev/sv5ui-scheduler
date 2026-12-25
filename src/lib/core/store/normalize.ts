@@ -151,7 +151,7 @@ export function sameRule(a: RecurrenceRule | undefined, b: RecurrenceRule | unde
     return RULE_DATE_LISTS.every((field) => sameList(a[field], b[field], sameInstant))
 }
 
-function sameInstant(a: ZonedDateTime | undefined, b: ZonedDateTime | undefined): boolean {
+export function sameInstant(a: ZonedDateTime | undefined, b: ZonedDateTime | undefined): boolean {
     if (!a || !b) return a === b
     return a.compare(b) === 0
 }

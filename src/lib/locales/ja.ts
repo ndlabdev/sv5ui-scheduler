@@ -75,6 +75,9 @@ export const ja: SchedulerLabels = {
         refused: (event, reason) => `${event.title} はここに配置できません: ${REFUSED[reason]}`,
         cancelled: 'キャンセルしました',
         reverted: (event) => `${event.title} を保存できなかったため、変更を元に戻しました`,
-        conflict: (event) => `${event.title} は別の場所で更新されました`
+        conflict: (event) => `${event.title} は別の場所で更新されました`,
+        undone: (event) => `${event.title} の変更を元に戻しました`,
+        redone: (event) => `${event.title} の変更をやり直しました`,
+        outdated: (event) => `${event.title} はその後変更されているため、復元しませんでした`
     }
 }

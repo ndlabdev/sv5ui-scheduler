@@ -9,6 +9,12 @@ import type { EventInput, SchedulerEvent } from './event.types.js'
 export type MutationKind = 'create' | 'update' | 'delete' | 'move' | 'resize'
 
 /**
+ * Where a mutation comes from: a change by the user, or taking one back or
+ * making it again through `undo` and `redo`.
+ */
+export type MutationOrigin = 'user' | 'undo' | 'redo'
+
+/**
  * One change to one event, as reported to `MutationHandlers`.
  */
 export interface Mutation<T = unknown> {
@@ -18,6 +24,12 @@ export interface Mutation<T = unknown> {
     id: string
 
     kind: MutationKind
+
+    /**
+     * Tells an undo or a redo from a change the user made. Both are saved like
+     * any other change; use it to leave out side effects such as an email.
+     */
+    origin: MutationOrigin
 
     eventId: string
 

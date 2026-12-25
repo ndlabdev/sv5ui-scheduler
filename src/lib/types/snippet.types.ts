@@ -185,6 +185,20 @@ export interface ToolbarSnippetProps {
     toggleSidebar: () => void
 
     /**
+     * Take the last change back, or make the last one taken back again. Need
+     * `historyLimit`. Return `false` when nothing was changed.
+     */
+    undo: () => boolean
+    redo: () => boolean
+
+    /**
+     * Whether there is a change to undo or redo, for the disabled state of a
+     * button.
+     */
+    canUndo: boolean
+    canRedo: boolean
+
+    /**
      * Whether the sidebar is currently shown.
      */
     sidebarOpen: boolean

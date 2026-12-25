@@ -1,4 +1,5 @@
 import type { EventStore } from '../../../core/store/event-store.svelte.js'
+import type { SeenChange } from '../../../core/store/history.svelte.js'
 import type { ChangeRequest, MutationRequest } from '../../../core/store/mutations.svelte.js'
 import { isReplacement, type Replacement } from '../../../core/store/normalize.js'
 import {
@@ -20,7 +21,7 @@ export interface OccurrenceEditingOptions<T> {
     readonly newEventId: () => string
     readonly findEvent: (eventId: string) => SchedulerEvent<T> | undefined
     readonly isPlaceable: (request: MutationRequest<T>) => boolean
-    readonly save: (request: MutationRequest<T>) => void
+    readonly save: (request: MutationRequest<T>, seen: SeenChange<T>) => void
     readonly focusEvent: (eventId: string) => void
     readonly refuse: (event: SchedulerEvent<T>) => void
     readonly setPreview: (preview: InteractionPreview<T> | null) => void
@@ -56,7 +57,7 @@ export class OccurrenceEditing<T> {
     commit(request: ChangeRequest<T>): boolean {
         const { before } = request
         const series = before && this.#seriesOf(before)
-        if (!before || !series) return this.#save(request)
+        if (!before || !series) return this.#save(request, request)
         const change = { ...request, before }
         if (isReplacement(before)) return this.#commitReplacement(change, before, series)
         return this.#commitOccurrence(change, series)
@@ -99,7 +100,7 @@ export class OccurrenceEditing<T> {
         before: Replacement<T>,
         series: SchedulerEvent<T>
     ): boolean {
-        return this.#save(change.after ? change : deleteReplacement(before, series))
+        return this.#save(change.after ? change : deleteReplacement(before, series), change)
     }
 
     #commitOccurrence(change: OccurrenceRequest<T>, series: SchedulerEvent<T>): boolean {
@@ -124,11 +125,11 @@ export class OccurrenceEditing<T> {
         const request = planOccurrenceEdit(scope, this.#inputFor(change, series))
         if (!request) return false
         const isChecked = scope === 'occurrence' || !after || takesSamePlace(before, after)
-        return (isChecked || this.#options.isPlaceable(request)) && this.#save(request)
+        return (isChecked || this.#options.isPlaceable(request)) && this.#save(request, change)
     }
 
-    #save(request: MutationRequest<T>): boolean {
-        this.#options.save(request)
+    #save(request: MutationRequest<T>, seen: SeenChange<T>): boolean {
+        this.#options.save(request, seen)
         return true
     }
 

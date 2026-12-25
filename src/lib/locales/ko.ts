@@ -76,6 +76,9 @@ export const ko: SchedulerLabels = {
             `${event.title} 일정은 여기에 놓을 수 없습니다: ${REFUSED[reason]}`,
         cancelled: '취소됨',
         reverted: (event) => `${event.title} 일정을 저장하지 못해 변경을 되돌렸습니다`,
-        conflict: (event) => `${event.title} 일정이 다른 곳에서 변경되었습니다`
+        conflict: (event) => `${event.title} 일정이 다른 곳에서 변경되었습니다`,
+        undone: (event) => `${event.title} 일정의 변경을 실행 취소했습니다`,
+        redone: (event) => `${event.title} 일정의 변경을 다시 실행했습니다`,
+        outdated: (event) => `${event.title} 일정이 그 사이에 변경되어 복원하지 않았습니다`
     }
 }

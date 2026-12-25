@@ -205,5 +205,17 @@ export interface SchedulerLabels {
         cancelled: string
         reverted: (event: SchedulerEvent) => string
         conflict: (event: SchedulerEvent) => string
+
+        /**
+         * A change to the event was taken back, or made again.
+         */
+        undone: (event: SchedulerEvent) => string
+        redone: (event: SchedulerEvent) => string
+
+        /**
+         * An undo or redo was left out because the event was changed elsewhere
+         * since.
+         */
+        outdated: (event: SchedulerEvent) => string
     }
 }

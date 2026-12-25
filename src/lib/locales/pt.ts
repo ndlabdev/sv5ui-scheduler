@@ -78,6 +78,9 @@ export const pt: SchedulerLabels = {
         refused: (event, reason) => `${event.title} não pode ser colocado aqui: ${REFUSED[reason]}`,
         cancelled: 'Cancelado',
         reverted: (event) => `Não foi possível salvar ${event.title}, alteração desfeita`,
-        conflict: (event) => `${event.title} foi atualizado em outro lugar`
+        conflict: (event) => `${event.title} foi atualizado em outro lugar`,
+        undone: (event) => `Alteração em ${event.title} desfeita`,
+        redone: (event) => `Alteração em ${event.title} refeita`,
+        outdated: (event) => `${event.title} mudou desde então, nada foi restaurado`
     }
 }

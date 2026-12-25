@@ -220,6 +220,26 @@ The rules cover dragging, resizing, creating, the keyboard, drag sources, and `c
 
 The rules know only the events that are loaded, hidden ones included, and check a recurring event in the visible range. Keep the server as the authority and reject in `onMutate`.
 
+### Undo and redo
+
+`historyLimit` sets how many of the user's changes can be taken back. It is off by default, because every undo is saved like any other change:
+
+```svelte
+<script lang="ts">
+    let scheduler = $state<ReturnType<typeof Scheduler>>()
+</script>
+
+<Scheduler bind:this={scheduler} bind:events historyLimit={50} onMutate={api.save} />
+
+<Button label="Undo" onclick={() => scheduler?.undo()} />
+```
+
+- `undo()` and `redo()` are on the component, and the `toolbar` and `toolbarActions` snippets receive them with `canUndo` and `canRedo`. In the grid, Ctrl or Cmd + Z undoes and Shift adds redo.
+- `mutation.origin` is `'user'`, `'undo'` or `'redo'`. The undo of a create is a `delete`, the undo of a delete is a `create` with the event as it was, and the other kinds go back as themselves.
+- Only the fields the change touched go back. When one of them was changed elsewhere since, or `allowOverlap` or `canPlace` refuses the earlier place, the undo is left out and the reason is announced.
+- A save that fails leaves nothing to undo, and an undo that fails can be tried again.
+- An undo outside the visible range moves the scheduler there. Changes your application makes to `events` are not recorded, and another `source` clears the history.
+
 ### Your own editor
 
 Pass `createPanel` and a panel opens inside the calendar after a drag over empty slots or Enter on a focused slot. A plain click only reports through `onSelectSlot`. `draft` is bindable, so your own button can open the panel.
@@ -309,6 +329,7 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 | `editable`                                         | `true`          | Move, resize and delete. `false` locks every event                                                                                          |
 | `occurrenceEdit`                                   | `'ask'`         | What a change to one occurrence applies to, see [Changing one occurrence](#changing-one-occurrence)                                         |
 | `allowOverlap`, `withinBusinessHours`, `canPlace`  | `true`, `false` | Where events may be placed, see [Placement rules](#placement-rules)                                                                         |
+| `historyLimit`                                     | `0`             | How many changes can be undone, see [Undo and redo](#undo-and-redo)                                                                         |
 | `detail`                                           | `'popover'`     | `'popover'`, `'slideover'` or `false`                                                                                                       |
 | `calendars`, `hiddenCalendars`, `search`, `filter` |                 | Group, colour and filter events. `hiddenCalendars` and `search` are bindable                                                                |
 | `resources`, `unassigned`                          | none, `true`    | Columns of the `resource-day` view and rows of the timelines, see [Resources](#resources)                                                   |
@@ -344,7 +365,7 @@ Any element can be a drag source:
 | `createPanel`    | `{ start, end, allDay, resourceId, close, create }`, the panel that creates an event                                           |
 | `empty`          | `{ view, range }`, the message of an empty week, day or agenda                                                                 |
 | `toolbar`        | `{ title, date, range, view, views, step, today, navigate, setView, toggleSidebar, compact }`                                  |
-| `toolbarActions` | Nothing; extra controls at the end of the built-in toolbar                                                                     |
+| `toolbarActions` | The same as `toolbar`; extra controls at the end of the built-in toolbar                                                       |
 | `sidebar`        | `{ date, view, range, events, navigate, close, docked }`, plus `sidebarHeader` and `sidebarFooter`                             |
 
 A custom event keeps the behaviour of the default chip: a click reports `onEventClick`, opens the configured `detail` and selects the event. Render a `button` inside it for keyboard users.
@@ -405,6 +426,7 @@ Configurable: `scheduler`, `eventChip`, `dateNavigator`, `calendarList`, `search
 | R, Shift + R       | Change its end, or its start                                          |
 | Escape             | Cancel a drag, a move or a resize, or clear the selection             |
 | Delete             | Delete the selected event; a locked one announces why it stays        |
+| Ctrl or Cmd + Z    | Undo the last change, with Shift redo it. Needs `historyLimit`        |
 
 After M or R, the arrow keys, Home, End, Page Up and Page Down change the event, Enter saves it as one change and Escape puts it back. Over a place the placement rules refuse, Enter says why and the event stays in hand. In the month view the arrow keys go by day and week and the event keeps its time. A click or Tab also cancels.
 

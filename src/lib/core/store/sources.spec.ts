@@ -368,6 +368,29 @@ describe('ids shared by several events', () => {
     })
 })
 
+describe('finding one event', () => {
+    it('reaches events that a function loaded for another range, with later changes', async () => {
+        const loader = createSourceLoader(
+            async () => [{ ...input('a'), title: 'first' }],
+            () => ZONE
+        )
+        expect(loader.find('a')).toBeUndefined()
+        const result = await loader.load(week)
+        expect(loader.find('a')?.title).toBe('first')
+        if (result.status !== 'loaded') throw new Error('not loaded')
+        const event = { ...result.events[0], title: 'second' }
+        loader.apply({ type: 'upsert', event })
+        expect(loader.find('a')?.title).toBe('second')
+        loader.apply({ type: 'remove', eventId: 'a' })
+        expect(loader.find('a')).toBeUndefined()
+    })
+
+    it('reads an array', () => {
+        const loader = createSourceLoader([{ ...input('a'), title: 'first' }], () => ZONE)
+        expect([loader.find('a')?.title, loader.find('b')]).toEqual(['first', undefined])
+    })
+})
+
 describe('events that replace an occurrence', () => {
     it('are kept outside the range they were moved from', async () => {
         const far = (id: string): EventInput => ({

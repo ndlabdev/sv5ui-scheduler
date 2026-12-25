@@ -23,3 +23,7 @@ export function isTextField(target: EventTarget | null): boolean {
         target.closest('input, textarea, select, [contenteditable="true"]') !== null
     )
 }
+
+export function focusGrid(root: ParentNode): void {
+    root.querySelector<HTMLElement>('[role="application"]')?.focus({ preventScroll: true })
+}

@@ -1,4 +1,5 @@
 import { useEventListener } from 'sv5ui'
+import { tick } from 'svelte'
 import type {
     GridFocus,
     InteractionContext,
@@ -31,6 +32,7 @@ import {
 
 const MOVE = { letter: 'm', code: 'KeyM' }
 const RESIZE = { letter: 'r', code: 'KeyR' }
+const UNDO = { letter: 'z', code: 'KeyZ' }
 
 export function keyboardInteraction<T>(controller: GestureController<T>): InteractionPlugin<T> {
     const edit = new KeyboardEdit<T>(controller)
@@ -43,6 +45,11 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
             target.setAttribute('aria-label', context.scheduler.labels.grid(context.viewLabel))
 
             useEventListener(node, 'keydown', (event) => {
+                if (stepHistory(event, context)) {
+                    event.preventDefault()
+                    keepFocus(target)
+                    return
+                }
                 if (belongsToChild(event, node)) return
                 const handled = edit.active
                     ? !hasModifier(event) && edit.handle(event.key)
@@ -86,6 +93,20 @@ function isEmptyCellOutside(element: EventTarget | null, target: HTMLElement): b
 
 function hasModifier(event: KeyboardEvent): boolean {
     return event.ctrlKey || event.metaKey || event.altKey
+}
+
+function stepHistory<T>(event: KeyboardEvent, context: InteractionContext<T>): boolean {
+    const isShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && isLetter(event, UNDO)
+    if (!isShortcut || event.defaultPrevented || isTextField(event.target)) return false
+    return event.shiftKey ? context.redo() : context.undo()
+}
+
+function keepFocus(target: HTMLElement): void {
+    const { ownerDocument } = target
+    void tick().then(() => {
+        const isLost = ownerDocument.activeElement === ownerDocument.body
+        if (isLost) target.focus({ preventScroll: true })
+    })
 }
 
 function startEdit<T>(
