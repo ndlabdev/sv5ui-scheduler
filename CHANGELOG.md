@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scheduler**: with an array as `source`, a change made by the user was lost after going to another range and back.
 - **Scheduler**: the focus stays on the event or in the grid after a change. It used to be lost when an event was deleted or moved to another day, and the next key did nothing. ([#98](https://github.com/ndlabdev/sv5ui-scheduler/pull/98))
 - **Scheduler**: an event held at the edge of the grid keeps scrolling it while the pointer is over the scrollbar. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Scheduler**: a drag goes on when `events` is refreshed meanwhile, and is saved once, where the pointer is released. It used to end and be saved half way. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))

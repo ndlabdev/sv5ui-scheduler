@@ -31,41 +31,75 @@ function createArrayLoader<T>(
     inputs: readonly EventInput<T>[],
     timeZone: () => TimeZoneId
 ): SourceLoader<T> {
-    const zoned = createZonedCache<T>(timeZone)
+    const cache = createEventCache<T>(timeZone)
+    let read = false
+
+    function filled(): EventCache<T> {
+        if (!read) {
+            read = true
+            cache.remember(inputs)
+        }
+        return cache
+    }
+
     return {
         async load() {
-            return { status: 'loaded', events: zoned.normalize(inputs) }
+            return { status: 'loaded', events: filled().events() }
         },
-        apply() {
-            return
+        apply(patch) {
+            filled().apply(patch)
         },
         find(eventId) {
-            return zoned.normalize(inputs).find(({ id }) => id === eventId)
+            return filled().find(eventId)
         },
         invalidate() {
-            zoned.clear()
+            read = false
+            cache.clear()
         }
     }
 }
 
-interface ZonedCache<T> {
-    normalize(inputs: readonly EventInput<T>[]): SchedulerEvent<T>[]
+interface EventCache<T> {
+    events(): SchedulerEvent<T>[]
+    remember(batch: readonly EventInput<T>[]): void
+    apply(patch: EventPatch<T>): void
+    find(eventId: string): SchedulerEvent<T> | undefined
     clear(): void
 }
 
-function createZonedCache<T>(timeZone: () => TimeZoneId): ZonedCache<T> {
+function createEventCache<T>(timeZone: () => TimeZoneId): EventCache<T> {
+    const inputs = new Map<string, EventInput<T>>()
     let zone: TimeZoneId | null = null
     let events: SchedulerEvent<T>[] | null = null
     return {
-        normalize(inputs) {
+        events() {
             const current = timeZone()
             if (!events || zone !== current) {
                 zone = current
-                events = normalizeEvents(inputs, current)
+                events = normalizeEvents([...inputs.values()], current)
             }
             return events
         },
+        remember(batch) {
+            const seen = new Set<string>()
+            for (const input of batch) {
+                if (seen.has(input.id)) warnDuplicateId(input.id)
+                seen.add(input.id)
+                inputs.set(input.id, input)
+            }
+            events = null
+        },
+        apply(patch) {
+            if (patch.type === 'upsert') inputs.set(patch.event.id, patch.event)
+            if (patch.type === 'remove') inputs.delete(patch.eventId)
+            if (patch.type !== 'reset') events = null
+        },
+        find(eventId) {
+            const input = inputs.get(eventId)
+            return input && normalizeEvents([input], timeZone())[0]
+        },
         clear() {
+            inputs.clear()
             events = null
         }
     }
@@ -75,8 +109,7 @@ function createFunctionLoader<T>(
     fetch: EventSourceFn<T>,
     timeZone: () => TimeZoneId
 ): SourceLoader<T> {
-    const inputs = new Map<string, EventInput<T>>()
-    const zoned = createZonedCache<T>(timeZone)
+    const cache = createEventCache<T>(timeZone)
     let coverage: Coverage = EMPTY_COVERAGE
     let inflight: {
         key: string
@@ -85,19 +118,7 @@ function createFunctionLoader<T>(
     } | null = null
 
     function cached(range: DateRange): SchedulerEvent<T>[] {
-        return zoned
-            .normalize([...inputs.values()])
-            .filter((event) => isKeptEverywhere(event) || overlaps(event, range))
-    }
-
-    function remember(batch: readonly EventInput<T>[]): void {
-        const seen = new Set<string>()
-        for (const input of batch) {
-            if (seen.has(input.id)) warnDuplicateId(input.id)
-            seen.add(input.id)
-            inputs.set(input.id, input)
-        }
-        zoned.clear()
+        return cache.events().filter((event) => isKeptEverywhere(event) || overlaps(event, range))
     }
 
     function abandon(): void {
@@ -129,7 +150,7 @@ function createFunctionLoader<T>(
                 (batches) => {
                     if (controller.signal.aborted) return SUPERSEDED
                     for (const [i, batch] of batches.entries()) {
-                        remember(batch)
+                        cache.remember(batch)
                         coverage = cover(coverage, gaps[i])
                     }
                     if (inflight?.controller === controller) inflight = null
@@ -144,18 +165,10 @@ function createFunctionLoader<T>(
             inflight = { key, controller, promise }
             return promise
         },
-        apply(patch) {
-            if (patch.type === 'upsert') inputs.set(patch.event.id, patch.event)
-            if (patch.type === 'remove') inputs.delete(patch.eventId)
-            if (patch.type !== 'reset') zoned.clear()
-        },
-        find(eventId) {
-            const input = inputs.get(eventId)
-            return input && normalizeEvents([input], timeZone())[0]
-        },
+        apply: cache.apply,
+        find: cache.find,
         invalidate() {
-            inputs.clear()
-            zoned.clear()
+            cache.clear()
             coverage = EMPTY_COVERAGE
             abandon()
         }

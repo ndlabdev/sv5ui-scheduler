@@ -54,6 +54,47 @@ describe('array source', () => {
         const second = await loader.load(week)
         expect(second).not.toBe(first)
     })
+
+    async function edited() {
+        const inputs = [input('a'), input('b')]
+        const loader = createSourceLoader(inputs, () => ZONE)
+        const loaded = async () => {
+            const result = await loader.load(nextWeek)
+            return result.status === 'loaded' ? result.events : []
+        }
+        const [event] = await loaded()
+        const moved = { ...event, start: at('2026-09-11T09:00'), end: at('2026-09-11T10:00') }
+        loader.apply({ type: 'upsert', event: moved })
+        loader.apply({ type: 'upsert', event: { ...moved, id: 'new' } })
+        loader.apply({ type: 'remove', eventId: 'b' })
+        return { inputs, loader, loaded }
+    }
+
+    it('keeps the changes made since, and leaves the array alone', async () => {
+        const { inputs, loader, loaded } = await edited()
+        expect((await loaded()).map(({ id, start }) => [id, start.day])).toEqual([
+            ['a', 11],
+            ['new', 11]
+        ])
+        expect(await loaded()).toBe(await loaded())
+        expect([loader.find('a')?.start.day, loader.find('b')]).toEqual([11, undefined])
+        expect(inputs).toEqual([input('a'), input('b')])
+    })
+
+    it('ignores reset patches, which come from its own loads', async () => {
+        const { loader, loaded } = await edited()
+        loader.apply({ type: 'reset', events: [] })
+        expect(await loaded()).toHaveLength(2)
+    })
+
+    it('starts from the array again after invalidate', async () => {
+        const { loader, loaded } = await edited()
+        loader.invalidate()
+        expect((await loaded()).map(({ id, start }) => [id, start.day])).toEqual([
+            ['a', 8],
+            ['b', 8]
+        ])
+    })
 })
 
 describe('function source', () => {
