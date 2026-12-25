@@ -15,7 +15,7 @@
     import type { Holiday } from '../../../types/range.types.js'
     import type { ViewSnippets } from '../../../types/view.types.js'
     import WeekNumber from '../../shared/WeekNumber.svelte'
-    import { hourTicks } from './timeline-grid.js'
+    import { hourTicks, printedTickStep } from './timeline-grid.js'
     import { timelineGridVariants } from './timeline-grid.variants.js'
 
     interface Props {
@@ -46,7 +46,10 @@
 
     const classes = timelineGridVariants()
     const wholeDays = $derived(unit === 'day')
-    const ticks = $derived(wholeDays ? [] : hourTicks(scale, scheduler.locale, scheduler.hour12))
+    const tickStep = $derived(scheduler.printing ? printedTickStep(scale, days.length) : 1)
+    const ticks = $derived(
+        wholeDays ? [] : hourTicks(scale, scheduler.locale, scheduler.hour12, tickStep)
+    )
     const week = $derived((days.length === 1 ? isoWeek(days[0]) : isoWeekOfRow(days[0])).week)
     const cells = $derived(
         days.map((day, dayIndex) => {

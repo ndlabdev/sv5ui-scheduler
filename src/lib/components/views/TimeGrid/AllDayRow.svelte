@@ -64,7 +64,9 @@
     }: Props = $props()
 
     const classes = timeGridVariants()
-    const template = $derived(split ? splitColumns(columns.length) : dayColumns(columns.length))
+    const template = $derived(
+        split ? splitColumns(columns.length, scheduler.printing) : dayColumns(columns.length)
+    )
     const lanes = $derived(Math.max(layout.laneCount, 1))
     const rows = $derived(lanes + (layout.overflow.size > 0 ? 1 : 0))
 

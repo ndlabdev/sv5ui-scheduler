@@ -53,6 +53,7 @@ function harness(options: GestureOptions = {}, refusal: PlacementRefusal | null 
             editable: true,
             direction: 'ltr',
             compact: false,
+            printing: false,
             labels: defaultLabels,
             now: at('2026-09-09T12:00')
         },

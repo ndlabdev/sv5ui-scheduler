@@ -11,6 +11,7 @@
     import { isSameDay, minutesBetween } from '../../../core/time/zone.js'
     import { EVENT_SWATCH } from '../../event/EventChip/event-chip.variants.js'
     import EventPopover from '../../event/EventPopover/EventPopover.svelte'
+    import { PRINTED_SCROLL_AREA } from '../../shared/printed-scroll-area.js'
     import { agendaListVariants } from './agenda-list.variants.js'
 
     const MINUTES_PER_HOUR = 60
@@ -86,110 +87,118 @@
             {/if}
         </div>
     {:else}
-        <ScrollArea class={classes.scroll()} dir={scheduler.direction}>
+        <ScrollArea class={classes.scroll()} ui={PRINTED_SCROLL_AREA} dir={scheduler.direction}>
             <ul class={classes.list()}>
                 {#each groups as group (group.key)}
                     {@const holiday = holidays.get(group.key)}
-                    <li data-sch-day={group.key}>
-                        <div class={classes.groupHeader()}>
-                            <h3 class={classes.groupDate()}>
-                                {formatAgendaDay(group.day, scheduler.locale)}
-                            </h3>
-                            {#if isSameDay(group.day, scheduler.now)}
-                                <Badge
-                                    color="primary"
-                                    size="sm"
-                                    label={scheduler.labels.today}
-                                    class={classes.todayBadge()}
-                                />
-                            {/if}
-                            {#if holiday?.title}
-                                <span class={classes.groupHoliday()} data-sch-holiday-title>
-                                    {holiday.title}
-                                </span>
-                            {/if}
-                            <span class={classes.groupMeta()}>{meta(group)}</span>
+                    <li class={classes.group()} data-sch-day={group.key}>
+                        <div class={classes.headerGroup()}>
+                            <div class={classes.groupHeader()}>
+                                <h3 class={classes.groupDate()}>
+                                    {formatAgendaDay(group.day, scheduler.locale)}
+                                </h3>
+                                {#if isSameDay(group.day, scheduler.now)}
+                                    <Badge
+                                        color="primary"
+                                        size="sm"
+                                        label={scheduler.labels.today}
+                                        class={classes.todayBadge()}
+                                    />
+                                {/if}
+                                {#if holiday?.title}
+                                    <span class={classes.groupHoliday()} data-sch-holiday-title>
+                                        {holiday.title}
+                                    </span>
+                                {/if}
+                                <span class={classes.groupMeta()}>{meta(group)}</span>
+                            </div>
                         </div>
-                        <ul class={classes.rows()}>
-                            {#each group.events as event (event.id)}
-                                <li>
-                                    <EventPopover
-                                        {event}
-                                        {scheduler}
-                                        enabled={detailPopover}
-                                        detail={snippets.detail}
-                                        onDelete={onDeleteEvent}
-                                        onOpen={onOpenEvent}
-                                        onSelect={onSelectEvent}
-                                        side="bottom"
-                                    >
-                                        {#snippet children(trigger)}
-                                            <button
-                                                {...trigger}
-                                                type="button"
-                                                class={classes.row({
-                                                    class:
-                                                        selectedEventId === event.id
-                                                            ? classes.rowSelected()
-                                                            : ''
-                                                })}
-                                                data-sch-event-id={event.id}
-                                                aria-pressed={selectedEventId === event.id}
-                                            >
-                                                <span class={classes.time()}>
-                                                    {#if isWholeDay(event)}
-                                                        <span class={classes.start()}
-                                                            >{scheduler.labels.allDay}</span
-                                                        >
-                                                    {:else}
-                                                        <span class={classes.start()}>
-                                                            {formatTime(
-                                                                event.start,
-                                                                scheduler.locale,
-                                                                scheduler.hour12
-                                                            )}
-                                                        </span>
-                                                        <span class={classes.end()}>
-                                                            <span
-                                                                class={classes.arrow()}
-                                                                aria-hidden="true">&rarr;</span
-                                                            >
-                                                            {formatTime(
-                                                                event.end,
-                                                                scheduler.locale,
-                                                                scheduler.hour12
-                                                            )}
-                                                        </span>
-                                                    {/if}
-                                                </span>
-                                                <span
-                                                    class={classes.bar({
-                                                        class: EVENT_SWATCH[
-                                                            eventColor(event, scheduler.calendars)
-                                                        ]
+                        <div class={classes.rowGroup()}>
+                            <ul class={classes.rows()}>
+                                {#each group.events as event (event.id)}
+                                    <li class={classes.item()}>
+                                        <EventPopover
+                                            {event}
+                                            {scheduler}
+                                            enabled={detailPopover}
+                                            detail={snippets.detail}
+                                            onDelete={onDeleteEvent}
+                                            onOpen={onOpenEvent}
+                                            onSelect={onSelectEvent}
+                                            side="bottom"
+                                        >
+                                            {#snippet children(trigger)}
+                                                <button
+                                                    {...trigger}
+                                                    type="button"
+                                                    class={classes.row({
+                                                        class:
+                                                            selectedEventId === event.id
+                                                                ? classes.rowSelected()
+                                                                : ''
                                                     })}
-                                                ></span>
-                                                <span class={classes.body()}>
-                                                    {#if snippets.event}
-                                                        {@render snippets.event({
-                                                            event,
-                                                            view,
-                                                            isDragging: false,
-                                                            isResizing: false,
-                                                            isSelected: selectedEventId === event.id
+                                                    data-sch-event-id={event.id}
+                                                    aria-pressed={selectedEventId === event.id}
+                                                >
+                                                    <span class={classes.time()}>
+                                                        {#if isWholeDay(event)}
+                                                            <span class={classes.start()}
+                                                                >{scheduler.labels.allDay}</span
+                                                            >
+                                                        {:else}
+                                                            <span class={classes.start()}>
+                                                                {formatTime(
+                                                                    event.start,
+                                                                    scheduler.locale,
+                                                                    scheduler.hour12
+                                                                )}
+                                                            </span>
+                                                            <span class={classes.end()}>
+                                                                <span
+                                                                    class={classes.arrow()}
+                                                                    aria-hidden="true">&rarr;</span
+                                                                >
+                                                                {formatTime(
+                                                                    event.end,
+                                                                    scheduler.locale,
+                                                                    scheduler.hour12
+                                                                )}
+                                                            </span>
+                                                        {/if}
+                                                    </span>
+                                                    <span
+                                                        class={classes.bar({
+                                                            class: EVENT_SWATCH[
+                                                                eventColor(
+                                                                    event,
+                                                                    scheduler.calendars
+                                                                )
+                                                            ]
                                                         })}
-                                                    {:else}
-                                                        <span class={classes.title()} dir="auto"
-                                                            >{event.title}</span
-                                                        >
-                                                    {/if}
-                                                </span>
-                                            </button>
-                                        {/snippet}
-                                    </EventPopover>
-                                </li>
-                            {/each}
-                        </ul>
+                                                    ></span>
+                                                    <span class={classes.body()}>
+                                                        {#if snippets.event}
+                                                            {@render snippets.event({
+                                                                event,
+                                                                view,
+                                                                isDragging: false,
+                                                                isResizing: false,
+                                                                isSelected:
+                                                                    selectedEventId === event.id
+                                                            })}
+                                                        {:else}
+                                                            <span class={classes.title()} dir="auto"
+                                                                >{event.title}</span
+                                                            >
+                                                        {/if}
+                                                    </span>
+                                                </button>
+                                            {/snippet}
+                                        </EventPopover>
+                                    </li>
+                                {/each}
+                            </ul>
+                        </div>
                     </li>
                 {/each}
             </ul>

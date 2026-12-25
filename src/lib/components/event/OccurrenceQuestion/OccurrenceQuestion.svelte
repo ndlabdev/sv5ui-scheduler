@@ -45,7 +45,11 @@
     preventScroll={false}
     close={false}
     onCloseAutoFocus={(event) => event.preventDefault()}
-    ui={{ footer: classes.footer() }}
+    ui={{
+        overlay: classes.overlay(),
+        content: classes.content(),
+        footer: classes.footer()
+    }}
 >
     {#snippet body()}
         <div data-sch-occurrence-question>

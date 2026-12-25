@@ -2,13 +2,17 @@ import { tv } from 'tailwind-variants'
 
 export const agendaListVariants = tv({
     slots: {
-        root: 'bg-surface text-on-surface @container h-full min-h-0',
-        scroll: 'h-full',
-        list: 'pb-6',
+        root: 'bg-surface text-on-surface @container h-full min-h-0 print:h-auto',
+        scroll: 'h-full print:h-auto',
+        list: 'pb-6 print:pb-0',
+        group: 'print:table print:w-full print:table-fixed',
+        headerGroup: 'contents print:table-header-group print:break-inside-avoid',
+        rowGroup: 'contents print:table-row-group',
+        item: 'print:break-inside-avoid',
         empty: 'flex h-full items-center justify-center p-8',
         groupHeader: [
             'bg-surface/95 border-outline-variant/60 sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1',
-            'border-b px-4 py-2.5 backdrop-blur sm:px-6'
+            'border-b px-4 py-2.5 backdrop-blur sm:px-6 print:static print:backdrop-blur-none'
         ],
         groupDate: 'text-on-surface text-sm font-bold tracking-wide uppercase',
         todayBadge: 'rounded-full',

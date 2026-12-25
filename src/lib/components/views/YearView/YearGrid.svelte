@@ -15,6 +15,7 @@
     import { isoWeekOfRow } from '../../../core/time/week.js'
     import { isSameDay } from '../../../core/time/zone.js'
     import WeekNumber from '../../shared/WeekNumber.svelte'
+    import { PRINTED_SCROLL_AREA } from '../../shared/printed-scroll-area.js'
     import { yearGridVariants } from './year-grid.variants.js'
 
     const DAYS_PER_WEEK = 7
@@ -49,7 +50,7 @@
 </script>
 
 <div class={classes.root()} data-sch-year-grid>
-    <ScrollArea class={classes.scroll()} dir={scheduler.direction}>
+    <ScrollArea class={classes.scroll()} ui={PRINTED_SCROLL_AREA} dir={scheduler.direction}>
         <div class={classes.months()}>
             {#each months as month (month.first.month)}
                 <section class={classes.month()} data-sch-month={month.first.month}>

@@ -21,7 +21,6 @@
         TINY_CHIP,
         TINY_HEIGHT,
         allDayLayout,
-        COMPACT_ALL_DAY_ROWS,
         columnTint,
         dayColumns,
         draggedEventId,
@@ -30,6 +29,7 @@
         layersByDay,
         nowOffset,
         scrollTop,
+        shownAllDayRows,
         showsAllDayRow,
         slotTop,
         splitColumns,
@@ -37,6 +37,8 @@
         splitWidth,
         viewColumns
     } from './time-grid.js'
+    import PrintedLines from '../../shared/PrintedLines.svelte'
+    import { PRINTED_SCROLL_AREA } from '../../shared/printed-scroll-area.js'
     import { timeGridVariants } from './time-grid.variants.js'
 
     let {
@@ -68,11 +70,7 @@
     const layers = $derived(layersByDay(laidOut.timed, columns.length))
     const draggingId = $derived(draggedEventId(preview))
     const refused = $derived(preview?.valid === false)
-    const maxRows = $derived(
-        scheduler.compact && scheduler.allDayMaxRows !== null
-            ? Math.min(scheduler.allDayMaxRows, COMPACT_ALL_DAY_ROWS)
-            : scheduler.allDayMaxRows
-    )
+    const maxRows = $derived(shownAllDayRows(scheduler))
     const allDay = $derived(
         allDayLayout({ spans: laidOut.spans, preview, maxRows, dayCount: columns.length })
     )
@@ -82,7 +80,9 @@
     )
     const ghostTimed = $derived(splitPositions(preview?.positioned ?? []).timed)
     const todayIndex = $derived(days.findIndex((day) => isSameDay(day, scheduler.now)))
-    const nowTop = $derived(todayIndex >= 0 ? nowOffset(scheduler.now, scale) : null)
+    const nowTop = $derived(
+        todayIndex >= 0 && !scheduler.printing ? nowOffset(scheduler.now, scale) : null
+    )
     const holidays = $derived(holidaysByDate(scheduler.holidays))
     const week = $derived((single ? isoWeek(days[0]) : isoWeekOfRow(days[0])).week)
     const tints = $derived(
@@ -217,6 +217,7 @@
         <div class={classes.body()}>
             <ScrollArea
                 class={classes.scroll()}
+                ui={PRINTED_SCROLL_AREA}
                 dir={scheduler.direction}
                 bind:viewportRef={viewport}
                 orientation={split ? 'both' : 'vertical'}
@@ -230,12 +231,19 @@
                     <div
                         class={classes.columns()}
                         style:grid-template-columns={split
-                            ? splitColumns(columns.length)
+                            ? splitColumns(columns.length, scheduler.printing)
                             : dayColumns(columns.length)}
                         style:height="{scale.dayHeight}px"
-                        style:background-image={lines}
+                        style:background-image={scheduler.printing ? undefined : lines}
                         data-sch-focus-target
                     >
+                        {#if scheduler.printing}
+                            <PrintedLines
+                                count={scale.endHour - scale.startHour}
+                                across="rows"
+                                class={classes.printedLines()}
+                            />
+                        {/if}
                         {#each columns as { key, day, dayIndex, resource }, index (key)}
                             <DayColumn
                                 {day}

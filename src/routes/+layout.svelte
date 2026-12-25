@@ -46,7 +46,9 @@
 <ThemeMode />
 <Toaster />
 
-<div class="flex h-dvh overflow-hidden bg-surface text-on-surface">
+<div
+    class="flex h-dvh overflow-hidden bg-surface text-on-surface print:block print:h-auto print:overflow-visible"
+>
     <Sidebar
         bind:api
         title="Scheduler"
@@ -55,10 +57,11 @@
         rail
         breakpoint="lg"
         width={272}
+        class="print:hidden"
     />
     <div class="flex min-w-0 flex-1 flex-col">
         <header
-            class="flex h-16 shrink-0 items-center gap-3 border-b border-outline-variant/60 bg-surface/80 px-4 backdrop-blur"
+            class="flex h-16 shrink-0 items-center gap-3 border-b border-outline-variant/60 bg-surface/80 px-4 backdrop-blur print:hidden"
         >
             <SidebarTrigger {api} variant="ghost" color="surface" size="sm" />
             <Breadcrumb items={crumbs} class="hidden min-w-0 sm:flex" />
@@ -75,7 +78,7 @@
                 <ThemeModeButton />
             </div>
         </header>
-        <Main class="min-h-0 flex-1 overflow-y-auto">
+        <Main class="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
             {@render children()}
         </Main>
     </div>

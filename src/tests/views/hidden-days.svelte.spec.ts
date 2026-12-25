@@ -42,7 +42,7 @@ describe('hidden days', () => {
             ]
         })
         await wait(80)
-        const header = container.querySelector('[data-sch-month-grid] > :first-child')!
+        const header = container.querySelector('[data-sch-weekdays]')!
         expect(header.children).toHaveLength(5)
         const cells = [...container.querySelectorAll<HTMLElement>('[data-sch-day-cell]')]
         expect(

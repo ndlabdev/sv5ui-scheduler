@@ -74,6 +74,13 @@ export interface SchedulerContext {
      */
     compact: boolean
 
+    /**
+     * `true` while the page is being printed. Show everything a click or a
+     * scroll would reveal, because paper has neither. The width and `compact`
+     * stay as they were on the screen.
+     */
+    printing: boolean
+
     labels: SchedulerLabels
 
     /**

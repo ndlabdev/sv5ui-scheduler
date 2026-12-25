@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
     import type { ZonedDateTime } from '@internationalized/date'
+    import type { Snippet } from 'svelte'
     import type { BusyBar } from '../../../core/layout/timeline.js'
     import { describeTimes } from '../../../core/a11y/announce.js'
     import { eventColor } from '../../../core/store/filters.js'
@@ -39,6 +40,7 @@
         onOpenEvent: ViewProps<T>['onOpenEvent']
         onSelectEvent: ViewProps<T>['onSelectEvent']
         attachEvent: ViewProps<T>['interactions']['event']
+        backdrop?: Snippet
     }
 
     let {
@@ -63,7 +65,8 @@
         onDeleteEvent,
         onOpenEvent,
         onSelectEvent,
-        attachEvent
+        attachEvent,
+        backdrop
     }: Props = $props()
 
     const classes = timelineGridVariants()
@@ -105,6 +108,7 @@
     data-sch-resource={row.resource?.id}
     data-sch-unassigned={row.resource === null ? '' : undefined}
 >
+    {@render backdrop?.()}
     <div
         class={classes.label()}
         style:width="{labelWidth}px"

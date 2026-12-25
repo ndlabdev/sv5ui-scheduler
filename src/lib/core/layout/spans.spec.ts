@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DateRange } from '../../types/range.types.js'
 import { at, contextFor, event } from '../../../tests/fixtures/layout.js'
-import { countByCell, insertSpans, layoutSpans, overflowByCell } from './spans.js'
+import { countByCell, insertSpans, lanesByRow, layoutSpans, overflowByCell } from './spans.js'
 
 const monthRange: DateRange = { start: at('2026-08-31T00:00'), end: at('2026-10-12T00:00') }
 const month = contextFor(monthRange, 7)
@@ -212,5 +212,20 @@ describe('insertSpans', () => {
         expect(spans.map((s) => [s.event.id, s.lane]).sort()).toEqual(
             before.map((s) => [s.event.id, s.lane]).sort()
         )
+    })
+})
+
+describe('lanesByRow', () => {
+    it('counts the lanes every row needs, and none for an empty row', () => {
+        const spans = layoutSpans(
+            [
+                event('a', '2026-09-09T09:00', '2026-09-09T10:00'),
+                event('b', '2026-09-09T11:00', '2026-09-09T12:00'),
+                event('c', '2026-09-15T00:00', '2026-09-18T00:00', { allDay: true })
+            ],
+            monthRange,
+            month
+        )
+        expect(lanesByRow(spans, 4)).toEqual([0, 2, 1, 0])
     })
 })

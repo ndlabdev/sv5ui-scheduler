@@ -16,13 +16,15 @@ import type { BusinessHours, Holiday } from '../../../types/range.types.js'
 import type { ViewPreview } from '../../../types/view.types.js'
 import { timeGridVariants } from './time-grid.variants.js'
 
-export const COMPACT_ALL_DAY_ROWS = 2
+const COMPACT_ALL_DAY_ROWS = 2
 export const COMPACT_HEIGHT = 38
 export const TINY_HEIGHT = 20
-export const TINY_CHIP = 'justify-center py-0 text-[10px] leading-3'
+export const TINY_CHIP =
+    'justify-center py-0 text-[10px] leading-3 print:text-[8px] print:leading-none'
 export const BODY_COLUMNS = '4rem minmax(0, 1fr)'
 
 const SPLIT_COLUMN = '8rem'
+const PRINTED_EVENT_HEIGHT = 10
 const DEFAULT_SCROLL_HOUR = 7
 const NOW_LABEL_CLEARANCE = 12
 const MINUTES_PER_HOUR = 60
@@ -129,12 +131,12 @@ export function resourceHeadings(
     return { levels: depth + 1, cells }
 }
 
-export function splitColumns(count: number): string {
-    return `repeat(${count}, minmax(${SPLIT_COLUMN}, 1fr))`
+export function splitColumns(count: number, printing: boolean): string {
+    return printing ? dayColumns(count) : `repeat(${count}, minmax(${SPLIT_COLUMN}, 1fr))`
 }
 
-export function splitHeaderColumns(count: number): string {
-    return `4rem ${splitColumns(count)}`
+export function splitHeaderColumns(count: number, printing: boolean): string {
+    return `4rem ${splitColumns(count, printing)}`
 }
 
 export function splitWidth(count: number): string {
@@ -156,6 +158,10 @@ function hourHeight(scale: TimeScale): number {
 export function gridLines(scale: TimeScale): string {
     const hour = hourHeight(scale)
     return `repeating-linear-gradient(to bottom, transparent 0 ${hour - 1}px, color-mix(in oklab, var(--color-outline-variant) 45%, transparent) ${hour - 1}px ${hour}px)`
+}
+
+export function eventHeight(height: number, scale: TimeScale, printing: boolean): number {
+    return Math.max(height, scale.slotHeight / 2, printing ? PRINTED_EVENT_HEIGHT : 0)
 }
 
 export function slotTop(minutes: number, scale: TimeScale): number {
@@ -217,6 +223,15 @@ export function allDayLayout<T>({
         laneCount: Math.min(Math.max(...lanes, 0), maxLanes),
         overflow: overflowByCell(inserted.spans, maxLanes, dayCount)
     }
+}
+
+export function shownAllDayRows({
+    allDayMaxRows,
+    compact,
+    printing
+}: Pick<SchedulerContext, 'allDayMaxRows' | 'compact' | 'printing'>): number | null {
+    if (printing || allDayMaxRows === null) return null
+    return compact ? Math.min(allDayMaxRows, COMPACT_ALL_DAY_ROWS) : allDayMaxRows
 }
 
 export function showsAllDayRow<T>(

@@ -5,6 +5,9 @@ import type { SpanPosition, TimePosition } from '../../../types/layout.types.js'
 import type { BusinessHours } from '../../../types/range.types.js'
 import type { ViewPreview } from '../../../types/view.types.js'
 import {
+    eventHeight,
+    shownAllDayRows,
+    splitColumns,
     allDayLayout,
     showsAllDayRow,
     columnTint,
@@ -287,5 +290,26 @@ describe('visible hours', () => {
         expect(nowOffset(wednesday.set({ hour: 23 }), visible)).toBeNull()
         expect(nowOffset(wednesday.set({ hour: 8 }), visible)).toBe(48)
         expect(slotTop(480, visible)).toBe(48)
+    })
+})
+
+describe('printing', () => {
+    const limits = { allDayMaxRows: 3, compact: true }
+
+    it('shows every all-day row on paper', () => {
+        expect(shownAllDayRows({ ...limits, printing: false })).toBe(2)
+        expect(shownAllDayRows({ ...limits, printing: true })).toBeNull()
+    })
+
+    it('fits the resource columns into the page', () => {
+        expect(splitColumns(20, false)).toContain('8rem')
+        expect(splitColumns(20, true)).toBe('repeat(20, minmax(0, 1fr))')
+    })
+
+    it('keeps a short event tall enough for its title', () => {
+        const scale = createTimeScale({ slotMinutes: 30, slotHeight: 10 })
+        expect(eventHeight(5, scale, false)).toBe(5)
+        expect(eventHeight(5, scale, true)).toBe(10)
+        expect(eventHeight(60, scale, true)).toBe(60)
     })
 })

@@ -39,6 +39,7 @@ export const scheduler: SchedulerContext = {
     editable: true,
     direction: 'ltr',
     compact: false,
+    printing: false,
     labels: {} as SchedulerContext['labels'],
     now: at('2026-09-09T12:00')
 }

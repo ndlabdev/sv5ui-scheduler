@@ -36,7 +36,7 @@
         visibleRange
     } from '../../core/time/hidden-days.js'
     import { eachDay, overlaps } from '../../core/time/range.js'
-    import { createTimeScale } from '../../core/time/scale.js'
+    import { createFittedTimeScale, createTimeScale } from '../../core/time/scale.js'
     import { slotSelection } from '../../interactions/engine/gesture.js'
     import { toZoned } from '../../core/time/zone.js'
     import { focusGrid } from '../../dom/targets.js'
@@ -61,10 +61,13 @@
     import { InteractionState } from './state/interaction-state.svelte.js'
     import { LiveAnnouncer } from './state/live-announcer.svelte.js'
     import { OccurrenceEditing } from './state/occurrence-editing.svelte.js'
+    import { PrintState } from './state/print-state.svelte.js'
     import { SidebarState } from './state/sidebar-state.svelte.js'
     import { SourceLoading } from './state/source-loading.svelte.js'
     import { UndoRedo } from './state/undo-redo.svelte.js'
     import { schedulerDefaults, schedulerVariants } from './scheduler.variants.js'
+
+    const PRINTED_DAY_HEIGHT = 500
 
     const config = getComponentConfig('scheduler', schedulerDefaults)
 
@@ -254,7 +257,12 @@
 
     let inheritedDirection = $state<'ltr' | 'rtl'>('ltr')
     let rootWidth = $state(0)
-    const compact = $derived(rootWidth > 0 && rootWidth < compactBreakpoint)
+    const print = new PrintState({
+        root: () => ref,
+        width: () => rootWidth,
+        onEnd: () => (rootWidth = ref?.clientWidth ?? rootWidth)
+    })
+    const compact = $derived(print.width > 0 && print.width < compactBreakpoint)
     const detailMode = $derived(detail === 'popover' && compact ? 'slideover' : detail)
 
     const anchor = $derived(date ? toZoned(date, timeZone) : clock.today)
@@ -321,6 +329,9 @@
         get compact() {
             return compact
         },
+        get printing() {
+            return print.active
+        },
         get labels() {
             return labels
         },
@@ -332,19 +343,23 @@
     const hidden = $derived(normalizeHiddenDays(hiddenDays))
     const allDays = $derived(eachDay(range))
     const days = $derived(definition.layout === 'list' ? allDays : visibleDays(allDays, hidden))
+    const scaleOptions = $derived({
+        slotMinutes: isTimeline ? timelineSlotMinutes : slotMinutes,
+        slotHeight,
+        startHour: dayStartHour,
+        endHour: dayEndHour
+    })
     const scale = $derived(
-        createTimeScale({
-            slotMinutes: isTimeline ? timelineSlotMinutes : slotMinutes,
-            slotHeight,
-            startHour: dayStartHour,
-            endHour: dayEndHour
-        })
+        print.active
+            ? createFittedTimeScale(scaleOptions, PRINTED_DAY_HEIGHT)
+            : createTimeScale(scaleOptions)
     )
     const shownRange = $derived(visibleRange(range, days))
+    const fullTitle = $derived(
+        definition.title?.(anchor, shownRange, context) ?? formatDayRange(shownRange, locale)
+    )
     const title = $derived(
-        (compact ? definition.shortTitle?.(anchor, shownRange, context) : undefined) ??
-            definition.title?.(anchor, shownRange, context) ??
-            formatDayRange(shownRange, locale)
+        (compact ? definition.shortTitle?.(anchor, shownRange, context) : undefined) ?? fullTitle
     )
     const eventFilter = $derived(createEventFilter({ hiddenCalendars, search, locale, filter }))
     const visibleEvents = $derived(store.query(range).filter(eventFilter))
@@ -461,7 +476,7 @@
 
     const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
     const panel = new SidebarState({
-        width: () => rootWidth,
+        width: () => print.width,
         breakpoint: () => sidebarBreakpoint,
         open: () => sidebarOpen,
         setOpen: (open) => (sidebarOpen = open),
@@ -711,7 +726,18 @@
     const classes = $derived.by(() => {
         const slots = schedulerVariants()
         return {
-            root: slots.root({ class: [config.slots.root, className, overrides.root] }),
+            root: slots.root({
+                class: [
+                    config.slots.root,
+                    className,
+                    overrides.root,
+                    print.active ? slots.printing() : ''
+                ]
+            }),
+            customToolbar: slots.customToolbar(),
+            printTitle: slots.printTitle({
+                class: [config.slots.printTitle, overrides.printTitle]
+            }),
             toolbar: slots.toolbar({ class: [config.slots.toolbar, overrides.toolbar] }),
             body: slots.body({
                 class: [
@@ -775,8 +801,9 @@
             actionProps={toolbarProps}
         />
     {:else if toolbar}
-        {@render toolbar(toolbarProps)}
+        <div class={classes.customToolbar}>{@render toolbar(toolbarProps)}</div>
     {/if}
+    <h2 class={classes.printTitle} data-sch-print-title>{fullTitle}</h2>
     <div class={classes.body}>
         {#if sidebar && panel.docked && sidebarOpen}
             <aside
@@ -806,9 +833,9 @@
                 {scale}
                 {positioned}
                 {snippets}
-                preview={viewPreview}
-                focus={interactionState.focus}
-                selectedEventId={interactionState.selectedEventId}
+                preview={print.active ? null : viewPreview}
+                focus={print.active ? null : interactionState.focus}
+                selectedEventId={print.active ? null : interactionState.selectedEventId}
                 onSelectEvent={selectEvent}
                 detailPopover={detailMode === 'popover'}
                 onDeleteEvent={deleteEvent}

@@ -35,8 +35,12 @@
         rowHeight,
         rowKey,
         slotLines,
+        slotsPerDay,
         timelinePositions
     } from './timeline-grid.js'
+    import PrintedLines from '../../shared/PrintedLines.svelte'
+    import { PRINTED_SCROLL_AREA } from '../../shared/printed-scroll-area.js'
+    import { ScreenSize } from '../../shared/screen-size.svelte.js'
     import { timelineGridVariants } from './timeline-grid.variants.js'
 
     let {
@@ -86,7 +90,7 @@
 
     const holidays = $derived(holidaysByDate(scheduler.holidays))
     const todayIndex = $derived(days.findIndex((day) => isSameDay(day, scheduler.now)))
-    const now = $derived(nowPart(scheduler.now, axis))
+    const now = $derived(scheduler.printing ? null : nowPart(scheduler.now, axis))
     const lines = $derived(slotLines(scale, unit, rtl))
     const backdrop = $derived(
         days.map((day, index) => {
@@ -113,8 +117,9 @@
     )
 
     let viewport = $state<HTMLDivElement | null>(null)
-    let surfaceHeight = $state(0)
+    let surface = $state<HTMLDivElement | null>(null)
     let scrollTop = $state(0)
+    const screenSize = new ScreenSize(() => (scheduler.printing ? null : surface))
     let focusedEventId = $state<string | null>(null)
 
     const pinned = $derived(
@@ -124,7 +129,13 @@
         })
     )
     const mounted = $derived(
-        mountedRows({ offsets, scrollTop, height: surfaceHeight || FALLBACK_HEIGHT, pinned })
+        mountedRows({
+            offsets,
+            scrollTop,
+            height: screenSize.height || FALLBACK_HEIGHT,
+            pinned,
+            printing: scheduler.printing
+        })
     )
     const focusRow = $derived(focus ? rowIndexOf(focus.resourceId, rows) : 0)
     const ring = $derived(
@@ -180,138 +191,158 @@
     })
 </script>
 
+{#snippet axisDays()}
+    <div
+        class={classes.backdrop()}
+        style:inset-inline-start="{labelWidth}px"
+        style:grid-template-columns="repeat({days.length}, minmax(0, 1fr))"
+        role="presentation"
+        data-sch-timeline-axis
+    >
+        {#if scheduler.printing && unit === 'slot'}
+            <PrintedLines
+                count={slotsPerDay(scale) * days.length}
+                across="columns"
+                class={classes.printedLines()}
+            />
+        {/if}
+        {#each backdrop as day (day.key)}
+            <div
+                class={classes.day({ class: day.tint })}
+                style:background-image={scheduler.printing ? undefined : lines}
+                data-sch-day={day.key}
+            >
+                {#each day.closed as block (block.left)}
+                    <div
+                        class={classes.closed()}
+                        style:inset-inline-start="{block.left * 100}%"
+                        style:width="{block.width * 100}%"
+                        data-sch-off-hours
+                    ></div>
+                {/each}
+            </div>
+        {/each}
+    </div>
+{/snippet}
+
 <div
     class={classes.root()}
     data-sch-timeline-grid
     data-sch-gesture={preview?.kind}
     data-sch-refused={refused || undefined}
 >
-    <div class={classes.surface()} bind:clientHeight={surfaceHeight} {@attach interactions.grid}>
+    <div class={classes.surface()} bind:this={surface} {@attach interactions.grid}>
         <ScrollArea
             class={classes.scroll()}
+            ui={PRINTED_SCROLL_AREA}
             dir={scheduler.direction}
             bind:viewportRef={viewport}
             orientation="both"
         >
             <div class={classes.content()} style:min-width="{labelWidth + axis.minWidth}px">
-                <TimelineHeader
-                    {days}
-                    {view}
-                    {anchor}
-                    {scheduler}
-                    {scale}
-                    {unit}
-                    {labelWidth}
-                    {todayIndex}
-                    {holidays}
-                    header={snippets.header}
-                />
-                <div
-                    class={classes.body()}
-                    style:height="{totalHeight}px"
-                    role={nested ? 'treegrid' : 'grid'}
-                    aria-rowcount={rows.length}
-                    onfocusin={keepFocused}
-                    data-sch-timeline={unit}
-                    data-sch-focus-target
-                >
+                <div class={classes.headerGroup()}>
+                    <TimelineHeader
+                        {days}
+                        {view}
+                        {anchor}
+                        {scheduler}
+                        {scale}
+                        {unit}
+                        {labelWidth}
+                        {todayIndex}
+                        {holidays}
+                        header={snippets.header}
+                    />
+                </div>
+                <div class={classes.bodyGroup()}>
                     <div
-                        class={classes.backdrop()}
-                        style:inset-inline-start="{labelWidth}px"
-                        style:grid-template-columns="repeat({days.length}, minmax(0, 1fr))"
-                        role="presentation"
-                        data-sch-timeline-axis
+                        class={classes.body()}
+                        style:height="{totalHeight}px"
+                        role={nested ? 'treegrid' : 'grid'}
+                        aria-rowcount={rows.length}
+                        onfocusin={keepFocused}
+                        data-sch-timeline={unit}
+                        data-sch-focus-target
                     >
-                        {#each backdrop as day (day.key)}
-                            <div
-                                class={classes.day({ class: day.tint })}
-                                style:background-image={lines}
-                                data-sch-day={day.key}
-                            >
-                                {#each day.closed as block (block.left)}
-                                    <div
-                                        class={classes.closed()}
-                                        style:inset-inline-start="{block.left * 100}%"
-                                        style:width="{block.width * 100}%"
-                                        data-sch-off-hours
-                                    ></div>
-                                {/each}
-                            </div>
+                        {#if !scheduler.printing}
+                            {@render axisDays()}
+                        {/if}
+                        {#each mounted as rowIndex (rowKey(rows[rowIndex]))}
+                            <TimelineRow
+                                row={rows[rowIndex]}
+                                {rowIndex}
+                                content={contents[rowIndex]}
+                                busy={busy.get(rowIndex) ?? []}
+                                top={offsets[rowIndex]}
+                                height={offsets[rowIndex + 1] - offsets[rowIndex]}
+                                {labelWidth}
+                                {nested}
+                                {view}
+                                {days}
+                                {cells}
+                                {scheduler}
+                                {snippets}
+                                {draggingId}
+                                gesture={preview?.kind ?? null}
+                                {selectedEventId}
+                                {detailPopover}
+                                {onToggleResource}
+                                {onDeleteEvent}
+                                {onOpenEvent}
+                                {onSelectEvent}
+                                attachEvent={interactions.event}
+                                backdrop={scheduler.printing ? axisDays : undefined}
+                            />
                         {/each}
-                    </div>
-                    {#each mounted as rowIndex (rowKey(rows[rowIndex]))}
-                        <TimelineRow
-                            row={rows[rowIndex]}
-                            {rowIndex}
-                            content={contents[rowIndex]}
-                            busy={busy.get(rowIndex) ?? []}
-                            top={offsets[rowIndex]}
-                            height={offsets[rowIndex + 1] - offsets[rowIndex]}
-                            {labelWidth}
-                            {nested}
-                            {view}
-                            {days}
-                            {cells}
-                            {scheduler}
-                            {snippets}
-                            {draggingId}
-                            gesture={preview?.kind ?? null}
-                            {selectedEventId}
-                            {detailPopover}
-                            {onToggleResource}
-                            {onDeleteEvent}
-                            {onOpenEvent}
-                            {onSelectEvent}
-                            attachEvent={interactions.event}
-                        />
-                    {/each}
-                    <div
-                        class={classes.overlay()}
-                        style:inset-inline-start="{labelWidth}px"
-                        role="presentation"
-                    >
-                        {#if now !== null}
-                            <div
-                                class={classes.now()}
-                                style:inset-inline-start="{now * 100}%"
-                                data-sch-now
-                            ></div>
-                        {/if}
-                        {#if ring}
-                            <div
-                                class={classes.focusRing()}
-                                style:top="{offsets[focusRow]}px"
-                                style:height="{(offsets[focusRow + 1] ?? 0) - offsets[focusRow]}px"
-                                style:inset-inline-start="{ring.left * 100}%"
-                                style:width="{ring.width * 100}%"
-                                style:scroll-margin-top="80px"
-                                style:scroll-margin-inline-start="{labelWidth}px"
-                                data-sch-focus
-                            ></div>
-                        {/if}
-                        {#if ghost}
-                            <div
-                                class={classes.ghost()}
-                                style:top="{offsets[ghost.rowIndex] +
-                                    laneTop(ghost.lane + firstLane(ghost.rowIndex))}px"
-                                style:height="{LANE_HEIGHT}px"
-                                style:inset-inline-start="{ghost.left * 100}%"
-                                style:width="{ghost.width * 100}%"
-                                data-sch-ghost
-                            >
-                                <EventChip
-                                    event={ghost.event}
-                                    color={refused
-                                        ? 'error'
-                                        : eventColor(ghost.event, scheduler.calendars)}
-                                    position={ghost}
-                                    showTime={false}
-                                    locale={scheduler.locale}
-                                    hour12={scheduler.hour12}
-                                    class={classes.ghostChip({ refused })}
-                                />
-                            </div>
-                        {/if}
+                        <div
+                            class={classes.overlay()}
+                            style:inset-inline-start="{labelWidth}px"
+                            role="presentation"
+                        >
+                            {#if now !== null}
+                                <div
+                                    class={classes.now()}
+                                    style:inset-inline-start="{now * 100}%"
+                                    data-sch-now
+                                ></div>
+                            {/if}
+                            {#if ring}
+                                <div
+                                    class={classes.focusRing()}
+                                    style:top="{offsets[focusRow]}px"
+                                    style:height="{(offsets[focusRow + 1] ?? 0) -
+                                        offsets[focusRow]}px"
+                                    style:inset-inline-start="{ring.left * 100}%"
+                                    style:width="{ring.width * 100}%"
+                                    style:scroll-margin-top="80px"
+                                    style:scroll-margin-inline-start="{labelWidth}px"
+                                    data-sch-focus
+                                ></div>
+                            {/if}
+                            {#if ghost}
+                                <div
+                                    class={classes.ghost()}
+                                    style:top="{offsets[ghost.rowIndex] +
+                                        laneTop(ghost.lane + firstLane(ghost.rowIndex))}px"
+                                    style:height="{LANE_HEIGHT}px"
+                                    style:inset-inline-start="{ghost.left * 100}%"
+                                    style:width="{ghost.width * 100}%"
+                                    data-sch-ghost
+                                >
+                                    <EventChip
+                                        event={ghost.event}
+                                        color={refused
+                                            ? 'error'
+                                            : eventColor(ghost.event, scheduler.calendars)}
+                                        position={ghost}
+                                        showTime={false}
+                                        locale={scheduler.locale}
+                                        hour12={scheduler.hour12}
+                                        class={classes.ghostChip({ refused })}
+                                    />
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                 </div>
             </div>
