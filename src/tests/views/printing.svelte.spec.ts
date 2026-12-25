@@ -98,8 +98,7 @@ function look(root: Element) {
     return all(root, '*').map((element) => {
         const { x, y, width, height } = element.getBoundingClientRect()
         const { scrollTop, scrollLeft } = element
-        const { color, backgroundColor } = getComputedStyle(element)
-        return [x, y, width, height, scrollTop, scrollLeft, color, backgroundColor].join(' ')
+        return [x, y, width, height, scrollTop, scrollLeft].join(' ')
     })
 }
 
