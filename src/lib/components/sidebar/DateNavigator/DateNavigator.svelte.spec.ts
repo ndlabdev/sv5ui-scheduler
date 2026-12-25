@@ -1,6 +1,7 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-svelte'
+import { settle } from '../../../../tests/fixtures/dom.js'
 import DateNavigator from './DateNavigator.svelte'
 
 describe('DateNavigator', () => {
@@ -12,7 +13,7 @@ describe('DateNavigator', () => {
                 locale: 'vi-VN'
             }
         })
-        await new Promise((resolve) => setTimeout(resolve, 30))
+        await settle()
         const headings = [...container.querySelectorAll('th')].map(
             (cell) => cell.textContent?.trim() ?? ''
         )
@@ -28,7 +29,7 @@ describe('DateNavigator', () => {
                 locale: 'en-US'
             }
         })
-        await new Promise((resolve) => setTimeout(resolve, 30))
+        await settle()
         const headings = [...container.querySelectorAll('th')].map(
             (cell) => cell.textContent?.trim() ?? ''
         )

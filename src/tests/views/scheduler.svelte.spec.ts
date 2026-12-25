@@ -7,7 +7,7 @@ import type { InteractionPlugin } from '../../lib/types/interaction.types.js'
 import type { EventSourceFn } from '../../lib/types/source.types.js'
 import BoundScheduler from '../fixtures/BoundScheduler.svelte'
 import SourceScheduler from '../fixtures/SourceScheduler.svelte'
-import { SLOT_HEIGHT, ZONE, anchor, centre, drag, input, wait } from '../fixtures/dom.js'
+import { SLOT_HEIGHT, ZONE, anchor, centre, drag, input, settle, wait } from '../fixtures/dom.js'
 
 const columns = (container: Element) => [
     ...container.querySelectorAll<HTMLElement>('[data-sch-day-index]:not([data-sch-all-day])')
@@ -373,7 +373,7 @@ describe('Scheduler month view', () => {
             new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0 })
         )
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        await new Promise((resolve) => setTimeout(resolve, 150))
+        await wait(150)
         expect(document.body.textContent).toContain('Wednesday, Sep 9')
     })
 
@@ -585,8 +585,6 @@ describe('Scheduler with a recurring series', () => {
 })
 
 describe('Scheduler with an async source', () => {
-    const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
-
     it('loads the visible range, then only the gaps when navigating', async () => {
         const calls: string[] = []
         const source: EventSourceFn = async ({ range }) => {
@@ -701,8 +699,6 @@ describe('Scheduler with an async source', () => {
 })
 
 describe('Scheduler verification fixes', () => {
-    const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
-
     it('shows a progress bar only when a load takes a while, keeps the grid usable and hides the empty state meanwhile', async () => {
         let resolve!: (value: EventInput[]) => void
         const source: EventSourceFn = () => new Promise((r) => (resolve = r))
@@ -710,7 +706,7 @@ describe('Scheduler verification fixes', () => {
         await settle()
         expect(screen.container.querySelector('[aria-busy="true"]')).toBeNull()
         expect(screen.container.querySelector('[data-sch-empty]')).toBeNull()
-        await new Promise((r) => setTimeout(r, 200))
+        await wait(200)
         const busy = screen.container.querySelector<HTMLElement>('[aria-busy="true"]')!
         expect(busy).not.toBeNull()
         expect(busy.querySelector('[role="progressbar"]')).not.toBeNull()
@@ -732,7 +728,7 @@ describe('Scheduler verification fixes', () => {
         screen.component.next()
         await settle()
         screen.component.previous()
-        await new Promise((r) => setTimeout(r, 200))
+        await wait(200)
         expect(screen.container.querySelector('[aria-busy="true"]')).toBeNull()
         expect(screen.container.querySelector('[data-sch-empty]')).not.toBeNull()
     })
@@ -743,7 +739,7 @@ describe('Scheduler verification fixes', () => {
         const screen = render(SourceScheduler, { source, date: anchor })
         await settle()
         screen.component.next()
-        await new Promise((r) => setTimeout(r, 200))
+        await wait(200)
         pending[0]([])
         await settle()
         expect(screen.container.querySelector('[aria-busy="true"]')).not.toBeNull()
