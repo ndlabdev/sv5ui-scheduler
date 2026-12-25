@@ -21,7 +21,14 @@ export const input = (
 
 export const iso = (date: { toString(): string }) => date.toString().slice(0, 16)
 export const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const FRAMES_TO_SETTLE = 3
+
+export async function wait(ms: number): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    for (let i = 0; i < FRAMES_TO_SETTLE; i++) await frame()
+}
+
 export const settle = () => wait(30)
 export const animationsDone = () =>
     Promise.allSettled(document.getAnimations().map((animation) => animation.finished))

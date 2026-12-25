@@ -672,7 +672,7 @@ describe('rollback and conflicts', () => {
         expect(ghost?.inert).toBe(true)
         expect(live(screen.container)).toMatch(/^Could not save .*, change reverted$/)
 
-        await new Promise((resolve) => setTimeout(resolve, 400))
+        await wait(400)
         expect(returning(screen.container)).toHaveLength(0)
         expect(screen.container.contains(ghost)).toBe(false)
     })
