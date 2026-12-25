@@ -27,6 +27,12 @@ pnpm test    # vitest, a node project and a real browser project
 pnpm build   # package build and publint, required when exports change
 ```
 
+`pnpm test` uses Chromium. CI also runs the browser specs in Firefox and WebKit. To run them there yourself, install the browser once with `pnpm exec playwright install firefox webkit`, then:
+
+```bash
+TEST_BROWSERS=firefox pnpm exec vitest run --project 'client*'
+```
+
 `pnpm format` fixes formatting.
 
 ## Workflow

@@ -96,24 +96,19 @@ describe('Scheduler sidebar', () => {
         const root = screen.container
         await settle()
         const full = sidebar(root)!.getBoundingClientRect().width
+        const width = () => sidebar(root)?.getBoundingClientRect().width ?? 0
+        const isMidway = () => width() > 0 && width() < full
         menu(root).click()
-        await wait(90)
-        const closing = sidebar(root)
-        expect(closing).not.toBeNull()
-        const midway = closing!.getBoundingClientRect().width
-        expect(midway).toBeGreaterThan(0)
-        expect(midway).toBeLessThan(full)
-        const inner = closing!.querySelector<HTMLElement>(
+        await vi.waitUntil(isMidway, { interval: 5 })
+        const inner = sidebar(root)!.querySelector<HTMLElement>(
             '[data-sch-default-sidebar], [data-probe-docked]'
         )!
-        expect(inner.getBoundingClientRect().width).toBeGreaterThan(midway)
+        expect(inner.getBoundingClientRect().width).toBeGreaterThan(width())
         await expect.poll(() => sidebar(root)).toBeNull()
 
         menu(root).click()
-        await wait(90)
-        const opening = sidebar(root)!.getBoundingClientRect().width
-        expect(opening).toBeLessThan(full)
-        await expect.poll(() => sidebar(root)!.getBoundingClientRect().width).toBe(full)
+        await vi.waitUntil(isMidway, { interval: 5 })
+        await expect.poll(width).toBe(full)
     })
 
     it('snaps without sliding when the user asks for reduced motion', async () => {

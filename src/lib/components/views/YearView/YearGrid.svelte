@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
     import type { ZonedDateTime } from '@internationalized/date'
-    import { ScrollArea } from 'sv5ui'
+    import { Button, ScrollArea } from 'sv5ui'
     import type { ViewProps } from '../../../types/view.types.js'
     import { daysWithEvents } from '../../../core/layout/segments.js'
     import {
@@ -54,13 +54,15 @@
         <div class={classes.months()}>
             {#each months as month (month.first.month)}
                 <section class={classes.month()} data-sch-month={month.first.month}>
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        color="surface"
+                        size="sm"
                         class={classes.monthTitle()}
                         onclick={() => navigate(month.first, 'month')}
                     >
                         {formatMonthName(month.first, scheduler.locale)}
-                    </button>
+                    </Button>
                     <div
                         class={classes.weekdays({
                             class: scheduler.weekNumbers ? classes.withWeekNumbers() : ''

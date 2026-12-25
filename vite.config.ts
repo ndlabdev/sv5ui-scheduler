@@ -1,7 +1,15 @@
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
+import type { BrowserCommand } from 'vitest/node'
 import { playwright } from '@vitest/browser-playwright'
 import { sveltekit } from '@sveltejs/kit/vite'
+
+const browsers = (process.env.TEST_BROWSERS ?? 'chromium')
+    .split(',')
+    .filter((name) => name === 'chromium' || name === 'firefox' || name === 'webkit')
+
+const emulateMedia: BrowserCommand<[media: 'print' | null]> = ({ page }, media) =>
+    page.emulateMedia({ media })
 
 export default defineConfig({
     plugins: [tailwindcss(), sveltekit()],
@@ -12,16 +20,18 @@ export default defineConfig({
                 extends: './vite.config.ts',
                 test: {
                     name: 'client',
+                    fileParallelism: !browsers.includes('firefox'),
                     browser: {
                         enabled: true,
                         provider: playwright(),
-                        instances: [
-                            {
-                                browser: 'chromium',
-                                headless: true,
-                                viewport: { width: 1280, height: 900 }
-                            }
-                        ]
+                        api: { host: '127.0.0.1' },
+                        screenshotFailures: false,
+                        commands: { emulateMedia },
+                        instances: browsers.map((browser) => ({
+                            browser,
+                            headless: true,
+                            viewport: { width: 1280, height: 900 }
+                        }))
                     },
                     include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
                     exclude: ['src/lib/server/**'],

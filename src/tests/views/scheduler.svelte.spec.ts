@@ -703,7 +703,7 @@ describe('Scheduler verification fixes', () => {
         let resolve!: (value: EventInput[]) => void
         const source: EventSourceFn = () => new Promise((r) => (resolve = r))
         const screen = render(SourceScheduler, { source, date: anchor })
-        await settle()
+        await tick()
         expect(screen.container.querySelector('[aria-busy="true"]')).toBeNull()
         expect(screen.container.querySelector('[data-sch-empty]')).toBeNull()
         await wait(200)

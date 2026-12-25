@@ -10,7 +10,7 @@ export const yearGridVariants = tv({
         ],
         month: 'min-w-0 print:break-inside-avoid',
         monthTitle:
-            'text-on-surface hover:text-primary mb-1.5 text-sm font-semibold transition-colors',
+            'text-on-surface hover:text-primary -ms-2.5 mb-0.5 text-sm font-semibold print:ms-0 print:px-0',
         weekdays: 'text-on-surface-variant/60 grid grid-cols-7 text-center text-[10px] font-medium',
         weekday: 'py-0.5',
         days: 'grid grid-cols-7',

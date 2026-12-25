@@ -157,7 +157,7 @@ function hourHeight(scale: TimeScale): number {
 
 export function gridLines(scale: TimeScale): string {
     const hour = hourHeight(scale)
-    return `repeating-linear-gradient(to bottom, transparent 0 ${hour - 1}px, color-mix(in oklab, var(--color-outline-variant) 45%, transparent) ${hour - 1}px ${hour}px)`
+    return `repeating-linear-gradient(to bottom in srgb, transparent 0 ${hour - 1}px, color-mix(in oklab, var(--color-outline-variant) 45%, transparent) ${hour - 1}px ${hour}px)`
 }
 
 export function eventHeight(height: number, scale: TimeScale, printing: boolean): number {

@@ -43,3 +43,33 @@ jobs:
 
             - name: Test
               run: pnpm test
+
+    browsers:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                browser: [firefox, webkit]
+
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: pnpm/action-setup@v6
+              with:
+                  version: 10
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - run: pnpm install --frozen-lockfile
+
+            - name: Install Playwright browser
+              run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+
+            - name: Test
+              run: pnpm exec vitest run --project 'client*'
+              env:
+                  TEST_BROWSERS: ${{ matrix.browser }}

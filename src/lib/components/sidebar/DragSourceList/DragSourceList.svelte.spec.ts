@@ -30,7 +30,7 @@ describe('DragSourceList', () => {
     it('colours by the item, then its calendar, then primary', () => {
         const { container } = render(DragSourceList, { props: { items, calendars } })
         const swatches = [...container.querySelectorAll('li button')].map(
-            (row) => row.querySelector('span')!.className
+            (row) => row.querySelector('span > span')!.className
         )
         expect(swatches[0]).toContain('bg-primary')
         expect(swatches[1]).toContain('bg-success')

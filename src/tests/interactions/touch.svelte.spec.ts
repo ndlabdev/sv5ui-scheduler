@@ -9,7 +9,7 @@ const ghost = (container: Element) => container.querySelector('[data-sch-ghost]'
 const touch = (type: string, at: { clientX: number; clientY: number }) => pointer(type, at, 'touch')
 
 function touchMove(target: HTMLElement) {
-    const event = new TouchEvent('touchmove', { bubbles: true, cancelable: true })
+    const event = new Event('touchmove', { bubbles: true, cancelable: true })
     target.dispatchEvent(event)
     return event.defaultPrevented
 }
@@ -21,7 +21,6 @@ describe('touch', () => {
         const wed = column(screen.container, '2026-09-09')
         const target = grid(screen.container)
         target.dispatchEvent(touch('pointerdown', pointAt(wed, 540)))
-        await wait(50)
         target.dispatchEvent(touch('pointermove', pointAt(wed, 600)))
         expect(touchMove(target)).toBe(false)
         expect(ghost(screen.container)).toBeNull()

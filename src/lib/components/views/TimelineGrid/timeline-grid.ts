@@ -157,7 +157,7 @@ export function slotLines(scale: TimeScale, unit: TimelineUnit, rtl: boolean): s
     if (unit === 'day') return undefined
     const slot = `${100 / slotsPerDay(scale)}%`
     const line = 'color-mix(in oklab, var(--color-outline-variant) 35%, transparent)'
-    return `repeating-linear-gradient(to ${rtl ? 'left' : 'right'}, transparent 0 calc(${slot} - 1px), ${line} calc(${slot} - 1px) ${slot})`
+    return `repeating-linear-gradient(to ${rtl ? 'left' : 'right'} in srgb, transparent 0 calc(${slot} - 1px), ${line} calc(${slot} - 1px) ${slot})`
 }
 
 export function printedTickStep({ startHour, endHour }: TimeScale, dayCount: number): number {

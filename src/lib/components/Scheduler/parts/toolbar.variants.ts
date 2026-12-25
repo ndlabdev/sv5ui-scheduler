@@ -14,7 +14,7 @@ export const toolbarVariants = tv({
         navigationCompact: 'flex-[1_1_auto] gap-0.5',
         titleCompact: 'text-sm sm:text-sm',
         touchButton: 'size-9',
-        select: 'w-24',
+        select: 'w-auto min-w-24',
         selectTrigger: 'h-9'
     }
 })

@@ -89,6 +89,17 @@ describe('on a phone', () => {
         expect(title(screen.container)).toBe('Sep 2026')
     })
 
+    it('shows the whole name of a view with a long one', async () => {
+        const screen = mount(390, { view: 'timeline-month', resources: [{ id: 'a', title: 'A' }] })
+        await settle()
+        const bar = toolbar(screen.container)
+        const name = [...bar.querySelectorAll<HTMLElement>('[role="group"] span')].find(
+            (element) => element.textContent?.trim() === 'Timeline month'
+        )!
+        expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1)
+        expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1)
+    })
+
     it.each([
         [
             'with toolbar actions',

@@ -93,8 +93,8 @@ describe('DragSourceList with the scheduler', () => {
             'Dentist 1h 30m',
             'Call the bank'
         ])
-        expect(rows[0].querySelector('span')!.className).toContain('bg-success')
-        expect(rows[1].querySelector('span')!.className).toContain('bg-error')
+        expect(rows[0].querySelector('.bg-success')).not.toBeNull()
+        expect(rows[1].querySelector('.bg-error')).not.toBeNull()
     })
 
     it('creates an event with the item data where it is dropped', async () => {
