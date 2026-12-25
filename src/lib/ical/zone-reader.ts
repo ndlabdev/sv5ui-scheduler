@@ -34,12 +34,18 @@ export class ZoneReader {
         wall: CalendarDateTime
     ): ZoneReading {
         const id = name?.trim()
-        if (!id) return this.fallback
+        if (!id) return this.#unnamed(calendar, wall)
         const readings = this.#readings.get(calendar) ?? new Map<string, ZoneReading>()
         this.#readings.set(calendar, readings)
         const reading = readings.get(id) ?? this.#resolve(calendar, id, wall)
         readings.set(id, reading)
         return reading
+    }
+
+    #unnamed(calendar: CalendarComponent, wall: CalendarDateTime): ZoneReading {
+        if (!calendar.timeZone) return this.fallback
+        const reading = this.read(calendar, calendar.timeZone, wall)
+        return reading.exact ? reading : this.fallback
     }
 
     #resolve(calendar: CalendarComponent, id: string, wall: CalendarDateTime): ZoneReading {

@@ -288,12 +288,12 @@ const text = toICalendar(events, { name: 'Team calendar', timeZone: 'Europe/Lond
 Both are plain functions that also run on the server. Opening a file and offering a download stay with your app.
 
 - Recurring events, their changed and excluded occurrences, all-day events and time zones survive a round trip. A weekly event keeps its clock time when the clocks change.
-- `timeZone` applies to all-day events and to times without a zone. Use the one the scheduler shows.
+- `timeZone` applies to all-day events, and to times without a zone unless the file names one for the whole calendar. Use the one the scheduler shows.
 - Nothing in a file makes the parser throw. `skipped` lists the events left out, with the line and the reason: `invalid`, `unsupported` (hourly rules, for example) or `cancelled`. `adjusted` lists the events that are returned with an assumption, such as 30 minutes for one without an end.
 - `limit` stops reading after 10000 events unless you set another number, and `truncated` says so.
 - `map` fills what the format has no field for. When reading it gets the description, location, link, categories and calendar name; when writing it supplies them. `resourceId`, `calendarId`, `color`, `editable`, `background` and `data` are not in the file otherwise.
 - The text in a file comes from outside. Escape a description before rendering it as HTML, and check a link before using it.
-- When a file holds several versions of one event, the latest is read. An event that replaces an occurrence gets the id the occurrence had.
+- When a file holds several versions of one event, the latest is read, and a changed occurrence that a later version of its series excludes is left out. An event that replaces an occurrence gets the id the occurrence had.
 
 ## Loading on demand
 

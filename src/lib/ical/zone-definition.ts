@@ -68,8 +68,8 @@ function readObservance(properties: Properties): Observance | null {
     const start = readMoment(valueOf('DTSTART'))
     const from = readOffset(valueOf('TZOFFSETFROM'))
     const to = readOffset(valueOf('TZOFFSETTO'))
-    if (start?.kind !== 'time' || from === null || to === null) return null
-    const startMs = wallMs(start.wall)
+    if (!start || from === null || to === null) return null
+    const startMs = start.kind === 'time' ? wallMs(start.wall) : dayNumber(start.date) * DAY_MS
     const written = valueOf('RRULE')
     const rule = written ? readYearlyRule(readParts(written), startMs, from) : null
     if (written && !rule) return null

@@ -21,6 +21,7 @@ export function* contentLines(text: string): Generator<ContentLine> {
     let line = 0
     for (const raw of source.split(LINE_BREAK)) {
         line += 1
+        if (raw === '') continue
         if (parts.length > 0 && CONTINUED.test(raw)) {
             parts.push(raw.slice(1))
             continue
