@@ -165,6 +165,12 @@ export const demoGroups: DemoGroup[] = [
                 href: resolve('/demos/theming')
             },
             {
+                title: 'Printing',
+                description: 'Every view on paper: the whole range, in light colours, no controls.',
+                icon: 'lucide:printer',
+                href: resolve('/demos/printing')
+            },
+            {
                 title: 'Extensions',
                 description: 'Register your own views, interactions and store middleware.',
                 icon: 'lucide:puzzle',

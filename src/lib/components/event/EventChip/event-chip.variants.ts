@@ -63,7 +63,8 @@ export const eventChipVariants = tv({
             'w-full min-w-0 overflow-hidden text-start',
             'transition-[box-shadow,filter,opacity] duration-150',
             'hover:brightness-[0.97] dark:hover:brightness-110',
-            'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none'
+            'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
+            'print:shadow-none! print:ring-0! print:transition-none'
         ],
         swatch: 'pointer-events-none absolute inset-y-0 start-0 w-1',
         title: 'truncate font-semibold',

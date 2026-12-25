@@ -308,6 +308,30 @@ Pass `source` instead of `events` and the scheduler asks only for the range on s
 />
 ```
 
+## Printing
+
+`window.print()` prints the view that is on the screen, with nothing to set up. The calendar grows to its whole range, drops its scroll bars, controls, sidebar and open panels, and keeps its title and event colours. A dark calendar prints in the light colours of your theme. The month prints every event, and the timelines print every row.
+
+```svelte
+<Scheduler view="week" dayStartHour={7} dayEndHour={20} bind:events />
+
+<Button label="Print" onclick={() => window.print()} />
+
+<style>
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
+</style>
+```
+
+- Landscape suits every view except the agenda. Set it with `@page`, or in the print dialog.
+- The day and week views are made to fit one sheet. `dayStartHour` and `dayEndHour` leave out the night, so that the hours that matter get the room.
+- Weeks of the month, months of the year, timeline rows and agenda entries are never cut in two. Weekday names, timeline headers and agenda days appear again on the next sheet.
+- The scheduler styles itself only. Hide the rest of the page with `print:hidden`, and let its wrappers grow: a parent with a fixed height or `overflow: hidden` cuts the calendar off, so give it `print:h-auto print:overflow-visible`.
+- Resource columns share the width of the sheet. For more than about a dozen, `timeline-day` is easier to read.
+- Events drawn by your own snippets print as they are. A view of your own finds `printing` on its `scheduler` context while the page is printed.
+
 ## Props
 
 | Prop                                               | Default         |                                                                                                                                             |

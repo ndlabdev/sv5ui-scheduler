@@ -58,3 +58,10 @@ export function createTimeScale({
         }
     }
 }
+
+export function createFittedTimeScale(options: TimeScaleOptions, maxHeight: number): TimeScale {
+    const scale = createTimeScale(options)
+    if (scale.dayHeight <= maxHeight) return scale
+    const slotHeight = (scale.slotHeight * maxHeight) / scale.dayHeight
+    return createTimeScale({ ...options, slotHeight })
+}

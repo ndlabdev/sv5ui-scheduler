@@ -6,6 +6,7 @@
     import {
         countByCell,
         insertSpans,
+        lanesByRow,
         overflowByCell,
         spansOnDay
     } from '../../../core/layout/spans.js'
@@ -24,6 +25,7 @@
     import EventOverflow from '../../event/EventOverflow/EventOverflow.svelte'
     import EventPopover from '../../event/EventPopover/EventPopover.svelte'
     import EventTrigger from '../../shared/EventTrigger.svelte'
+    import { ScreenSize } from '../../shared/screen-size.svelte.js'
     import WeekNumber from '../../shared/WeekNumber.svelte'
     import { monthGridVariants } from './month-grid.variants.js'
 
@@ -31,6 +33,7 @@
     const HEADER_HEIGHT = 30
     const MORE_HEIGHT = 18
     const COMPACT_WIDTH = 768
+    const PRINTED_ROW_HEIGHT = 100
 
     let {
         view,
@@ -56,15 +59,15 @@
     )
     const columnTemplate = $derived(`repeat(${columnsPerRow}, minmax(0, 1fr))`)
 
-    let bodyHeight = $state(0)
-    let bodyWidth = $state(0)
-    const compact = $derived(bodyWidth > 0 && bodyWidth < COMPACT_WIDTH)
+    let body = $state<HTMLDivElement | null>(null)
+    const screenSize = new ScreenSize(() => (scheduler.printing ? null : body))
+    const compact = $derived(screenSize.width > 0 && screenSize.width < COMPACT_WIDTH)
     const sparse = $derived(scheduler.compact)
     const minRowHeight = $derived(HEADER_HEIGHT + LANE_HEIGHT + 8 + (compact ? MORE_HEIGHT : 0))
     const cellHeight = $derived(
-        bodyHeight > 0 ? Math.max(bodyHeight / rows.length, minRowHeight) : 120
+        screenSize.height > 0 ? Math.max(screenSize.height / rows.length, minRowHeight) : 120
     )
-    const maxLanes = $derived(
+    const fittingLanes = $derived(
         Math.max(
             Math.floor(
                 (cellHeight - HEADER_HEIGHT - 4 - (compact ? MORE_HEIGHT : 0)) / LANE_HEIGHT
@@ -74,6 +77,13 @@
     )
 
     const laidOut = $derived(positioned.filter((p): p is SpanPosition<T> => p.kind === 'span'))
+    const printedLanes = $derived(scheduler.printing ? lanesByRow(laidOut, rows.length) : null)
+    const maxLanes = $derived(printedLanes ? Math.max(...printedLanes, 1) : fittingLanes)
+    const rowTemplate = $derived(
+        printedLanes
+            ? printedLanes.map((lanes) => `minmax(${printedHeight(lanes)}px, auto)`).join(' ')
+            : `repeat(${rows.length}, minmax(${minRowHeight}px, 1fr))`
+    )
     const previewSpans = $derived(
         (preview?.positioned ?? []).filter((p): p is SpanPosition<T> => p.kind === 'span')
     )
@@ -93,6 +103,9 @@
     const todayWeekDay = $derived(weekDayOf(scheduler.now))
     const showTodayColumn = $derived(days.some((day) => isSameDay(day, scheduler.now)))
     const holidays = $derived(holidaysByDate(scheduler.holidays))
+
+    const printedHeight = (lanes: number) =>
+        Math.max(HEADER_HEIGHT + lanes * LANE_HEIGHT + 8, PRINTED_ROW_HEIGHT)
 
     const isOutside = (day: ZonedDateTime) => day.month !== anchor.month
     const isToday = (day: ZonedDateTime) => isSameDay(day, scheduler.now)
@@ -140,185 +153,196 @@
     data-sch-gesture={preview?.kind}
     data-sch-refused={refused || undefined}
 >
-    <div class={classes.header()} style:grid-template-columns={columnTemplate}>
-        {#each days.slice(0, columnsPerRow) as day (isoDate(day))}
-            <div class={classes.weekday()}>
-                {compact
-                    ? formatWeekdayCompact(day, scheduler.locale)
-                    : formatWeekdayLong(day, scheduler.locale)}
-            </div>
-        {/each}
+    <div class={classes.headerGroup()}>
+        <div
+            class={classes.header()}
+            style:grid-template-columns={columnTemplate}
+            data-sch-weekdays
+        >
+            {#each days.slice(0, columnsPerRow) as day (isoDate(day))}
+                <div class={classes.weekday()}>
+                    {compact
+                        ? formatWeekdayCompact(day, scheduler.locale)
+                        : formatWeekdayLong(day, scheduler.locale)}
+                </div>
+            {/each}
+        </div>
     </div>
-
-    <div
-        class={classes.body()}
-        style:grid-template-rows="repeat({rows.length}, minmax({minRowHeight}px, 1fr))"
-        bind:clientHeight={bodyHeight}
-        bind:clientWidth={bodyWidth}
-        {@attach interactions.grid}
-    >
-        {#each rows as row (row)}
-            <div class={classes.row()}>
-                <div class={classes.cells()} style:grid-template-columns={columnTemplate}>
-                    {#each days.slice(row * columnsPerRow, row * columnsPerRow + columnsPerRow) as day, column (isoDate(day))}
-                        {@const dayIndex = row * columnsPerRow + column}
-                        {@const more = overflow.get(dayIndex) ?? 0}
-                        {@const holiday = holidays.get(isoDate(day))}
-                        {@const week = column === 0 ? isoWeekOfRow(day).week : null}
-                        <div
-                            class={classes.cell({
-                                class: [
-                                    holiday ? classes.cellHoliday() : '',
-                                    showTodayColumn && weekDayOf(day) === todayWeekDay
-                                        ? classes.cellTodayColumn()
-                                        : '',
-                                    focus?.dayIndex === dayIndex ? classes.cellFocus() : '',
-                                    column === columnsPerRow - 1 ? classes.cellLast() : ''
-                                ]
-                            })}
-                            data-sch-day={isoDate(day)}
-                            data-sch-day-index={dayIndex}
-                            data-sch-all-day
-                            data-sch-day-cell
-                            data-sch-focus={focus?.dayIndex === dayIndex ? '' : undefined}
-                            data-sch-anchor={isAnchor(day) ? '' : undefined}
-                            role="group"
-                            aria-label={cellLabel(day, dayIndex)}
-                        >
+    <div class={classes.bodyGroup()}>
+        <div
+            class={classes.body()}
+            style:grid-template-rows={rowTemplate}
+            bind:this={body}
+            {@attach interactions.grid}
+        >
+            {#each rows as row (row)}
+                <div class={classes.row()}>
+                    <div class={classes.cells()} style:grid-template-columns={columnTemplate}>
+                        {#each days.slice(row * columnsPerRow, row * columnsPerRow + columnsPerRow) as day, column (isoDate(day))}
+                            {@const dayIndex = row * columnsPerRow + column}
+                            {@const more = overflow.get(dayIndex) ?? 0}
+                            {@const holiday = holidays.get(isoDate(day))}
+                            {@const week = column === 0 ? isoWeekOfRow(day).week : null}
                             <div
-                                class={classes.cellHeader({
-                                    class: compact ? classes.cellHeaderCompact() : ''
+                                class={classes.cell({
+                                    class: [
+                                        holiday ? classes.cellHoliday() : '',
+                                        showTodayColumn && weekDayOf(day) === todayWeekDay
+                                            ? classes.cellTodayColumn()
+                                            : '',
+                                        focus?.dayIndex === dayIndex ? classes.cellFocus() : '',
+                                        column === columnsPerRow - 1 ? classes.cellLast() : ''
+                                    ]
                                 })}
+                                data-sch-day={isoDate(day)}
+                                data-sch-day-index={dayIndex}
+                                data-sch-all-day
+                                data-sch-day-cell
+                                data-sch-focus={focus?.dayIndex === dayIndex ? '' : undefined}
+                                data-sch-anchor={isAnchor(day) ? '' : undefined}
+                                role="group"
+                                aria-label={cellLabel(day, dayIndex)}
                             >
-                                <div class={classes.cellLead()}>
-                                    <span
-                                        class={classes.dayNumber({
-                                            class: [
-                                                isOutside(day) ? classes.dayNumberOutside() : '',
-                                                isAnchor(day) && !isToday(day)
-                                                    ? classes.dayNumberAnchor()
-                                                    : '',
-                                                isToday(day) ? classes.dayNumberToday() : ''
-                                            ]
-                                        })}
-                                        aria-current={isToday(day) ? 'date' : undefined}
-                                    >
-                                        {formatDayNumber(day, scheduler.locale)}
-                                    </span>
-                                    {#if scheduler.weekNumbers && week !== null && !sparse}
-                                        <WeekNumber
-                                            {week}
-                                            labels={scheduler.labels}
-                                            class={classes.weekNumber()}
-                                        />
-                                    {/if}
-                                    {#if holiday?.title && !sparse}
-                                        <span class={classes.holidayTitle()} data-sch-holiday-title>
-                                            {holiday.title}
+                                <div
+                                    class={classes.cellHeader({
+                                        class: compact ? classes.cellHeaderCompact() : ''
+                                    })}
+                                >
+                                    <div class={classes.cellLead()}>
+                                        <span
+                                            class={classes.dayNumber({
+                                                class: [
+                                                    isOutside(day)
+                                                        ? classes.dayNumberOutside()
+                                                        : '',
+                                                    isAnchor(day) && !isToday(day)
+                                                        ? classes.dayNumberAnchor()
+                                                        : '',
+                                                    isToday(day) ? classes.dayNumberToday() : ''
+                                                ]
+                                            })}
+                                            aria-current={isToday(day) ? 'date' : undefined}
+                                        >
+                                            {formatDayNumber(day, scheduler.locale)}
                                         </span>
+                                        {#if scheduler.weekNumbers && week !== null && !sparse}
+                                            <WeekNumber
+                                                {week}
+                                                labels={scheduler.labels}
+                                                class={classes.weekNumber()}
+                                            />
+                                        {/if}
+                                        {#if holiday?.title && !sparse}
+                                            <span
+                                                class={classes.holidayTitle()}
+                                                data-sch-holiday-title
+                                            >
+                                                {holiday.title}
+                                            </span>
+                                        {/if}
+                                    </div>
+                                    {#if more > 0}
+                                        <EventOverflow
+                                            {day}
+                                            count={more}
+                                            spans={() => spansOnDay(spans, dayIndex, columnsPerRow)}
+                                            {eventProps}
+                                            {selectedEventId}
+                                            {scheduler}
+                                            {snippets}
+                                            {detailPopover}
+                                            {onDeleteEvent}
+                                            {onOpenEvent}
+                                            {onSelectEvent}
+                                            class={compact ? classes.moreCompact() : ''}
+                                        />
                                     {/if}
                                 </div>
-                                {#if more > 0}
-                                    <EventOverflow
-                                        {day}
-                                        count={more}
-                                        spans={() => spansOnDay(spans, dayIndex, columnsPerRow)}
-                                        {eventProps}
-                                        {selectedEventId}
-                                        {scheduler}
-                                        {snippets}
-                                        {detailPopover}
-                                        {onDeleteEvent}
-                                        {onOpenEvent}
-                                        {onSelectEvent}
-                                        class={compact ? classes.moreCompact() : ''}
-                                    />
+                                {#if snippets.cell}
+                                    {@render snippets.cell(cellProps(day))}
                                 {/if}
                             </div>
-                            {#if snippets.cell}
-                                {@render snippets.cell(cellProps(day))}
-                            {/if}
-                        </div>
-                    {/each}
-                </div>
+                        {/each}
+                    </div>
 
-                <div
-                    class={classes.events()}
-                    style:grid-template-columns={columnTemplate}
-                    style:grid-template-rows="repeat({maxLanes}, {LANE_HEIGHT}px)"
-                    style:top="{HEADER_HEIGHT}px"
-                >
-                    {#each visible.filter((span) => span.row === row) as span (span.event.id)}
-                        <div
-                            class={classes.event({
-                                class: [
-                                    draggable(span.event),
-                                    span.event.id === draggingId ? classes.eventLifted() : ''
-                                ]
-                            })}
-                            style:grid-column="{span.startColumn + 1} / {span.endColumn + 1}"
-                            style:grid-row={span.lane + 1}
-                            data-sch-event={span.event.id}
-                            {@attach interactions.event(span)}
-                        >
-                            <EventPopover
-                                event={span.event}
-                                {scheduler}
-                                enabled={detailPopover}
-                                detail={snippets.detail}
-                                onDelete={onDeleteEvent}
-                                onOpen={onOpenEvent}
-                                onSelect={onSelectEvent}
+                    <div
+                        class={classes.events()}
+                        style:grid-template-columns={columnTemplate}
+                        style:grid-template-rows="repeat({printedLanes?.[row] || maxLanes}, {LANE_HEIGHT}px)"
+                        style:top="{HEADER_HEIGHT}px"
+                    >
+                        {#each visible.filter((span) => span.row === row) as span (span.event.id)}
+                            <div
+                                class={classes.event({
+                                    class: [
+                                        draggable(span.event),
+                                        span.event.id === draggingId ? classes.eventLifted() : ''
+                                    ]
+                                })}
+                                style:grid-column="{span.startColumn + 1} / {span.endColumn + 1}"
+                                style:grid-row={span.lane + 1}
+                                data-sch-event={span.event.id}
+                                {@attach interactions.event(span)}
                             >
-                                {#snippet children(trigger)}
-                                    {#if snippets.event}
-                                        <EventTrigger
-                                            snippet={snippets.event}
-                                            props={eventProps(span)}
-                                            {trigger}
-                                        />
-                                    {:else}
-                                        <EventChip
-                                            {...trigger}
-                                            event={span.event}
-                                            color={eventColor(span.event, scheduler.calendars)}
-                                            position={span}
-                                            variant="solid"
-                                            size="sm"
-                                            locale={scheduler.locale}
-                                            hour12={scheduler.hour12}
-                                            selected={selectedEventId === span.event.id}
-                                            dragging={draggingId === span.event.id}
-                                            showTime={!compact}
-                                        />
-                                    {/if}
-                                {/snippet}
-                            </EventPopover>
-                        </div>
-                    {/each}
+                                <EventPopover
+                                    event={span.event}
+                                    {scheduler}
+                                    enabled={detailPopover}
+                                    detail={snippets.detail}
+                                    onDelete={onDeleteEvent}
+                                    onOpen={onOpenEvent}
+                                    onSelect={onSelectEvent}
+                                >
+                                    {#snippet children(trigger)}
+                                        {#if snippets.event}
+                                            <EventTrigger
+                                                snippet={snippets.event}
+                                                props={eventProps(span)}
+                                                {trigger}
+                                            />
+                                        {:else}
+                                            <EventChip
+                                                {...trigger}
+                                                event={span.event}
+                                                color={eventColor(span.event, scheduler.calendars)}
+                                                position={span}
+                                                variant="solid"
+                                                size="sm"
+                                                locale={scheduler.locale}
+                                                hour12={scheduler.hour12}
+                                                selected={selectedEventId === span.event.id}
+                                                dragging={draggingId === span.event.id}
+                                                showTime={!compact}
+                                            />
+                                        {/if}
+                                    {/snippet}
+                                </EventPopover>
+                            </div>
+                        {/each}
+                    </div>
                 </div>
-            </div>
-        {/each}
-        {#each ghosts as span, index (`${span.event.id}:${index}`)}
-            <div
-                class={classes.ghost()}
-                style:top="{ghostTop(span)}px"
-                style:height="{LANE_HEIGHT}px"
-                style:inset-inline-start="{(span.startColumn * 100) / columnsPerRow}%"
-                style:width="{((span.endColumn - span.startColumn) * 100) / columnsPerRow}%"
-                data-sch-ghost
-            >
-                <EventChip
-                    event={span.event}
-                    color={refused ? 'error' : eventColor(span.event, scheduler.calendars)}
-                    position={span}
-                    variant="solid"
-                    size="sm"
-                    class={classes.ghostChip({ refused })}
-                    locale={scheduler.locale}
-                    hour12={scheduler.hour12}
-                />
-            </div>
-        {/each}
+            {/each}
+            {#each ghosts as span, index (`${span.event.id}:${index}`)}
+                <div
+                    class={classes.ghost()}
+                    style:top="{ghostTop(span)}px"
+                    style:height="{LANE_HEIGHT}px"
+                    style:inset-inline-start="{(span.startColumn * 100) / columnsPerRow}%"
+                    style:width="{((span.endColumn - span.startColumn) * 100) / columnsPerRow}%"
+                    data-sch-ghost
+                >
+                    <EventChip
+                        event={span.event}
+                        color={refused ? 'error' : eventColor(span.event, scheduler.calendars)}
+                        position={span}
+                        variant="solid"
+                        size="sm"
+                        class={classes.ghostChip({ refused })}
+                        locale={scheduler.locale}
+                        hour12={scheduler.hour12}
+                    />
+                </div>
+            {/each}
+        </div>
     </div>
 </div>

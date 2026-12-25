@@ -23,7 +23,7 @@
 
 <div
     class={classes.resourceHeader()}
-    style:grid-template-columns={splitHeaderColumns(columns.length)}
+    style:grid-template-columns={splitHeaderColumns(columns.length, scheduler.printing)}
     style:min-width={splitWidth(columns.length)}
     data-sch-resource-headers
 >

@@ -14,7 +14,7 @@ function mount(props: Record<string, unknown>, width: number, height: number) {
 const layout = () => wait(80)
 
 const weekdays = (container: Element) =>
-    [...container.querySelectorAll('[data-sch-month-grid] > :first-child > *')].map((cell) =>
+    [...container.querySelectorAll('[data-sch-weekdays] > *')].map((cell) =>
         cell.textContent?.trim()
     )
 

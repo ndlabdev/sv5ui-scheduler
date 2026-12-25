@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { at } from '../../../../tests/fixtures/layout.js'
 import { rowOffsets } from '../../../core/layout/row-window.js'
 import { createTimeScale } from '../../../core/time/scale.js'
-import { closedBlocks, focusBlock, hourTicks, mountedRows, openingPart } from './timeline-grid.js'
+import {
+    closedBlocks,
+    focusBlock,
+    hourTicks,
+    mountedRows,
+    openingPart,
+    printedTickStep
+} from './timeline-grid.js'
 
 const scale = createTimeScale({ slotMinutes: 60, startHour: 8, endHour: 18 })
 const hours = { start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[] }
@@ -24,6 +31,11 @@ describe('mountedRows', () => {
         expect(new Set(mounted).size).toBe(mounted.length)
     })
 
+    it('mounts every row while printing', () => {
+        const input = { offsets, scrollTop: 2000, height: 500, pinned: [], printing: true }
+        expect(mountedRows(input)).toHaveLength(100)
+    })
+
     it('mounts nothing without rows', () => {
         expect(mountedRows({ offsets: [0], scrollTop: 0, height: 500, pinned: [0] })).toEqual([])
     })
@@ -36,6 +48,15 @@ describe('axis parts', () => {
         const ticks = hourTicks(wide, 'en-US', undefined)
         expect(ticks.map(({ key }) => key)).toEqual([0, 4, 8, 12, 16, 20])
         expect(ticks[1].left).toBeCloseTo(4 / 24)
+    })
+
+    it('prints fewer hours the more days share the page, and none without room', () => {
+        const whole = createTimeScale({ slotMinutes: 60 })
+        expect([1, 7].map((days) => printedTickStep(whole, days))).toEqual([2, 12])
+        const work = createTimeScale({ slotMinutes: 60, startHour: 7, endHour: 20 })
+        const step = printedTickStep(work, 7)
+        expect(hourTicks(work, 'en-US', undefined, step).map(({ key }) => key)).toEqual([7])
+        expect(printedTickStep(work, 1)).toBe(1)
     })
 
     it('shades the closed hours of a day, and closed days entirely', () => {

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Scheduler**: a readable page from `window.print()`. Every view prints its whole range in light colours with its title, without scroll bars, controls, sidebar or open panels. The month prints every event, the timelines print every row, and headers appear again on the next sheet. The `printTitle` slot styles the title on paper. ([#99](https://github.com/ndlabdev/sv5ui-scheduler/pull/99))
+- **Views**: `printing` on the `scheduler` context is `true` while the page is printed, for views of your own. ([#99](https://github.com/ndlabdev/sv5ui-scheduler/pull/99))
 - **Scheduler**: undo and redo. `historyLimit` sets how many of the user's changes are kept, `undo()` and `redo()` are on the component, and Ctrl or Cmd + Z works in the grid, with Shift for redo. An undo is saved through `onMutate` like any other change, puts back only the fields the change touched and never overwrites a newer change from elsewhere. Off by default. ([#98](https://github.com/ndlabdev/sv5ui-scheduler/pull/98))
 - **Mutations**: `origin` tells an undo or a redo from a change the user made. ([#98](https://github.com/ndlabdev/sv5ui-scheduler/pull/98))
 - **Snippets**: `toolbar` receives `undo`, `redo`, `canUndo` and `canRedo`, and `toolbarActions` now receives the same argument as `toolbar`. ([#98](https://github.com/ndlabdev/sv5ui-scheduler/pull/98))

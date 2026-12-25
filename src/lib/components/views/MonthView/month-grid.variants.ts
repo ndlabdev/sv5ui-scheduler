@@ -4,22 +4,26 @@ export const monthGridVariants = tv({
     slots: {
         root: [
             'bg-surface text-on-surface @container flex h-full min-h-0 flex-col overflow-hidden',
+            'print:table print:h-auto print:w-full print:table-fixed print:overflow-visible',
             'data-[sch-gesture=move]:**:cursor-grabbing data-[sch-gesture=move]:cursor-grabbing',
             'data-sch-refused:cursor-not-allowed! data-sch-refused:**:cursor-not-allowed!'
         ],
+        headerGroup: 'contents print:table-header-group print:break-inside-avoid',
+        bodyGroup: 'contents print:table-row-group',
         header: 'border-outline-variant/60 grid shrink-0 border-b',
         weekday: [
             'text-on-surface-variant truncate px-3 py-2 text-start text-[11px] font-semibold tracking-wider uppercase',
             '@max-md:px-1 @max-md:text-center @max-md:text-[10px]'
         ],
-        body: 'relative grid min-h-0 flex-1 overflow-y-auto select-none focus-visible:outline-none',
-        row: 'relative grid min-h-0',
+        body: 'relative grid min-h-0 flex-1 overflow-y-auto select-none focus-visible:outline-none print:overflow-visible',
+        row: 'relative grid min-h-0 print:break-inside-avoid',
         cells: 'grid min-h-0',
         cell: 'border-outline-variant/60 relative flex min-w-0 flex-col overflow-hidden border-e border-b p-1.5',
         cellLast: 'border-e-0',
         cellHoliday: 'bg-surface-container-low/70',
         cellTodayColumn: 'bg-primary/5',
-        cellFocus: 'ring-primary ring-inset [[role=application]:focus-visible_&]:ring-2',
+        cellFocus:
+            'ring-primary ring-inset [[role=application]:focus-visible_&]:ring-2 print:ring-0!',
         cellHeader: 'relative z-10 flex shrink-0 items-start justify-between gap-1',
         cellLead: 'flex min-w-0 items-center gap-1',
         weekNumber:

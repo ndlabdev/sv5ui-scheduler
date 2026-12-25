@@ -165,3 +165,9 @@ function overlaps(a: Span, b: Span): boolean {
 function startMs(span: { readonly event: SchedulerEvent }): number {
     return span.event.start.toDate().getTime()
 }
+
+export function lanesByRow(spans: readonly SpanPosition[], rowCount: number): number[] {
+    const lanes = Array.from({ length: rowCount }, () => 0)
+    for (const { row, lane } of spans) lanes[row] = Math.max(lanes[row], lane + 1)
+    return lanes
+}

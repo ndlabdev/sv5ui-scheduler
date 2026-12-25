@@ -18,6 +18,9 @@ export const LABEL_WIDTH = 208
 export const COMPACT_LABEL_WIDTH = 112
 export const FALLBACK_HEIGHT = 640
 
+const PRINTED_AXIS_WIDTH = 480
+const TICK_WIDTH = 34
+const TICK_STEPS: readonly number[] = [1, 2, 3, 4, 6, 12]
 const LANE_PITCH = LANE_HEIGHT + 4
 const ROW_PADDING = 8
 const WINDOW_MARGIN = 240
@@ -112,11 +115,19 @@ export interface MountedInput {
     scrollTop: number
     height: number
     pinned: readonly number[]
+    printing?: boolean
 }
 
-export function mountedRows({ offsets, scrollTop, height, pinned }: MountedInput): number[] {
+export function mountedRows({
+    offsets,
+    scrollTop,
+    height,
+    pinned,
+    printing
+}: MountedInput): number[] {
     const rowCount = offsets.length - 1
     if (rowCount === 0) return []
+    if (printing) return Array.from({ length: rowCount }, (_, row) => row)
     const { first, last } = rowsBetween(
         offsets,
         scrollTop - WINDOW_MARGIN,
@@ -138,21 +149,32 @@ export function dayPart(minutes: number, scale: TimeScale): number {
     return Math.min(Math.max((minutes - first) / length, 0), 1)
 }
 
+export function slotsPerDay(scale: TimeScale): number {
+    return ((scale.endHour - scale.startHour) * MINUTES_PER_HOUR) / scale.slotMinutes
+}
+
 export function slotLines(scale: TimeScale, unit: TimelineUnit, rtl: boolean): string | undefined {
     if (unit === 'day') return undefined
-    const slots = ((scale.endHour - scale.startHour) * MINUTES_PER_HOUR) / scale.slotMinutes
-    const slot = `${100 / slots}%`
+    const slot = `${100 / slotsPerDay(scale)}%`
     const line = 'color-mix(in oklab, var(--color-outline-variant) 35%, transparent)'
     return `repeating-linear-gradient(to ${rtl ? 'left' : 'right'}, transparent 0 calc(${slot} - 1px), ${line} calc(${slot} - 1px) ${slot})`
+}
+
+export function printedTickStep({ startHour, endHour }: TimeScale, dayCount: number): number {
+    const hours = endHour - startHour
+    const perDay = PRINTED_AXIS_WIDTH / dayCount / TICK_WIDTH
+    return TICK_STEPS.find((step) => hours / step <= perDay) ?? hours
 }
 
 export function hourTicks(
     scale: TimeScale,
     locale: string,
-    hour12: boolean | undefined
+    hour12: boolean | undefined,
+    minStep = 1
 ): AxisTick[] {
-    const step = Math.max(Math.round(scale.slotMinutes / MINUTES_PER_HOUR), 1)
-    const count = Math.ceil((scale.endHour - scale.startHour) / step)
+    const step = Math.max(Math.round(scale.slotMinutes / MINUTES_PER_HOUR), minStep)
+    const steps = (scale.endHour - scale.startHour) / step
+    const count = step === minStep ? Math.max(Math.floor(steps), 1) : Math.ceil(steps)
     return Array.from({ length: count }, (_, i) => {
         const hour = scale.startHour + i * step
         const clock = parseZonedDateTime(`2000-01-03T${String(hour).padStart(2, '0')}:00[UTC]`)

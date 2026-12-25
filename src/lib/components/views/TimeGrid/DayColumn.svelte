@@ -16,6 +16,7 @@
         COMPACT_HEIGHT,
         TINY_CHIP,
         TINY_HEIGHT,
+        eventHeight,
         offHoursBlocks,
         type DayLayers
     } from './time-grid.js'
@@ -147,7 +148,7 @@
                     ]
                 })}
                 style:top="{position.top}px"
-                style:height="{Math.max(position.height, scale.slotHeight / 2)}px"
+                style:height="{eventHeight(position.height, scale, scheduler.printing)}px"
                 style:inset-inline-start="{position.left * 100}%"
                 style:width="{position.width * 100}%"
                 data-sch-event={position.event.id}
