@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Package**: `sv5ui` 2.12.1 or later is required, for the keyboard and screen reader fixes in its tooltip and popover.
+- **Package**: `sv5ui` 2.12.1 or later is required, for the keyboard and screen reader fixes in its tooltip and popover. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
 - **Types**: `PositionedEvent`, which layouts return and the `event` snippet receives as `position`, has a third kind, `timeline`. Code that handles every kind has to add it. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
 - **Mutations**: a `move` can change `resourceId` in a view split by resource. A handler that sends only the times of a moved event has to send this field too. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Scheduler**: occurrences are no longer read only. `onMutate` can now receive a `create` with `seriesId` and `originalStart`, which the server has to store and return, and changes with `related`. Set `occurrenceEdit={false}` to keep occurrences read only. ([#92](https://github.com/ndlabdev/sv5ui-scheduler/pull/92))
@@ -53,10 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Views**: Firefox draws thin hour lines in the week, day, resource and timeline views. It used to fill the whole grid with the line colour.
-- **Scheduler**: changing `view` while the grid has the focus no longer leaves a focused slot behind in Firefox and Safari.
-- **Scheduler**: on a phone, the view menu shows the whole name of the view, so the three timelines can be told apart.
-- **Accessibility**: the event popover and the list behind the +N link have a name for screen readers, and each button of the popover is one tab stop instead of two.
+- **Views**: Firefox draws thin hour lines in the week, day, resource and timeline views. It used to fill the whole grid with the line colour. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
+- **Scheduler**: changing `view` while the grid has the focus no longer leaves a focused slot behind in Firefox and Safari. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
+- **Scheduler**: on a phone, the view menu shows the whole name of the view, so the three timelines can be told apart. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
+- **Accessibility**: the event popover and the list behind the +N link have a name for screen readers, and each button of the popover is one tab stop instead of two. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
 - **Scheduler**: with an array as `source`, a change made by the user was lost after going to another range and back. ([#101](https://github.com/ndlabdev/sv5ui-scheduler/pull/101))
 - **Scheduler**: the focus stays on the event or in the grid after a change. It used to be lost when an event was deleted or moved to another day, and the next key did nothing. ([#98](https://github.com/ndlabdev/sv5ui-scheduler/pull/98))
 - **Scheduler**: an event held at the edge of the grid keeps scrolling it while the pointer is over the scrollbar. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
