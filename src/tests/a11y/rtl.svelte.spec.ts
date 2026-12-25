@@ -3,7 +3,16 @@ import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
 import { RETURN_ANIMATION_ID } from '../../lib/interactions/engine/motion.js'
 import type { Mutation } from '../../lib/types/mutation.types.js'
-import { ZONE, anchor, column, drag, input, pointAt, settle } from '../fixtures/dom.js'
+import {
+    ZONE,
+    anchor,
+    column,
+    drag,
+    holdAnimations,
+    input,
+    pointAt,
+    settle
+} from '../fixtures/dom.js'
 
 const base = { timeZone: ZONE, date: anchor, weekStartsOn: 1 as const }
 
@@ -30,7 +39,10 @@ async function returningClone(container: Element): Promise<HTMLElement> {
 }
 
 describe('right to left', () => {
-    afterEach(() => document.documentElement.removeAttribute('dir'))
+    afterEach(() => {
+        document.documentElement.removeAttribute('dir')
+        vi.restoreAllMocks()
+    })
 
     it('inherits the direction of the page', () => {
         document.documentElement.setAttribute('dir', 'rtl')
@@ -111,6 +123,7 @@ describe('right to left', () => {
 
     it('fades a failed create out exactly where the chip stood on an RTL page', async () => {
         document.documentElement.setAttribute('dir', 'rtl')
+        holdAnimations()
         let reject!: (reason: unknown) => void
         const { container } = rtl({
             onMutate: () => new Promise<void>((_, r) => (reject = r))

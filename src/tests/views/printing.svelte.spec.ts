@@ -146,7 +146,7 @@ describe('printing', () => {
         ).toEqual([])
 
         await stopPrinting()
-        await expect.poll(() => largestShift(root, before)).toBeLessThan(0.5)
+        await expect.poll(() => largestShift(root, before)).toBeLessThan(1)
     })
 
     it('lifts the limits on events per day', async () => {

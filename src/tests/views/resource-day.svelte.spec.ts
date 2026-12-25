@@ -7,6 +7,8 @@ import { Scheduler, WeekView } from '../../lib/index.js'
 import CreatePanelScheduler from '../fixtures/CreatePanelScheduler.svelte'
 import DragSourceScheduler from '../fixtures/DragSourceScheduler.svelte'
 import {
+    SCROLL_TEST_TIMEOUT,
+    SCROLL_TIMEOUT,
     ZONE,
     anchor,
     centre,
@@ -355,7 +357,9 @@ describe('many columns', () => {
             }
             target.dispatchEvent(pointer('pointerdown', at('r0', 555)))
             target.dispatchEvent(pointer('pointermove', edge))
-            await expect.poll(() => viewport.scrollLeft, { timeout: 5000 }).toBeGreaterThan(300)
+            await expect
+                .poll(() => viewport.scrollLeft, { timeout: SCROLL_TIMEOUT })
+                .toBeGreaterThan(300)
             target.dispatchEvent(pointer('pointermove', edge))
             await frame()
             target.dispatchEvent(pointer('pointerup', edge))
@@ -363,7 +367,8 @@ describe('many columns', () => {
             expect(saved()).toHaveLength(1)
             const landed = Number(saved()[0].after!.resourceId!.slice(1))
             expect(landed).toBeGreaterThan(4)
-        }
+        },
+        SCROLL_TEST_TIMEOUT
     )
 
     it('keeps the focused column in view beside the pinned hours', async () => {

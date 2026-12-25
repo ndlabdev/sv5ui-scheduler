@@ -9,6 +9,8 @@ import CreatePanelScheduler from '../fixtures/CreatePanelScheduler.svelte'
 import DragSourceScheduler from '../fixtures/DragSourceScheduler.svelte'
 import TimelineScheduler from '../fixtures/TimelineScheduler.svelte'
 import {
+    SCROLL_TEST_TIMEOUT,
+    SCROLL_TIMEOUT,
     ZONE,
     anchor,
     centre,
@@ -19,8 +21,8 @@ import {
     pointer,
     press,
     settle,
-    wait,
-    type Point
+    type Point,
+    wait
 } from '../fixtures/dom.js'
 
 const DAY = '2026-09-09'
@@ -606,43 +608,53 @@ describe('many rows', () => {
         expect(mounted(container)).toBeLessThan(25)
     })
 
-    it('keeps a dragged event mounted and scrolls at the bottom edge', async () => {
-        const { event, at, viewport, saved } = await open({
-            resources: crew(200),
-            events: booked,
-            height: 500
-        })
-        const target = event('x')
-        const seen = viewport.getBoundingClientRect()
-        const edge = { clientX: at('r0', '10:00').clientX, clientY: seen.bottom - 6 }
-        target.dispatchEvent(pointer('pointerdown', at('r0', '10:00')))
-        target.dispatchEvent(pointer('pointermove', edge))
-        await expect.poll(() => viewport.scrollTop, { timeout: 5000 }).toBeGreaterThan(900)
-        expect(target.isConnected).toBe(true)
-        target.dispatchEvent(pointer('pointermove', edge))
-        await frame()
-        target.dispatchEvent(pointer('pointerup', edge))
-        await settle()
-        expect(saved()).toHaveLength(1)
-        expect(Number(saved()[0].after!.resourceId!.slice(1))).toBeGreaterThan(20)
-    })
+    it(
+        'keeps a dragged event mounted and scrolls at the bottom edge',
+        async () => {
+            const { event, at, viewport, saved } = await open({
+                resources: crew(200),
+                events: booked,
+                height: 500
+            })
+            const target = event('x')
+            const seen = viewport.getBoundingClientRect()
+            const edge = { clientX: at('r0', '10:00').clientX, clientY: seen.bottom - 6 }
+            target.dispatchEvent(pointer('pointerdown', at('r0', '10:00')))
+            target.dispatchEvent(pointer('pointermove', edge))
+            await expect
+                .poll(() => viewport.scrollTop, { timeout: SCROLL_TIMEOUT })
+                .toBeGreaterThan(900)
+            expect(target.isConnected).toBe(true)
+            target.dispatchEvent(pointer('pointermove', edge))
+            await frame()
+            target.dispatchEvent(pointer('pointerup', edge))
+            await settle()
+            expect(saved()).toHaveLength(1)
+            expect(Number(saved()[0].after!.resourceId!.slice(1))).toBeGreaterThan(20)
+        },
+        SCROLL_TEST_TIMEOUT
+    )
 
-    it('scrolls sideways while an event is held at the end', async () => {
-        const { event, viewport, saved } = await open({ ...later, resources: crew(3) }, 700)
-        const target = event('review')
-        const from = centre(target)
-        const before = viewport.scrollLeft
-        const edge = { ...from, clientX: viewport.getBoundingClientRect().right - 6 }
-        target.dispatchEvent(pointer('pointerdown', from))
-        target.dispatchEvent(pointer('pointermove', edge))
-        await expect
-            .poll(() => viewport.scrollLeft, { timeout: 5000 })
-            .toBeGreaterThan(before + 300)
-        target.dispatchEvent(pointer('pointermove', edge))
-        target.dispatchEvent(pointer('pointerup', edge))
-        await settle()
-        expect(saved()[0].after!.start.day).toBeGreaterThan(17)
-    })
+    it(
+        'scrolls sideways while an event is held at the end',
+        async () => {
+            const { event, viewport, saved } = await open({ ...later, resources: crew(3) }, 700)
+            const target = event('review')
+            const from = centre(target)
+            const before = viewport.scrollLeft
+            const edge = { ...from, clientX: viewport.getBoundingClientRect().right - 6 }
+            target.dispatchEvent(pointer('pointerdown', from))
+            target.dispatchEvent(pointer('pointermove', edge))
+            await expect
+                .poll(() => viewport.scrollLeft, { timeout: SCROLL_TIMEOUT })
+                .toBeGreaterThan(before + 300)
+            target.dispatchEvent(pointer('pointermove', edge))
+            target.dispatchEvent(pointer('pointerup', edge))
+            await settle()
+            expect(saved()[0].after!.start.day).toBeGreaterThan(17)
+        },
+        SCROLL_TEST_TIMEOUT
+    )
 
     it('keeps a focused chip while its row scrolls away', async () => {
         const { event, viewport } = await open({ resources: crew(200), events: booked })
