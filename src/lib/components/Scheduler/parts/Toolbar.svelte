@@ -3,6 +3,7 @@
     import type { Snippet } from 'svelte'
     import { twMerge } from 'tailwind-merge'
     import type { SchedulerLabels } from '../../../types/labels.types.js'
+    import type { ToolbarSnippetProps } from '../../../types/snippet.types.js'
     import { toolbarVariants } from './toolbar.variants.js'
 
     interface Props {
@@ -17,7 +18,8 @@
         onView: (view: string) => void
         onMenu?: () => void
         menuOpen?: boolean
-        actions?: Snippet
+        actions?: Snippet<[ToolbarSnippetProps]>
+        actionProps: ToolbarSnippetProps
     }
 
     let {
@@ -32,7 +34,8 @@
         onView,
         onMenu,
         menuOpen,
-        actions
+        actions,
+        actionProps
     }: Props = $props()
 
     const classes = toolbarVariants()
@@ -131,7 +134,7 @@
         </div>
         {#if actions}
             <div class={classes.actions()} role="group" aria-label={labels.actions}>
-                {@render actions()}
+                {@render actions(actionProps)}
             </div>
         {/if}
     </div>

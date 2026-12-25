@@ -12,6 +12,7 @@ export type LoadResult<T = unknown> =
 export interface SourceLoader<T = unknown> {
     load(range: DateRange): Promise<LoadResult<T>>
     apply(patch: EventPatch<T>): void
+    find(eventId: string): SchedulerEvent<T> | undefined
     invalidate(): void
 }
 
@@ -37,6 +38,9 @@ function createArrayLoader<T>(
         },
         apply() {
             return
+        },
+        find(eventId) {
+            return zoned.normalize(inputs).find(({ id }) => id === eventId)
         },
         invalidate() {
             zoned.clear()
@@ -144,6 +148,10 @@ function createFunctionLoader<T>(
             if (patch.type === 'upsert') inputs.set(patch.event.id, patch.event)
             if (patch.type === 'remove') inputs.delete(patch.eventId)
             if (patch.type !== 'reset') zoned.clear()
+        },
+        find(eventId) {
+            const input = inputs.get(eventId)
+            return input && normalizeEvents([input], timeZone())[0]
         },
         invalidate() {
             inputs.clear()

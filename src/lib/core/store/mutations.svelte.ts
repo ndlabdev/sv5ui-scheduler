@@ -1,5 +1,10 @@
 import type { SchedulerEvent } from '../../types/event.types.js'
-import type { Mutation, MutationHandlers, MutationResult } from '../../types/mutation.types.js'
+import type {
+    Mutation,
+    MutationHandlers,
+    MutationOrigin,
+    MutationResult
+} from '../../types/mutation.types.js'
 import type { TimeZoneId } from '../../types/range.types.js'
 import type { EventStore } from './event-store.svelte.js'
 import { emptyIdSet, withId, withoutId } from '../utils/id-set.js'
@@ -19,13 +24,25 @@ import {
 import { isReplacement, isSameEvent, normalizeEvent } from './normalize.js'
 import { createKeyedQueue, type KeyedQueue } from './queue.js'
 
-export type ChangeRequest<T = unknown> = Omit<Mutation<T>, 'id' | 'related'>
+export type ChangeRequest<T = unknown> = Omit<Mutation<T>, 'id' | 'related' | 'origin'>
 
 export interface MutationRequest<T = unknown> extends ChangeRequest<T> {
     related?: ChangeRequest<T>[]
+    origin?: MutationOrigin
 }
 
 export type MutationOutcome = 'committed' | 'reverted' | 'skipped' | 'kept-server' | 'kept-local'
+
+export interface StartedMutation<T = unknown> {
+    readonly mutation: Mutation<T>
+    readonly outcome: Promise<MutationOutcome>
+}
+
+export interface ReplacedData<T = unknown> {
+    readonly eventId: string
+    readonly from: T | undefined
+    readonly to: T | undefined
+}
 
 export interface MutationPipelineOptions<T = unknown> {
     store: EventStore<T>
@@ -33,6 +50,8 @@ export interface MutationPipelineOptions<T = unknown> {
     handlers: () => MutationHandlers<T>
     willRevert?: (mutation: Mutation<T>) => void
     willKeepServer?: (mutation: Mutation<T>, server: SchedulerEvent<T>) => void
+    onRenamed?: (from: string, to: string) => void
+    onDataReplaced?: (replaced: ReplacedData<T>) => void
 }
 
 interface Save<T> {
@@ -72,8 +91,16 @@ export class MutationPipeline<T = unknown> {
         )
     }
 
-    async commit(request: MutationRequest<T>): Promise<MutationOutcome> {
+    commit(request: MutationRequest<T>): Promise<MutationOutcome> {
+        return this.start(request).outcome
+    }
+
+    start(request: MutationRequest<T>): StartedMutation<T> {
         const mutation = this.#mutationFrom(request)
+        return { mutation, outcome: this.#run(mutation) }
+    }
+
+    async #run(mutation: Mutation<T>): Promise<MutationOutcome> {
         const changes = changesOf(mutation)
         const eventIds = changes.map((change) => change.eventId)
         for (const change of changes) this.#applyOptimistic(change)
@@ -95,13 +122,13 @@ export class MutationPipeline<T = unknown> {
         }
     }
 
-    #mutationFrom({ related, ...request }: MutationRequest<T>): Mutation<T> {
-        const mutation = this.#identify(request)
+    #mutationFrom({ related, origin = 'user', ...request }: MutationRequest<T>): Mutation<T> {
+        const mutation = this.#identify(request, origin)
         if (!related?.length) return mutation
-        return { ...mutation, related: related.map((change) => this.#identify(change)) }
+        return { ...mutation, related: related.map((change) => this.#identify(change, origin)) }
     }
 
-    #identify(request: ChangeRequest<T>): Mutation<T> {
+    #identify(request: ChangeRequest<T>, origin: MutationOrigin): Mutation<T> {
         const eventId = this.#targetOf(request)
         const onto = (event: SchedulerEvent<T>): SchedulerEvent<T> =>
             this.#withStoredSeries(event.id === eventId ? event : { ...event, id: eventId })
@@ -109,6 +136,7 @@ export class MutationPipeline<T = unknown> {
         return {
             ...request,
             id: this.#nextId(),
+            origin,
             eventId,
             before: before && onto(before),
             after: after && onto(after)
@@ -140,6 +168,7 @@ export class MutationPipeline<T = unknown> {
             const result = await handlers.onMutate?.(mutation)
             const outcome = this.#settle(save, result)
             this.#confirmRelated(save)
+            this.#reportEarlierData(save)
             return outcome
         } catch (error) {
             this.#revert(save)
@@ -190,6 +219,7 @@ export class MutationPipeline<T = unknown> {
         for (const event of replacements) {
             this.#store.apply({ type: 'upsert', event: { ...event, seriesId: id } })
         }
+        this.#options.onRenamed?.(previous, id)
     }
 
     #confirm(
@@ -212,6 +242,23 @@ export class MutationPipeline<T = unknown> {
         }
     }
 
+    #reportEarlierData({ mutation, sent, lane }: Save<T>): void {
+        const rebased = changesOf(mutation)
+        for (const [index, { eventId, before, after }] of changesOf(sent).entries()) {
+            const from = before?.data
+            if (before === null || from === after?.data) continue
+            this.#reportData({
+                eventId: currentIdIn(lane, eventId),
+                from,
+                to: rebased[index].before?.data
+            })
+        }
+    }
+
+    #reportData(replaced: ReplacedData<T>): void {
+        if (replaced.from !== replaced.to) this.#options.onDataReplaced?.(replaced)
+    }
+
     #confirmEvent(
         lane: Lane<T>,
         eventId: string,
@@ -224,6 +271,7 @@ export class MutationPipeline<T = unknown> {
             if (current) this.#store.apply({ type: 'remove', eventId })
             return
         }
+        this.#reportData({ eventId, from: shownData, to: after.data })
         const keepsData = after.data === shownData || after.data === current?.data
         if (current && keepsData && isSameEvent(current, after)) return
         this.#store.apply({ type: 'upsert', event: after })

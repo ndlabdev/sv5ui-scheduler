@@ -79,6 +79,10 @@ export const it: SchedulerLabels = {
             `${event.title} non può essere inserito qui: ${REFUSED[reason]}`,
         cancelled: 'Annullato',
         reverted: (event) => `Impossibile salvare ${event.title}, modifica annullata`,
-        conflict: (event) => `${event.title} è stato modificato altrove`
+        conflict: (event) => `${event.title} è stato modificato altrove`,
+        undone: (event) => `Modifica a ${event.title} annullata`,
+        redone: (event) => `Modifica a ${event.title} ripristinata`,
+        outdated: (event) =>
+            `${event.title} è cambiato nel frattempo, non è stato ripristinato nulla`
     }
 }

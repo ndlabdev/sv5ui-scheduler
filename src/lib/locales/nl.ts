@@ -79,6 +79,9 @@ export const nl: SchedulerLabels = {
             `${event.title} kan hier niet worden geplaatst: ${REFUSED[reason]}`,
         cancelled: 'Geannuleerd',
         reverted: (event) => `${event.title} kon niet worden opgeslagen, wijziging teruggedraaid`,
-        conflict: (event) => `${event.title} is elders bijgewerkt`
+        conflict: (event) => `${event.title} is elders bijgewerkt`,
+        undone: (event) => `Wijziging van ${event.title} ongedaan gemaakt`,
+        redone: (event) => `Wijziging van ${event.title} opnieuw uitgevoerd`,
+        outdated: (event) => `${event.title} is intussen gewijzigd, er is niets hersteld`
     }
 }

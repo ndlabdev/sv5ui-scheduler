@@ -80,6 +80,9 @@ export const ru: SchedulerLabels = {
         refused: (event, reason) => `Нельзя разместить ${event.title} здесь: ${REFUSED[reason]}`,
         cancelled: 'Отменено',
         reverted: (event) => `Не удалось сохранить ${event.title}, изменение отменено`,
-        conflict: (event) => `${event.title} изменено в другом месте`
+        conflict: (event) => `${event.title} изменено в другом месте`,
+        undone: (event) => `Отменено изменение: ${event.title}`,
+        redone: (event) => `Повторено изменение: ${event.title}`,
+        outdated: (event) => `${event.title}: событие с тех пор изменилось, ничего не восстановлено`
     }
 }

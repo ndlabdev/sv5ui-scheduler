@@ -23,6 +23,7 @@ const context = { labels: defaultLabels, locale: 'en-US' }
 const mutation = (kind: Mutation['kind'], after: SchedulerEvent | null = event): Mutation => ({
     id: 'm1',
     kind,
+    origin: 'user',
     eventId: 'a',
     before: kind === 'create' ? null : event,
     after

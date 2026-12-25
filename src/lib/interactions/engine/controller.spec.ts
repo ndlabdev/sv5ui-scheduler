@@ -71,6 +71,8 @@ function harness(options: GestureOptions = {}, refusal: PlacementRefusal | null 
         events: [],
         commit: (request) => commits.push(request) > 0,
         checkPlacement: () => refusal,
+        undo: () => false,
+        redo: () => false,
         setPreview: (preview) => void previews.push(preview),
         announce: (message) => void announcements.push(message)
     }

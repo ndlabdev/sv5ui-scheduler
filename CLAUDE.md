@@ -55,7 +55,7 @@ src/lib/
   core/                 pure logic, tested in node
     time/               zone, range, week, format, scale (public TimeScale)
     layout/             overlap, lanes, spans, timegrid, timeline   INTERNAL, never exported
-    store/              event-store, mutations, sources, normalize, filters
+    store/              event-store, mutations, history, sources, normalize, filters
     recurrence/  registry/  a11y/  i18n/  utils/
   interactions/
     engine/             gesture controller, hit test, snapping, pointer, autoscroll, motion

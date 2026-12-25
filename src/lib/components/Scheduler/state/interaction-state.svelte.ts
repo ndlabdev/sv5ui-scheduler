@@ -49,6 +49,8 @@ export interface InteractionStateOptions<T> {
     readonly events: () => readonly SchedulerEvent<T>[]
     readonly commit: (request: MutationRequest<T>) => boolean
     readonly checkPlacement: (request: MutationRequest<T>) => PlacementRefusal | null
+    readonly undo: () => boolean
+    readonly redo: () => boolean
     readonly step: (direction: 1 | -1) => void
     readonly navigate: (date: ZonedDateTime, view?: string) => void
     readonly announce: (message: string) => void
@@ -183,6 +185,8 @@ function createInteractionContext<T>(
         },
         commit: (request) => options.commit(request),
         checkPlacement: (request) => options.checkPlacement(request),
+        undo: () => options.undo(),
+        redo: () => options.redo(),
         setPreview: (next) => state.setPreview(next),
         announce: (message) => options.announce(message)
     }

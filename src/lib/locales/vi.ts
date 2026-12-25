@@ -76,6 +76,9 @@ export const vi: SchedulerLabels = {
         refused: (event, reason) => `Không thể đặt ${event.title} ở đây: ${REFUSED[reason]}`,
         cancelled: 'Đã huỷ',
         reverted: (event) => `Không lưu được ${event.title}, đã hoàn tác`,
-        conflict: (event) => `${event.title} đã bị thay đổi ở nơi khác`
+        conflict: (event) => `${event.title} đã bị thay đổi ở nơi khác`,
+        undone: (event) => `Đã hoàn tác thay đổi của ${event.title}`,
+        redone: (event) => `Đã làm lại thay đổi của ${event.title}`,
+        outdated: (event) => `${event.title} đã thay đổi sau đó nên không khôi phục`
     }
 }

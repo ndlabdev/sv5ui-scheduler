@@ -32,6 +32,7 @@ export type {
     Mutation,
     MutationHandlers,
     MutationKind,
+    MutationOrigin,
     MutationResult
 } from './mutation.types.js'
 

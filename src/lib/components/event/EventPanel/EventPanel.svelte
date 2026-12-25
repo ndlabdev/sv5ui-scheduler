@@ -23,6 +23,7 @@
         detail?: Snippet<[EventDetailSnippetProps<T>]>
         panel?: Snippet<[EventPanelSnippetProps<T>]>
         onClose: () => void
+        onReturnFocus: (event: Event) => void
         onDelete: (eventId: string) => void
         onUpdate: (eventId: string, changes: EventChanges<T>) => boolean
     }
@@ -37,6 +38,7 @@
         detail,
         panel,
         onClose,
+        onReturnFocus,
         onDelete,
         onUpdate
     }: Props = $props()
@@ -76,6 +78,7 @@
     title={event.title}
     portal={false}
     preventScroll={false}
+    onCloseAutoFocus={onReturnFocus}
     ui={{ overlay: overlayClass, content: contentClass }}
     footer={!panel && deletable ? deleteFooter : undefined}
 >

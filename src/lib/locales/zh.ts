@@ -74,6 +74,9 @@ export const zh: SchedulerLabels = {
         refused: (event, reason) => `无法将 ${event.title} 放在此处：${REFUSED[reason]}`,
         cancelled: '已取消',
         reverted: (event) => `无法保存 ${event.title}，已撤销更改`,
-        conflict: (event) => `${event.title} 已在其他地方更新`
+        conflict: (event) => `${event.title} 已在其他地方更新`,
+        undone: (event) => `已撤销对 ${event.title} 的更改`,
+        redone: (event) => `已重做对 ${event.title} 的更改`,
+        outdated: (event) => `${event.title} 之后已被更改，未恢复`
     }
 }

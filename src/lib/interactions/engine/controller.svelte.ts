@@ -44,7 +44,7 @@ export interface CancelOptions {
     readonly stay?: boolean
 }
 
-interface Placing<T> extends Omit<Mutation<T>, 'id'> {
+interface Placing<T> extends Omit<Mutation<T>, 'id' | 'origin'> {
     readonly after: SchedulerEvent<T>
 }
 
@@ -145,7 +145,8 @@ export class GestureController<T = unknown> {
         }
         const context = this.#context()
         if (!context.commit(mutation)) return false
-        const message = announceMutation({ id: '', ...mutation }, announceContextOf(context))
+        const made: Mutation<T> = { id: '', origin: 'user', ...mutation }
+        const message = announceMutation(made, announceContextOf(context))
         if (message) context.announce(message)
         return true
     }

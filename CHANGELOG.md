@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Scheduler**: undo and redo. `historyLimit` sets how many of the user's changes are kept, `undo()` and `redo()` are on the component, and Ctrl or Cmd + Z works in the grid, with Shift for redo. An undo is saved through `onMutate` like any other change, puts back only the fields the change touched and never overwrites a newer change from elsewhere. Off by default.
+- **Mutations**: `origin` tells an undo or a redo from a change the user made.
+- **Snippets**: `toolbar` receives `undo`, `redo`, `canUndo` and `canRedo`, and `toolbarActions` now receives the same argument as `toolbar`.
+- **Interactions**: `InteractionContext` has `undo` and `redo`.
+- **Labels**: `announce.undone`, `announce.redone` and `announce.outdated`, translated in every label pack. A complete label object written by hand has to add them.
 - **iCalendar**: `@sv5ui/scheduler/ical` reads and writes `.ics` files with `parseICalendar` and `toICalendar`, including recurring events, their exceptions and time zones. Events that cannot be read are listed in `skipped` and do not stop the rest. It is a separate entry, so the main one does not grow. ([#97](https://github.com/ndlabdev/sv5ui-scheduler/pull/97))
 - **Scheduler**: the `timeline-day`, `timeline-week` and `timeline-month` views, where time runs sideways and every resource has a row. Events are created, moved to another time or row and resized by pointer, touch and keyboard. Rows grow with the events that share their time, and only the rows near the visible ones are drawn, so hundreds of resources stay fast. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
 - **Scheduler**: resources with children can be collapsed in the timelines, and their row then shows when the children are busy. `collapsedResources` holds the collapsed ids and is bindable. `timelineSlotMinutes` sets the slot size, and the `resourceLabel` snippet draws the start of a row. ([#96](https://github.com/ndlabdev/sv5ui-scheduler/pull/96))
@@ -45,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scheduler**: the focus stays on the event or in the grid after a change. It used to be lost when an event was deleted or moved to another day, and the next key did nothing.
 - **Scheduler**: an event held at the edge of the grid keeps scrolling it while the pointer is over the scrollbar. ([#95](https://github.com/ndlabdev/sv5ui-scheduler/pull/95))
 - **Scheduler**: a drag goes on when `events` is refreshed meanwhile, and is saved once, where the pointer is released. It used to end and be saved half way. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
 - **Scheduler**: a drag that is taken away, by `pointercancel`, by a change of view or by removing the scheduler, puts the event back and saves nothing. ([#94](https://github.com/ndlabdev/sv5ui-scheduler/pull/94))
