@@ -91,8 +91,8 @@ export type ICalendarFields<T = unknown> = Partial<
  */
 export interface ParseICalendarOptions<T = unknown> {
     /**
-     * Zone of times that name none and of all-day events. Use the one the
-     * scheduler shows.
+     * Zone of all-day events, and of times that name none in a file that does
+     * not name its own either. Use the one the scheduler shows.
      */
     timeZone: TimeZoneId
 

@@ -1,5 +1,7 @@
 import type { SchedulerEvent } from '../types/event.types.js'
 import { occurrenceId } from '../core/recurrence/expand.js'
+import { instant } from '../core/recurrence/spans.js'
+import { isAfter } from '../core/time/zone.js'
 import { allOf, firstOf, readComponents, type EventComponent } from './components.js'
 import { readText, readTextList } from './content-lines.js'
 import type {
@@ -30,6 +32,8 @@ type Adjusted = ICalendarIssue<ICalendarAdjustment>
 
 interface Series {
     readonly times: EventTimes | null
+    readonly sequence: number
+    readonly excluded: ReadonlySet<number>
     readonly removed: ReturnType<typeof occurrenceStart>[]
 }
 
@@ -40,8 +44,9 @@ export function parseICalendar<T = unknown>(
     const { limit = DEFAULT_LIMIT, map } = options
     const { events: components, truncated } = readComponents(text, limit)
     const skipped: Skipped[] = []
-    const readings = latestRevisions(readAll(components, options, skipped))
-    const series = collectSeries(readings)
+    const latest = latestRevisions(readAll(components, options, skipped))
+    const series = collectSeries(latest)
+    const readings = latest.filter((reading) => !isOutdated(reading, series.get(reading.uid)))
     const events: SchedulerEvent<T>[] = []
     const adjusted: Adjusted[] = []
 
@@ -59,6 +64,13 @@ export function parseICalendar<T = unknown>(
 
 function inFileOrder<R extends { readonly line: number }>(issues: readonly R[]): R[] {
     return [...issues].sort((a, b) => a.line - b.line)
+}
+
+function isOutdated(reading: EventReading, series: Series | undefined): boolean {
+    if (!reading.replaces || !series?.times || series.sequence <= sequenceOf(reading)) return false
+    const start = occurrenceStart(reading.replaces, series.times)
+    const until = series.times.recurrence?.until
+    return series.excluded.has(instant(start)) || (until !== undefined && isAfter(start, until))
 }
 
 function isRepeating(series: Series | undefined): boolean {
@@ -107,15 +119,20 @@ function isNewer(reading: EventReading, other: EventReading): boolean {
     return sequence === otherSequence ? stamp >= otherStamp : sequence > otherSequence
 }
 
-function revisionOf({ component: { properties } }: EventReading): [number, string] {
+function revisionOf(reading: EventReading): [number, string] {
+    const { properties } = reading.component
+    return [sequenceOf(reading), firstOf(properties, 'DTSTAMP')?.value ?? '']
+}
+
+function sequenceOf({ component: { properties } }: EventReading): number {
     const sequence = Number(firstOf(properties, 'SEQUENCE')?.value)
-    return [Number.isFinite(sequence) ? sequence : 0, firstOf(properties, 'DTSTAMP')?.value ?? '']
+    return Number.isFinite(sequence) ? sequence : 0
 }
 
 function collectSeries(readings: readonly EventReading[]): Map<string, Series> {
     const series = new Map<string, Series>()
-    for (const { uid, times, replaces } of readings) {
-        if (!replaces) series.set(uid, { times, removed: [] })
+    for (const reading of readings) {
+        if (!reading.replaces) series.set(reading.uid, seriesOf(reading))
     }
     for (const { uid, times, replaces } of readings) {
         const owner = series.get(uid)
@@ -123,6 +140,12 @@ function collectSeries(readings: readonly EventReading[]): Map<string, Series> {
         owner.removed.push(occurrenceStart(replaces, owner.times))
     }
     return series
+}
+
+function seriesOf(reading: EventReading): Series {
+    const { times } = reading
+    const excluded = new Set(times?.recurrence?.exDates?.map(instant))
+    return { times, sequence: sequenceOf(reading), excluded, removed: [] }
 }
 
 function schedulerEvent(
@@ -135,7 +158,7 @@ function schedulerEvent(
     if (replaces) {
         event.seriesId = uid
         event.originalStart = occurrenceStart(replaces, owner?.times ?? { start, allDay })
-        event.id = occurrenceId(uid, event.originalStart.toDate().getTime())
+        event.id = occurrenceId(uid, instant(event.originalStart))
     } else if (recurrence) {
         const exDates = [...(recurrence.exDates ?? []), ...(owner?.removed ?? [])]
         event.recurrence = exDates.length > 0 ? { ...recurrence, exDates } : recurrence

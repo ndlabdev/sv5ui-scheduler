@@ -72,6 +72,16 @@ describe('text', () => {
     })
 })
 
+describe('blank lines', () => {
+    it('do not end a folded line', () => {
+        const lines = read('A:one\r\r\n two\r\r\nB:x')
+        expect(lines.map(({ name, value, line }) => [name, value, line])).toEqual([
+            ['A', 'onetwo', 1],
+            ['B', 'x', 5]
+        ])
+    })
+})
+
 describe('foldLine', () => {
     it.each(['x'.repeat(300), 'ü'.repeat(150), '🍲'.repeat(80), `a${'漢'.repeat(100)}`])(
         'keeps every line within 75 octets and every character whole',

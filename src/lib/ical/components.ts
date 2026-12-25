@@ -9,6 +9,7 @@ export interface ZoneComponent {
 
 export interface CalendarComponent {
     name: string | undefined
+    timeZone: string | undefined
     readonly zones: Map<string, ZoneComponent>
 }
 
@@ -27,6 +28,7 @@ export interface FileComponents {
 const CONTAINERS = ['VCALENDAR', 'VEVENT', 'VTIMEZONE']
 const OBSERVANCES = ['STANDARD', 'DAYLIGHT']
 const CALENDAR_NAMES = ['X-WR-CALNAME', 'NAME']
+const CALENDAR_ZONE = 'X-WR-TIMEZONE'
 
 export function readComponents(text: string, limit: number): FileComponents {
     const reader = new ComponentReader()
@@ -73,7 +75,7 @@ class ComponentReader {
             else this.#target.set(line.name, [line])
         } else if (CALENDAR_NAMES.includes(line.name)) {
             this.#calendar.name = readText(line.value).trim() || this.#calendar.name
-        }
+        } else if (line.name === CALENDAR_ZONE) this.#calendar.timeZone = line.value.trim()
     }
 
     #open(name: string, line: number): void {
@@ -108,7 +110,7 @@ class ComponentReader {
 }
 
 function emptyCalendar(): CalendarComponent {
-    return { name: undefined, zones: new Map() }
+    return { name: undefined, timeZone: undefined, zones: new Map() }
 }
 
 export function firstOf(properties: Properties, name: string): ContentLine | undefined {

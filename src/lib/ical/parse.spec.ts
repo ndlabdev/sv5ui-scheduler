@@ -118,6 +118,24 @@ describe('time zones', () => {
         expect(series.adjusted).toMatchObject([{ reason: 'time-zone', detail: 'Custom' }])
     })
 
+    it.each([
+        ['Asia/Tokyo', '2026-09-04T09:00:00+09:00[Asia/Tokyo]'],
+        ['Eastern Standard Time', '2026-09-04T09:00:00-04:00[America/New_York]'],
+        ['Nowhere', '2026-09-04T09:00:00+01:00[Europe/London]'],
+        ['', '2026-09-04T09:00:00+01:00[Europe/London]']
+    ])('reads times without a zone in the one of the calendar, %j', (zone, start) => {
+        const text = calendar([`X-WR-TIMEZONE:${zone}`], ...timed())
+        const { events, adjusted } = parseICalendar(text, LONDON)
+        expect(events[0].start.toString()).toBe(start)
+        expect(adjusted).toEqual([])
+    })
+
+    it('keeps all-day events in the given zone', () => {
+        const text = calendar(['X-WR-TIMEZONE:Asia/Tokyo'], ...event('DTSTART:20260904'))
+        const { events } = parseICalendar(text, LONDON)
+        expect(events[0].start.toString()).toBe('2026-09-04T00:00:00+01:00[Europe/London]')
+    })
+
     it('says when a zone is neither known nor described', () => {
         const { events, adjusted } = read([lines])
         expect(events[0].start.toString()).toBe('2026-09-04T09:00:00+01:00[Europe/London]')
@@ -181,6 +199,13 @@ describe('rules', () => {
         }
     })
 
+    it('reads a count of -1 as none', () => {
+        expect(rule('FREQ=DAILY;COUNT=-1')).toEqual({ freq: 'daily' })
+        const limited = rule('FREQ=DAILY;UNTIL=20260910T080000Z;COUNT=-1')
+        expect(limited?.until?.toAbsoluteString()).toBe('2026-09-10T08:00:00.000Z')
+        expect(limited).not.toHaveProperty('count')
+    })
+
     it('accepts parts that repeat what the start says', () => {
         expect(rule('FREQ=DAILY;BYHOUR=9;BYMINUTE=0;BYSECOND=0')).toEqual({ freq: 'daily' })
     })
@@ -202,7 +227,8 @@ describe('rules', () => {
         'FREQ=SOMETIMES',
         '',
         'FREQ=DAILY;INTERVAL=0',
-        'FREQ=DAILY;COUNT=-1',
+        'FREQ=DAILY;COUNT=0',
+        'FREQ=DAILY;COUNT=-2',
         'FREQ=DAILY;UNTIL=soon',
         'FREQ=YEARLY;BYMONTH=13',
         'FREQ=MONTHLY;BYDAY=0MO',
@@ -281,6 +307,26 @@ describe('changed occurrences', () => {
         ])
         expect(events).toEqual([])
         expect(skipped.map(({ reason }) => reason)).toEqual(['cancelled', 'cancelled'])
+    })
+
+    it.each([
+        ['excludes it', 'RRULE:FREQ=WEEKLY', 'EXDATE:20260911T090000'],
+        ['ends before it', 'RRULE:FREQ=WEEKLY;UNTIL=20260910T000000Z']
+    ])('drops a changed occurrence when a later version of the series %s', (_, ...lines) => {
+        const change = (sequence: number) =>
+            moved('RECURRENCE-ID:20260911T090000', `SEQUENCE:${sequence}`)
+        const later = timed(...lines, 'SEQUENCE:2')
+        const ids = (sequence: number) => read([change(sequence), later]).events.map(({ id }) => id)
+        expect(ids(1)).toEqual(['a'])
+        expect(ids(2)).toEqual(['a@2026-09-11T08:00:00.000Z', 'a'])
+    })
+
+    it('keeps an older change to an occurrence the series still has', () => {
+        const { events } = read([
+            timed('RRULE:FREQ=WEEKLY', 'SEQUENCE:5'),
+            moved('RECURRENCE-ID:20260911T090000', 'SEQUENCE:1')
+        ])
+        expect(events).toHaveLength(2)
     })
 
     it('reports a change to all following occurrences', () => {

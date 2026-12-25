@@ -38,6 +38,7 @@ const DEFAULTS: readonly (readonly [string, string])[] = [
     ['SKIP', 'OMIT']
 ]
 const MONDAY: WeekDay = 1
+const UNSET = '-1'
 const WHOLE_NUMBER = /^[+-]?\d{1,9}$/
 
 export interface RuleContext {
@@ -91,7 +92,7 @@ function requireRepresentable(parts: Parts, { start, allDay }: RuleContext): voi
 
 function readCount(parts: Parts, part: string): number | undefined {
     const value = parts.get(part)
-    if (value === undefined) return undefined
+    if (value === undefined || value === UNSET) return undefined
     if (!WHOLE_NUMBER.test(value) || Number(value) < 1) {
         throw new UnreadableError('invalid', `${part}=${value}`)
     }

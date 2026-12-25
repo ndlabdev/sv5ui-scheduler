@@ -125,6 +125,12 @@ describe('readDefinition', () => {
         expect(offsetAt(at('2026-03-01T02:00'))).toBe(1.5 * HOUR)
     })
 
+    it('changes at midnight when only a day is written', () => {
+        const { offsetAt } = definition(observance('DTSTART;VALUE=DATE:20260301', ...offsets))
+        expect(offsetAt(at('2026-02-28T23:59'))).toBe(0)
+        expect(offsetAt(at('2026-03-01T00:00'))).toBe(1.5 * HOUR)
+    })
+
     it('reads week days written with a list of month days', () => {
         const { offsetAt } = definition([
             'BEGIN:VTIMEZONE',
