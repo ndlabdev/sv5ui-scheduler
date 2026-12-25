@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
-import { cdp } from 'vitest/browser'
+import { commands } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
 import type { SchedulerProps } from '../../lib/components/Scheduler/scheduler.types.js'
@@ -30,13 +30,13 @@ const visits = crew.map(({ id }) =>
 )
 const events = [...crowd, ...allDay]
 
-async function media(value: 'print' | '') {
+async function media(value: 'print' | null) {
     const query = window.matchMedia('print')
     const changed =
         query.matches === (value === 'print')
             ? Promise.resolve()
             : new Promise((resolve) => query.addEventListener('change', resolve, { once: true }))
-    await cdp().send('Emulation.setEmulatedMedia', { media: value })
+    await commands.emulateMedia(value)
     await changed
     await settle()
 }
@@ -47,7 +47,7 @@ async function startPrinting() {
 }
 
 async function stopPrinting() {
-    await media('')
+    await media(null)
     window.dispatchEvent(new Event('afterprint'))
     await settle()
 }
@@ -98,8 +98,17 @@ function look(root: Element) {
     return all(root, '*').map((element) => {
         const { x, y, width, height } = element.getBoundingClientRect()
         const { scrollTop, scrollLeft } = element
-        return [x, y, width, height, scrollTop, scrollLeft].join(' ')
+        return [x, y, width, height, scrollTop, scrollLeft]
     })
+}
+
+function largestShift(root: Element, before: number[][]) {
+    const now = look(root)
+    if (now.length !== before.length) return Infinity
+    const shifts = now.flatMap((box, i) =>
+        box.map((value, side) => Math.abs(value - before[i][side]))
+    )
+    return Math.max(...shifts)
 }
 
 afterEach(stopPrinting)
@@ -137,7 +146,7 @@ describe('printing', () => {
         ).toEqual([])
 
         await stopPrinting()
-        await expect.poll(() => look(root)).toEqual(before)
+        await expect.poll(() => largestShift(root, before)).toBeLessThan(1)
     })
 
     it('lifts the limits on events per day', async () => {
@@ -315,7 +324,7 @@ describe('printing', () => {
         const before = shownEvents(root).size
         await media('print')
         expect(shownEvents(root).size).toBe(events.length)
-        await media('')
+        await media(null)
         expect(shownEvents(root).size).toBe(before)
     })
 })

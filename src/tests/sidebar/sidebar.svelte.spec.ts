@@ -1,8 +1,8 @@
 import { createRawSnippet } from 'svelte'
-import axe from 'axe-core'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { DateNavigator, Scheduler } from '../../lib/index.js'
+import { audit } from '../fixtures/audit.js'
 import SidebarScheduler from '../fixtures/SidebarScheduler.svelte'
 import { userEvent } from 'vitest/browser'
 import { ZONE, anchor, centre, column, drag, input, pointer, wait } from '../fixtures/dom.js'
@@ -96,24 +96,19 @@ describe('Scheduler sidebar', () => {
         const root = screen.container
         await settle()
         const full = sidebar(root)!.getBoundingClientRect().width
+        const width = () => sidebar(root)?.getBoundingClientRect().width ?? 0
+        const isMidway = () => width() > 0 && width() < full
         menu(root).click()
-        await wait(90)
-        const closing = sidebar(root)
-        expect(closing).not.toBeNull()
-        const midway = closing!.getBoundingClientRect().width
-        expect(midway).toBeGreaterThan(0)
-        expect(midway).toBeLessThan(full)
-        const inner = closing!.querySelector<HTMLElement>(
+        await vi.waitUntil(isMidway, { interval: 5 })
+        const inner = sidebar(root)!.querySelector<HTMLElement>(
             '[data-sch-default-sidebar], [data-probe-docked]'
         )!
-        expect(inner.getBoundingClientRect().width).toBeGreaterThan(midway)
+        expect(inner.getBoundingClientRect().width).toBeGreaterThan(width())
         await expect.poll(() => sidebar(root)).toBeNull()
 
         menu(root).click()
-        await wait(90)
-        const opening = sidebar(root)!.getBoundingClientRect().width
-        expect(opening).toBeLessThan(full)
-        await expect.poll(() => sidebar(root)!.getBoundingClientRect().width).toBe(full)
+        await vi.waitUntil(isMidway, { interval: 5 })
+        await expect.poll(width).toBe(full)
     })
 
     it('snaps without sliding when the user asks for reduced motion', async () => {
@@ -286,14 +281,6 @@ describe('selected day sync', () => {
 })
 
 describe('sidebar accessibility', () => {
-    const audit = async (target: Element) => {
-        const result = await axe.run(target, {
-            resultTypes: ['violations'],
-            rules: { region: { enabled: false } }
-        })
-        return result.violations.map((violation) => violation.id)
-    }
-
     it('is clean when docked and inside the slide-over', async () => {
         const docked = render(SidebarScheduler, {
             props: { date: anchor, events: [input('a', '2026-09-09T09:00', '2026-09-09T10:00')] }
@@ -451,11 +438,7 @@ describe('built-in sidebar', () => {
         const panel = document.querySelector('[role="dialog"] [data-sch-default-sidebar]')
         expect(panel).not.toBeNull()
         expect(panel!.querySelector('[data-sch-calendar-list]')).not.toBeNull()
-        const result = await axe.run(document.body, {
-            resultTypes: ['violations'],
-            rules: { region: { enabled: false } }
-        })
-        expect(result.violations.map((violation) => violation.id)).toEqual([])
+        expect(await audit(document.body)).toEqual([])
     })
 
     it('scrolls the docked panel inside the sv5ui ScrollArea, not the aside itself', async () => {
@@ -484,10 +467,6 @@ describe('built-in sidebar', () => {
 
     it('has no axe violations when docked', async () => {
         const { container } = await boot()
-        const result = await axe.run(container, {
-            resultTypes: ['violations'],
-            rules: { region: { enabled: false } }
-        })
-        expect(result.violations.map((violation) => violation.id)).toEqual([])
+        expect(await audit(container)).toEqual([])
     })
 })

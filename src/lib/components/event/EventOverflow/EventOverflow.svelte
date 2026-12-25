@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
     import type { ZonedDateTime } from '@internationalized/date'
+    import { Button } from 'sv5ui'
     import type { ClassNameValue } from 'tailwind-merge'
     import { eventColor } from '../../../core/store/filters.js'
     import { isoDate } from '../../../core/time/day-flags.js'
@@ -45,28 +46,32 @@
     }: Props = $props()
 
     const classes = eventOverflowVariants()
+    const heading = $derived(formatPopoverDay(day, scheduler.locale))
 </script>
 
 <AnchoredPopover
+    label={heading}
     side="bottom"
     align="end"
     class={classes.trigger({ class: className })}
     contentClass={classes.panel()}
 >
     {#snippet trigger(props)}
-        <button
+        <Button
             {...props}
-            type="button"
+            variant="ghost"
+            color="surface"
+            size="xs"
             class={classes.more()}
             data-sch-more={isoDate(day)}
             aria-label={scheduler.labels.more(count)}
         >
             +{count}
-        </button>
+        </Button>
     {/snippet}
     {#snippet panel()}
         <p class={classes.title()}>
-            {formatPopoverDay(day, scheduler.locale)}
+            {heading}
         </p>
         <div class={classes.list()} data-sch-more-list={isoDate(day)}>
             {#each spans() as span (span.event.id)}

@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-    import { ScrollArea } from 'sv5ui'
+    import { Badge, ScrollArea } from 'sv5ui'
     import { untrack } from 'svelte'
     import { columnIndexOf } from '../../../core/layout/columns.js'
     import { eventColor } from '../../../core/store/filters.js'
@@ -309,14 +309,16 @@
             </ScrollArea>
             {#if positioned.length === 0 && !loading}
                 <div class={classes.emptyLayer()}>
-                    <div
-                        class={snippets.empty ? classes.emptyCustom() : classes.empty()}
-                        data-sch-empty
-                    >
+                    <div class={classes.emptyBody()} data-sch-empty>
                         {#if snippets.empty}
                             {@render snippets.empty({ view, range })}
                         {:else}
-                            {scheduler.labels.noEvents}
+                            <Badge
+                                color="surface"
+                                variant="soft"
+                                label={scheduler.labels.noEvents}
+                                class={classes.empty()}
+                            />
                         {/if}
                     </div>
                 </div>

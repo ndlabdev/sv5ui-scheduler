@@ -81,8 +81,8 @@ export const timelineGridVariants = tv({
         now: 'bg-error absolute inset-y-0 z-20 w-px print:hidden',
         emptyLayer:
             'pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4',
-        empty: 'bg-surface-container-high text-on-surface-variant rounded-full px-3 py-1 text-xs whitespace-nowrap',
-        emptyCustom: 'max-h-full max-w-full'
+        empty: 'bg-surface-container-high text-on-surface-variant rounded-full px-3 font-normal',
+        emptyBody: 'max-h-full max-w-full'
     },
     variants: {
         refused: {

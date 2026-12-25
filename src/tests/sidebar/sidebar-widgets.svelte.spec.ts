@@ -1,8 +1,8 @@
-import axe from 'axe-core'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import type { Mutation } from '../../lib/types/mutation.types.js'
+import { audit } from '../fixtures/audit.js'
 import SidebarWidgets from '../fixtures/SidebarWidgets.svelte'
 import {
     anchor,
@@ -93,8 +93,8 @@ describe('DragSourceList with the scheduler', () => {
             'Dentist 1h 30m',
             'Call the bank'
         ])
-        expect(rows[0].querySelector('span')!.className).toContain('bg-success')
-        expect(rows[1].querySelector('span')!.className).toContain('bg-error')
+        expect(rows[0].querySelector('.bg-success')).not.toBeNull()
+        expect(rows[1].querySelector('.bg-error')).not.toBeNull()
     })
 
     it('creates an event with the item data where it is dropped', async () => {
@@ -125,10 +125,6 @@ describe('sidebar widgets accessibility', () => {
     it('has no axe violations', async () => {
         const { container } = mount()
         await settle()
-        const result = await axe.run(container, {
-            resultTypes: ['violations'],
-            rules: { region: { enabled: false } }
-        })
-        expect(result.violations.map((violation) => violation.id)).toEqual([])
+        expect(await audit(container)).toEqual([])
     })
 })

@@ -74,7 +74,11 @@ export function keyboardInteraction<T>(controller: GestureController<T>): Intera
             useEventListener(node.ownerDocument, 'pointerdown', () => edit.leave(), {
                 capture: true
             })
-            return edit.mount({ context, node, target })
+            const unmountEdit = edit.mount({ context, node, target })
+            return () => {
+                unmountEdit()
+                dropFocusWith(target, context)
+            }
         },
         attachEvent: (context, position) => (node) => {
             useEventListener(node, 'keydown', (event) => {
@@ -99,6 +103,13 @@ function stepHistory<T>(event: KeyboardEvent, context: InteractionContext<T>): b
     const isShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && isLetter(event, UNDO)
     if (!isShortcut || event.defaultPrevented || isTextField(event.target)) return false
     return event.shiftKey ? context.redo() : context.undo()
+}
+
+function dropFocusWith<T>(target: HTMLElement, context: InteractionContext<T>): void {
+    const held = context.focus
+    queueMicrotask(() => {
+        if (!target.isConnected && context.focus === held) context.setFocus(null)
+    })
 }
 
 function keepFocus(target: HTMLElement): void {

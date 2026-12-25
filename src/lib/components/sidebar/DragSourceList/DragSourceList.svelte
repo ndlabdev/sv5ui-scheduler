@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts" generics="T">
+    import { Button } from 'sv5ui'
     import type { EventColor } from '../../../types/event.types.js'
     import { getComponentConfig } from '../../../config/config.js'
     import { defaultLabels } from '../../../core/i18n/labels.js'
@@ -65,7 +66,14 @@
         {#each items as item, index (item.id ?? index)}
             {@const color = eventColor(item, calendars)}
             <li>
-                <button type="button" class={classes.item} {@attach dragSource(() => item)}>
+                <Button
+                    variant="outline"
+                    color="surface"
+                    size="sm"
+                    class={classes.item}
+                    ui={{ label: slots.content() }}
+                    {@attach dragSource(() => item)}
+                >
                     {#if itemSnippet}
                         {@render itemSnippet({ item, color })}
                     {:else}
@@ -77,7 +85,7 @@
                             </span>
                         {/if}
                     {/if}
-                </button>
+                </Button>
             </li>
         {/each}
     </ul>

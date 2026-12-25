@@ -133,6 +133,7 @@ describe('dropping and creating in the all-day row', () => {
         area.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
         await wait(60)
         const bar = container.querySelector<HTMLElement>('[data-scroll-area-scrollbar]')!
+        bar.setPointerCapture = () => {}
         const from = centre(bar)
         bar.dispatchEvent(pointer('pointerdown', from))
         bar.dispatchEvent(pointer('pointermove', { ...from, clientY: from.clientY + 80 }))

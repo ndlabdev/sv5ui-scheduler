@@ -55,7 +55,7 @@ In the stylesheet your app already imports:
 @import '@sv5ui/scheduler/theme.css';
 ```
 
-The second line lets Tailwind see the classes inside the package; it needs Tailwind imported by the same stylesheet, which `sv5ui/theme.css` does. Add `<ThemeMode />` from `sv5ui` (2.8.0 or later) to your root layout for dark mode, as sv5ui describes. On sv5ui 2.7, use `<ModeWatcher />` from `mode-watcher` instead; sv5ui 3 no longer installs that package.
+The second line lets Tailwind see the classes inside the package; it needs Tailwind imported by the same stylesheet, which `sv5ui/theme.css` does. Add `<ThemeMode />` from `sv5ui` to your root layout for dark mode, as sv5ui describes.
 
 ```svelte
 <div class="flex h-dvh flex-col">
@@ -456,13 +456,15 @@ After M or R, the arrow keys, Home, End, Page Up and Page Down change the event,
 
 ## Requirements
 
-| Peer          | Version              |
-| ------------- | -------------------- |
-| `svelte`      | `^5.34.0`            |
-| `tailwindcss` | `^4.0.0`             |
-| `sv5ui`       | `^2.7.0` or `^3.0.0` |
+| Peer          | Version               |
+| ------------- | --------------------- |
+| `svelte`      | `^5.34.0`             |
+| `tailwindcss` | `^4.0.0`              |
+| `sv5ui`       | `^2.12.1` or `^3.0.0` |
 
 `@internationalized/date`, `tailwind-variants` and `tailwind-merge` come with the package. Add `@internationalized/date` to your own dependencies only if your code builds or types `ZonedDateTime` values; under pnpm a transitive package cannot be imported.
+
+Every change is tested in Chromium, Firefox and WebKit, the engine of Safari. The oldest browsers it runs in are those of Tailwind CSS 4: Chrome 111, Safari 16.4 and Firefox 128.
 
 ## Contributing
 

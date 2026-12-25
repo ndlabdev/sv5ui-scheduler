@@ -71,6 +71,7 @@
 {#if enabled}
     <AnchoredPopover
         bind:open
+        label={event.title}
         {side}
         class={classes.trigger()}
         contentClass={classes.content()}

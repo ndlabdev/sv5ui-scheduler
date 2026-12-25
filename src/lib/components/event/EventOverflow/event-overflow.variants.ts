@@ -4,7 +4,7 @@ export const eventOverflowVariants = tv({
     slots: {
         trigger: 'inline-flex print:hidden',
         more: [
-            'bg-on-surface/5 text-on-surface-variant hover:bg-on-surface/10 cursor-pointer rounded-full',
+            'bg-on-surface/5 text-on-surface-variant hover:bg-on-surface/10 active:bg-on-surface/10 cursor-pointer rounded-full',
             'px-1.5 py-0.5 text-[10px] leading-none font-semibold',
             'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none'
         ],

@@ -20,6 +20,7 @@
     import type { Snippet } from 'svelte'
 
     interface Props {
+        label: string
         open?: boolean
         side?: 'top' | 'right' | 'bottom' | 'left'
         align?: 'start' | 'center' | 'end'
@@ -31,6 +32,7 @@
     }
 
     let {
+        label,
         open = $bindable(false),
         side = 'bottom',
         align = 'start',
@@ -54,7 +56,7 @@
         'aria-expanded': open,
         onclick: toggle
     })
-    const anchorProps = $derived({ customAnchor: anchor })
+    const contentProps = $derived({ customAnchor: anchor, 'aria-label': label })
 
     function toggle() {
         if (!open) {
@@ -96,7 +98,7 @@
         ui={{ content: contentClass }}
         onInteractOutside={keepOpenOnAnchor}
         onCloseAutoFocus={restoreFocus}
-        {...anchorProps}
+        {...contentProps}
     >
         {#snippet content()}
             {@render panel({ close })}

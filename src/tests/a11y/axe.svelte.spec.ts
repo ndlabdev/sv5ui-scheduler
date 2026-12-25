@@ -1,9 +1,9 @@
-import axe from 'axe-core'
 import { createRawSnippet } from 'svelte'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
-import { ZONE, anchor, animationsDone, input, tap, wait } from '../fixtures/dom.js'
+import { audit } from '../fixtures/audit.js'
+import { ZONE, anchor, input, tap, wait } from '../fixtures/dom.js'
 
 const settle = () => wait(60)
 
@@ -21,22 +21,6 @@ const events = [
 const actions = createRawSnippet(() => ({
     render: () => '<button type="button">Share</button>'
 }))
-
-async function audit(container: Element) {
-    await settle()
-    const result = await axe.run(container, {
-        resultTypes: ['violations'],
-        rules: { region: { enabled: false } }
-    })
-    return result.violations.map((violation) => ({
-        id: violation.id,
-        impact: violation.impact,
-        nodes: violation.nodes.slice(0, 3).map((node) => ({
-            html: node.html.slice(0, 200),
-            why: node.failureSummary
-        }))
-    }))
-}
 
 function mount(props: Record<string, unknown>) {
     const screen = render(Scheduler, {
@@ -111,7 +95,6 @@ describe('accessibility', () => {
         tap(container.querySelector<HTMLElement>('[data-sch-event-id="review"]')!)
         await settle()
         expect(document.querySelector('[data-sch-detail="review"]')).not.toBeNull()
-        await animationsDone()
         expect(await audit(document.body)).toEqual([])
     })
 
@@ -128,7 +111,6 @@ describe('accessibility', () => {
         await expect
             .poll(() => document.querySelector('[data-sch-occurrence-question]'))
             .not.toBeNull()
-        await animationsDone()
         expect(await audit(document.body)).toEqual([])
     })
 
@@ -137,7 +119,6 @@ describe('accessibility', () => {
         tap(container.querySelector<HTMLElement>('[data-sch-more="2026-09-15"]')!)
         await settle()
         expect(document.querySelector('[data-sch-more-list]')).not.toBeNull()
-        await animationsDone()
         expect(await audit(document.body)).toEqual([])
     })
 
@@ -154,7 +135,6 @@ describe('accessibility', () => {
         tap(container.querySelector<HTMLElement>('[data-sch-more="2026-09-09"]')!)
         await settle()
         expect(document.querySelectorAll('[data-sch-more-list] button')).toHaveLength(5)
-        await animationsDone()
         expect(await audit(document.body)).toEqual([])
     })
 

@@ -4,4 +4,10 @@ declare module 'vitest' {
     }
 }
 
+declare module 'vitest/browser' {
+    interface BrowserCommands {
+        emulateMedia: (media: 'print' | null) => Promise<void>
+    }
+}
+
 export {}

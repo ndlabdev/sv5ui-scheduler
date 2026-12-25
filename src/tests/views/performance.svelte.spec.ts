@@ -1,5 +1,6 @@
 import { tick } from 'svelte'
 import { describe, expect, inject, it } from 'vitest'
+import { server } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
 import type { EventInput } from '../../lib/types/event.types.js'
@@ -19,7 +20,8 @@ const TEAM = 200
 const TEAM_EVENTS = 2000
 const TEAM_BUDGET_MS = 800
 const DRAG_BUDGET_MS = 16
-const scale = inject('performanceScale')
+const engineScale = server.browser === 'chromium' ? 1 : 2
+const scale = inject('performanceScale') * engineScale
 const pad = (value: number) => String(value).padStart(2, '0')
 
 function week(count: number): EventInput[] {

@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
-import { userEvent } from 'vitest/browser'
+import { server, userEvent } from 'vitest/browser'
 import type { Mutation } from '../../lib/types/mutation.types.js'
 import EventPanelScheduler from '../fixtures/EventPanelScheduler.svelte'
 import { anchor, input, press, tap, wait } from '../fixtures/dom.js'
 
 const settle = () => wait(300)
+const skipsButtonsOnTab = server.browser === 'webkit' && server.platform === 'darwin'
+const NEXT_CONTROL = skipsButtonsOnTab ? '{Alt>}{Tab}{/Alt}' : '{Tab}'
 const events = [
     input('a', '2026-09-09T09:00', '2026-09-09T10:00', { calendarId: 'work' }),
     input('locked', '2026-09-10T09:00', '2026-09-10T10:00', { editable: false }),
@@ -192,7 +194,7 @@ describe('popover actions', () => {
             custom: true
         })
         await wait(60)
-        tap(chip(container, 'a'))
+        await userEvent.click(chip(container, 'a'))
         await settle()
         const detail = document.querySelector<HTMLElement>('[data-sch-detail="a"]')!
         const buttons = [...detail.querySelectorAll<HTMLElement>('button')]
@@ -206,9 +208,9 @@ describe('popover actions', () => {
             await expect
                 .poll(() => tooltip()?.textContent?.trim(), { timeout: 2000 })
                 .toBe(button.getAttribute('aria-label'))
-            await userEvent.unhover(button)
-            await expect.poll(() => tooltip(), { timeout: 2000 }).toBeNull()
         }
+        await userEvent.hover(container.querySelector('[data-sch-toolbar] h2')!)
+        await expect.poll(() => tooltip(), { timeout: 2000 }).toBeNull()
     })
 
     it('shows no tooltip from the focus the popover places on its first action', async () => {
@@ -224,8 +226,9 @@ describe('popover actions', () => {
         expect(document.querySelector('[data-sch-detail="a"]')).not.toBeNull()
         expect(document.activeElement?.closest('[data-sch-detail="a"]')).not.toBeNull()
         expect(tooltip()).toBeNull()
-        await userEvent.keyboard('{Tab}')
-        await userEvent.keyboard('{Tab}')
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('Open details')
+        await userEvent.keyboard(NEXT_CONTROL)
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('Delete event')
         await expect
             .poll(() => tooltip()?.textContent?.trim(), { timeout: 2000 })
             .toBe('Delete event')

@@ -120,11 +120,11 @@
             <FormField label="Week numbers">
                 <Switch bind:checked={weekNumbers} />
             </FormField>
-            <FormField label="Visible hours">
-                <div class="flex items-center gap-2">
-                    <Select items={startHourItems} bind:value={startHour} class="w-24" />
-                    <Select items={endHourItems} bind:value={endHour} class="w-24" />
-                </div>
+            <FormField label="First hour" class="w-24">
+                <Select items={startHourItems} bind:value={startHour} />
+            </FormField>
+            <FormField label="Last hour" class="w-24">
+                <Select items={endHourItems} bind:value={endHour} />
             </FormField>
             <FormField label="All-day row" class="w-52">
                 <Select items={allDayItems} bind:value={allDayRow} />

@@ -1,5 +1,5 @@
 import { parseZonedDateTime } from '@internationalized/date'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { Scheduler } from '../../lib/index.js'
 import type { Mutation } from '../../lib/types/mutation.types.js'
@@ -13,6 +13,7 @@ import {
     drag,
     frame,
     grid,
+    holdAnimations,
     input,
     iso,
     pointAt,
@@ -584,6 +585,12 @@ describe('drag to move', () => {
 })
 
 describe('rollback and conflicts', () => {
+    let animations: ReturnType<typeof holdAnimations>
+    beforeEach(() => {
+        animations = holdAnimations()
+    })
+    afterEach(() => vi.restoreAllMocks())
+
     const live = (container: Element) =>
         container.querySelector('[aria-live="polite"][aria-atomic]')?.textContent?.trim()
     const returning = (root: ParentNode) =>
@@ -672,9 +679,9 @@ describe('rollback and conflicts', () => {
         expect(ghost?.inert).toBe(true)
         expect(live(screen.container)).toMatch(/^Could not save .*, change reverted$/)
 
-        await wait(400)
-        expect(returning(screen.container)).toHaveLength(0)
-        expect(screen.container.contains(ghost)).toBe(false)
+        animations.release()
+        await vi.waitFor(() => expect(returning(screen.container)).toHaveLength(0))
+        await vi.waitFor(() => expect(screen.container.contains(ghost)).toBe(false))
     })
 
     it('moves to the server version on a conflict and announces it', async () => {

@@ -1,4 +1,5 @@
 import { parseZonedDateTime } from '@internationalized/date'
+import { vi } from 'vitest'
 import type { EventInput } from '../../lib/types/event.types.js'
 
 export const ZONE = 'Asia/Ho_Chi_Minh'
@@ -23,6 +24,8 @@ export const iso = (date: { toString(): string }) => date.toString().slice(0, 16
 export const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
 const FRAMES_TO_SETTLE = 3
+export const SCROLL_TIMEOUT = 20000
+export const SCROLL_TEST_TIMEOUT = 30000
 
 export async function wait(ms: number): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, ms))
@@ -32,6 +35,18 @@ export async function wait(ms: number): Promise<void> {
 export const settle = () => wait(30)
 export const animationsDone = () =>
     Promise.allSettled(document.getAnimations().map((animation) => animation.finished))
+
+export function holdAnimations(): { release: () => void } {
+    const held: Animation[] = []
+    const animate = Element.prototype.animate
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, ...args) {
+        const animation = animate.apply(this, args)
+        animation.pause()
+        held.push(animation)
+        return animation
+    })
+    return { release: () => held.forEach((animation) => animation.play()) }
+}
 
 export const grid = (container: Element) =>
     container.querySelector<HTMLElement>('[role="application"]')!
