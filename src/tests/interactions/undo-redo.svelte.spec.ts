@@ -340,6 +340,29 @@ describe('a change outside the visible range', () => {
         expect(saved()).toEqual(['user move review', 'undo move review'])
     })
 
+    it('stays, like its undo, when an array source is read again', async () => {
+        const source = JSON.parse(JSON.stringify([review, other]))
+        const { component, move, place, event } = await open({ source })
+        const before = place('review')
+        await move()
+        const after = place('review')
+        expect(after).not.toBe(before)
+
+        const leaveAndReturn = async () => {
+            component.addDays(21)
+            await expect.poll(() => event('review')).toBeNull()
+            component.addDays(-21)
+            await expect.poll(() => event('review')).not.toBeNull()
+            await settle()
+        }
+        await leaveAndReturn()
+        expect(place('review')).toBe(after)
+        expect(component.undo()).toBe(true)
+        await settle()
+        await leaveAndReturn()
+        expect(place('review')).toBe(before)
+    })
+
     it('is forgotten with the source it was made in', async () => {
         const load = () => async () => [review]
         const { move, button, screen } = await open({ source: load() })
