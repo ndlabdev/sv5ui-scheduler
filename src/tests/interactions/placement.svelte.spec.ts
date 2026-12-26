@@ -229,7 +229,7 @@ describe('the other ways to place an event', () => {
         })
         await settle()
         const cell = column(container, DAY)
-        cell.closest('[data-scroll-area-viewport]')!.scrollTop = 0
+        cell.closest('[data-scroll-area-viewport]')!.scrollTop = 120
         await frame()
         const handle = container.querySelector<HTMLElement>('[data-source]')!
         await hold(handle, centre(handle), pointAt(cell, 540))
