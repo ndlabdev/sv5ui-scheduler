@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Scheduler**: an event held at the edge of the grid scrolls it at the same speed on every screen. A 120 Hz screen used to scroll twice as fast as a 60 Hz one, and a slow machine far slower.
+- **Scheduler**: an event held at the edge of the grid scrolls it at the same speed on every screen. A 120 Hz screen used to scroll twice as fast as a 60 Hz one, and a slow machine far slower. ([#108](https://github.com/ndlabdev/sv5ui-scheduler/pull/108))
 - **iCalendar**: files made by more programs are read as they were meant. Times without a zone use the zone the file names for the whole calendar, a zone described from a day on is understood, a `COUNT` of -1 means no limit, blank lines inside a folded line are skipped, and a changed occurrence is left out when a later version of its series excludes it or ends before it. ([#106](https://github.com/ndlabdev/sv5ui-scheduler/pull/106))
 - **Views**: Firefox draws thin hour lines in the week, day, resource and timeline views. It used to fill the whole grid with the line colour. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
 - **Scheduler**: changing `view` while the grid has the focus no longer leaves a focused slot behind in Firefox and Safari. ([#104](https://github.com/ndlabdev/sv5ui-scheduler/pull/104))
