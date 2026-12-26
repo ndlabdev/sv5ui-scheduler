@@ -60,6 +60,18 @@ describe('scrolling at the edge', () => {
         expect(area.scrollLeft).toBe(0)
     })
 
+    it.each(['zoom: 0.67', 'zoom: 0.9', 'zoom: 1.1', 'scale: 0.67', 'scale: 0.9', 'scale: 1.1'])(
+        'loses nothing to rounding with %s',
+        (style) => {
+            area.style.cssText += `;transform-origin:0 0;${style}`
+            const { bottom: end, width } = area.getBoundingClientRect()
+            scroller.track({ x: width / 2, y: end - 6 })
+            hold(240, 1000)
+            expect(area.scrollTop).toBeGreaterThan(650)
+            expect(area.scrollTop).toBeLessThan(750)
+        }
+    )
+
     it.each([60, 240])('keeps moving slowly far from the edge at %i frames a second', (fps) => {
         scroller.track({ x: middle, y: SIZE - 46 })
         hold(fps, 1000)

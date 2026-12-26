@@ -4,6 +4,7 @@ const EDGE = 48
 const MAX_SPEED = 0.8
 const USUAL_FRAME = 1000 / 60
 const LONGEST_FRAME = 100
+const MAX_ROUNDING = 4
 const SCROLLS = ['auto', 'scroll']
 
 export interface AutoScrollTarget {
@@ -99,13 +100,13 @@ function createAxisScroller({ position, scrolls, speed }: Axis) {
             rest = 0
             return false
         }
-        const wanted = rest + distance
-        const step = Math.trunc(wanted)
-        rest = wanted - step
-        if (step === 0) return true
         const before = container[position]
-        container[position] += step
-        return Math.abs(container[position] - before) >= 1
+        const wanted = rest + distance
+        container[position] = before + wanted
+        rest = wanted - (container[position] - before)
+        if (Math.abs(rest) < MAX_ROUNDING) return true
+        rest = 0
+        return false
     }
 }
 
