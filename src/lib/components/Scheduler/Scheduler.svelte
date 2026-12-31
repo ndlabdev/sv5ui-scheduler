@@ -1,5 +1,9 @@
 <script lang="ts" module>
     import type { SchedulerProps } from './scheduler.types.js'
+    import { registerIcons } from 'sv5ui'
+    import { schedulerIcons } from '../shared/scheduler.icons.js'
+
+    registerIcons(schedulerIcons)
 
     export type Props<T = unknown> = SchedulerProps<T>
 </script>
