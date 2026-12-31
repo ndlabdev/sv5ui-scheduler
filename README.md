@@ -460,7 +460,7 @@ After M or R, the arrow keys, Home, End, Page Up and Page Down change the event,
 | ------------- | --------------------- |
 | `svelte`      | `^5.34.0`             |
 | `tailwindcss` | `^4.0.0`              |
-| `sv5ui`       | `^2.12.1` or `^3.0.0` |
+| `sv5ui`       | `^2.13.0` or `^3.0.0` |
 
 `@internationalized/date`, `tailwind-variants` and `tailwind-merge` come with the package. Add `@internationalized/date` to your own dependencies only if your code builds or types `ZonedDateTime` values; under pnpm a transitive package cannot be imported.
 
